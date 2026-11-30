@@ -1,7 +1,7 @@
 import { DISTRICTS, JOB_TYPES, PAYMENTS, TEAMS, TEAM_META, UNIT_TYPES } from './config.js?v=3';
 import { overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from './capacity.js';
 import { canPlaceJobOnTeamDay } from './team-day.js?v=5';
-import { addJob, allJobs, isStoreReady, removeJob, updateJob } from './store.js?v=14';
+import { addJob, allJobs, isStoreReady, removeJob, updateJob } from './store.js?v=15';
 import { allContacts } from './contacts-store.js?v=1';
 import { bookingFieldsFromContact, matchesBookingClient } from './contacts-query.js?v=2';
 import {
@@ -35,6 +35,7 @@ let form = {
   units: emptyUnits(),
   date: '',
   time: '',
+  time_change: '',
   team_lead: 'Josh',
   job_type: 'cleaning',
   amount: '',
@@ -227,6 +228,11 @@ function formatLogAt(iso) {
 }
 
 function diffSentenceHtml(diff) {
+  if (diff && diff.field === 'Time change' && String(diff.to || '') === 'declined') {
+    const from = diff.from && diff.from !== '—' ? String(diff.from) : '';
+    const sentence = from ? `Proposed time ${from} was declined` : 'Proposed time was declined';
+    return `<p class="log-sentence">${escapeAttr(sentence)}</p>`;
+  }
   return `<p class="log-sentence"><span class="log-field">${escapeAttr(diff.field)}</span> changed from <span class="log-old">${escapeAttr(diff.from)}</span> to <span class="log-new">${escapeAttr(diff.to)}</span></p>`;
 }
 
@@ -548,6 +554,7 @@ export function openBooking(prefill = {}) {
     units,
     date: prefill.date || '',
     time: formatTime24(prefill.time) || prefill.time || '',
+    time_change: formatTime24(prefill.time_change) || String(prefill.time_change || '').trim(),
     team_lead: prefill.team_lead || '',
     job_type: jobTypeOf(prefill),
     amount: prefill.amount != null && prefill.amount !== '' ? prefill.amount : '',
@@ -662,14 +669,23 @@ export function renderForm() {
               <input id="clientSearch" type="search" placeholder="Name or phone" value="${escapeAttr(form.client_name)}" autocomplete="off" />
             </div>
           </div>
-          <div class="grid-2">
-            <div class="field${fieldClass('date')}">
+          <div class="when-line">
+            <div class="field field-date${fieldClass('date')}">
               <label>Date ${holdChip('date', 'date')}</label>
               <input id="dateInput" type="date" value="${form.date}" />
             </div>
-            <div class="field${fieldClass('time')}">
+            <div class="field field-clock${fieldClass('time')}">
               <label>Time ${holdChip('time', 'time')}</label>
-              <input id="timeInput" value="${escapeAttr(form.time)}" placeholder="13:00" autocomplete="off" />
+              <input id="timeInput" class="clock-input" value="${escapeAttr(form.time)}" placeholder="13:00" autocomplete="off" />
+            </div>
+            <div class="field field-clock">
+              <label>Time Change</label>
+              <input id="timeChangeInput" class="clock-input" value="${escapeAttr(form.time_change || '')}" placeholder="13:00" autocomplete="off" />
+            </div>
+            <div class="time-change-actions" id="timeChangeActions"${clockValue(form.time_change) ? '' : ' hidden'}>
+              <button type="button" class="ghost-btn time-change-btn" id="timeChangeTentative">Tentative</button>
+              <button type="button" class="ghost-btn time-change-btn" id="timeChangeSave">Save</button>
+              <button type="button" class="ghost-btn time-change-btn" id="timeChangeClear">Clear</button>
             </div>
           </div>
         </section>
@@ -862,6 +878,30 @@ export function bindForm() {
     if (converted) e.target.value = converted;
     renderForm();
   });
+  $('#timeChangeInput')?.addEventListener('input', (e) => {
+    form.time_change = e.target.value;
+    const box = $('#timeChangeActions');
+    if (box) box.hidden = !String(e.target.value || '').trim();
+  });
+  $('#timeChangeInput')?.addEventListener('change', (e) => {
+    const converted = formatTime24(e.target.value);
+    form.time_change = converted || String(e.target.value || '').trim();
+    if (converted) e.target.value = converted;
+    const box = $('#timeChangeActions');
+    if (box) box.hidden = !form.time_change;
+  });
+  $('#timeChangeTentative')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    applyTimeChangeTentative();
+  });
+  $('#timeChangeSave')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    applyTimeChangeSave();
+  });
+  $('#timeChangeClear')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    applyTimeChangeClear();
+  });
   $('#typeInput')?.addEventListener('change', (e) => { form.job_type = e.target.value; renderForm(); });
   $('#paymentSelect')?.addEventListener('change', (e) => { form.payment = e.target.value; });
   $('#amountInput')?.addEventListener('input', (e) => {
@@ -1008,6 +1048,84 @@ function renderHits(q) {
   paintSidePanel();
 }
 
+function clockValue(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s) return '';
+  return formatTime24(s) || s;
+}
+
+function pullTimeChange() {
+  const el = $('#timeChangeInput');
+  if (el) form.time_change = el.value;
+  form.time_change = clockValue(form.time_change);
+  return form.time_change;
+}
+
+function rememberTimeChange(job, keepTime) {
+  if (job) {
+    if (!keepTime) form.time = clockValue(job.time);
+    form.time_change = clockValue(job.time_change);
+    if (Array.isArray(job.changes)) form.changes = job.changes;
+    form.updated_by = job.updated_by || form.updated_by;
+    form.updated_at = job.updated_at || form.updated_at;
+  }
+  renderForm();
+}
+
+function applyTimeChangeTentative() {
+  const proposed = pullTimeChange();
+  if (!proposed) return;
+  if (!form.job_id) {
+    renderForm();
+    return;
+  }
+  const job = updateJob(form.job_id, { time_change: proposed });
+  if (!job) {
+    toast('Could not save');
+    return;
+  }
+  rememberTimeChange(job, true);
+}
+
+function applyTimeChangeSave() {
+  const to = pullTimeChange();
+  if (!to) return;
+  const from = clockValue(form.time);
+  const patch = { time: to, time_change: '' };
+  if (from === to) patch.audit_diffs = [{ field: 'Time', from: from || '—', to }];
+  if (!form.job_id) {
+    form.time = to;
+    form.time_change = '';
+    renderForm();
+    return;
+  }
+  const job = updateJob(form.job_id, patch);
+  if (!job) {
+    toast('Could not save');
+    return;
+  }
+  rememberTimeChange(job, false);
+}
+
+function applyTimeChangeClear() {
+  const proposed = pullTimeChange();
+  if (!proposed) return;
+  if (!form.job_id) {
+    form.time_change = '';
+    renderForm();
+    return;
+  }
+  const job = updateJob(form.job_id, {
+    time_change: '',
+    audit_diffs: [{ field: 'Time change', from: proposed, to: 'declined' }],
+  });
+  if (!job) {
+    toast('Could not save');
+    return;
+  }
+  rememberTimeChange(job, true);
+}
+
 export function commitBooking(formState, status = 'confirmed', io = {}) {
   try {
     if (!formState.date || !formState.team_lead) {
@@ -1061,6 +1179,7 @@ export function commitBooking(formState, status = 'confirmed', io = {}) {
       address_extra: addr.address_extra,
       district: addr.district,
       time: formatTime24(formState.time) || String(formState.time || '').trim(),
+      time_change: formatTime24(formState.time_change) || String(formState.time_change || '').trim(),
       payment: formState.payment == null ? '' : String(formState.payment),
       payment_status: paymentStatusFromLabel(formState.payment),
       team_members: teamMembersOnDay(jobs, formState.date, formState.team_lead),

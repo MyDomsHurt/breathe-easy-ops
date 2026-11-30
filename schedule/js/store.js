@@ -254,10 +254,30 @@ function fieldDiffs(prev, next) {
   return diffs;
 }
 
+function takeAuditDiffs(job) {
+  if (!job || !Object.prototype.hasOwnProperty.call(job, 'audit_diffs')) return [];
+  const raw = job.audit_diffs;
+  delete job.audit_diffs;
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const row of raw) {
+    if (!row || typeof row !== 'object') continue;
+    const field = String(row.field || '').trim();
+    if (!field) continue;
+    out.push({
+      field,
+      from: row.from == null || row.from === '' ? '—' : String(row.from),
+      to: row.to == null || row.to === '' ? '—' : String(row.to),
+    });
+  }
+  return out;
+}
+
 function stampAudit(job, prev, action) {
   const email = currentActorEmail();
   const now = new Date().toISOString();
   const next = { ...job };
+  const extra = takeAuditDiffs(next);
   if (prev) {
     next.created_by = prev.created_by || null;
     next.created_at = prev.created_at || null;
@@ -270,6 +290,9 @@ function stampAudit(job, prev, action) {
   const prior = prev && prev.changes != null ? prev.changes : next.changes;
   const skipAudit = isCrewNote(next) || isCompanyDay(next);
   const diffs = action && !skipAudit ? fieldDiffs(prev, next) : [];
+  if (action && !skipAudit) {
+    for (const row of extra) diffs.push(row);
+  }
   if (action === 'created' && !skipAudit) {
     next.changes = appendChange(prior, { at: now, by: email, action, diffs });
   } else if (action && diffs.length && !skipAudit) {

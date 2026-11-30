@@ -1,7 +1,7 @@
 import { DISTRICTS, TEAM_META } from './config.js?v=3';
 import { conflictingJobIds, daySlotsOf, districtsForTeamOnDay, firstEmptySlotIndex, jobsForTeamDay, layoutSlots, slotFloor } from './capacity.js';
 import { allDayMeeting, cellTeamMembers, findCrewNote, holidayNameOnDate, hongKongToday, isTeamDayFull, timedDayMark } from './team-day.js?v=5';
-import { acsLabel, districtChipsHtml, esc, formatDay, isWeekend, jobStatus, jobTypeOf, normalizeLunch, parseAcs, parseISO, shortTime, startMinutes } from './utils.js';
+import { acsLabel, districtChipsHtml, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, parseAcs, parseISO, shortTime, startMinutes } from './utils.js';
 import { jobOnSiteMinutes } from './job-duration.js';
 
 function teamColor(name) {
@@ -25,6 +25,12 @@ function hoverTitle(job) {
 
 function isHi(value) {
   return value === true || value === 'true';
+}
+
+function proposedClock(job) {
+  const raw = job && job.time_change != null ? String(job.time_change).trim() : '';
+  if (!raw) return '';
+  return formatTime24(raw) || raw;
 }
 
 const PULSE_MS = 20000;
@@ -176,7 +182,9 @@ function boardCardHtml(job, conflict, week) {
     ? `<span class="compact-pay is-${payMark.kind}">${esc(payMark.label)}</span>`
     : '';
   const pulse = pulseRemaining(job) ? ' is-pulse' : '';
-  const timeCls = [conflict ? 'time-conflict' : '', isHi(hi.time) ? 'is-hold' : ''].filter(Boolean).join(' ');
+  const proposed = proposedClock(job);
+  const timeCls = [conflict ? 'time-conflict' : '', isHi(hi.time) ? 'is-hold' : '', proposed ? 'is-time-change' : ''].filter(Boolean).join(' ');
+  const timeText = proposed ? `${shortTime(job)} → ${proposed}` : shortTime(job);
   const name = clientCardName(job.client_name);
   const nameSpan = `<span class="compact-name${isHi(hi.client) ? ' is-hold' : ''}">${esc(name)}</span>`;
   const pills = `${typeBit}${payBit}`;
@@ -189,10 +197,10 @@ function boardCardHtml(job, conflict, week) {
         ${typeBit}
         ${payBit}
       </div>`;
-  return `<button type="button" class="job-card job-card-detailed${hold ? ' is-tentative' : ''}${pulse}" data-job="${esc(job.job_id)}" style="border-left:4px solid ${left};--district-bar:${left}" title="${esc(hoverTitle(job))}">
+  return `<button type="button" class="job-card job-card-detailed${hold ? ' is-tentative' : ''}${proposed ? ' has-time-change' : ''}${pulse}" data-job="${esc(job.job_id)}" style="border-left:4px solid ${left};--district-bar:${left}" title="${esc(hoverTitle(job))}">
     <div class="compact-row">
       <div class="compact-col compact-col-time">
-        <span class="compact-time${timeCls ? ` ${timeCls}` : ''}">${esc(shortTime(job))}</span>
+        <span class="compact-time${timeCls ? ` ${timeCls}` : ''}">${esc(timeText)}</span>
         ${unitsBit}
       </div>
       <div class="compact-col compact-col-main">
@@ -433,7 +441,7 @@ function cellHtml(allJobs, displayJobs, date, team, mode, lookupJobs, today) {
     ? ''
     : `<button class="cell-add" data-book-date="${date}" data-book-team="${team}" data-slot="${firstEmptySlotIndex(list, date, team, null, slots)}" type="button" aria-label="Add booking">+</button>`;
   const vanBtn = week
-    ? `<button type="button" class="cell-van${van ? '' : ' is-empty'}${vanHi ? ' hi' : ''}" data-mark-van="${esc(date)}" data-mark-van-team="${esc(team)}" aria-pressed="${vanHi ? 'true' : 'false'}" title="Mark who's on">${esc(vanLabel)}</button>`
+    ? `<button type="button" class="cell-van${van ? '' : ' is-empty'}${vanHi ? ' hi' : ''}" data-edit-van="${esc(date)}" data-edit-van-team="${esc(team)}" data-van-value="${esc(van)}" title="${esc(van ? van : 'Set who is on the van')}">${esc(vanLabel)}</button><button type="button" class="hold-chip${vanHi ? ' on' : ''}" data-mark-van="${esc(date)}" data-mark-van-team="${esc(team)}" aria-pressed="${vanHi ? 'true' : 'false'}" title="Mark who's on" style="width:14px;height:14px;padding:0"></button>`
     : `<button type="button" class="cell-van${van ? '' : ' is-empty'}${vanHi ? ' hi' : ''}" data-edit-van="${esc(date)}" data-edit-van-team="${esc(team)}" data-van-value="${esc(van)}" title="${esc(van ? van : 'Set who is on the van')}">${esc(vanLabel)}</button>
       <button type="button" class="hold-chip${vanHi ? ' on' : ''}" data-mark-van="${esc(date)}" data-mark-van-team="${esc(team)}" aria-pressed="${vanHi ? 'true' : 'false'}" title="Mark who's on">Mark</button>`;
   const weekLunchAdd = week

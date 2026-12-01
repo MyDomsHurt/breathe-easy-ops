@@ -177,6 +177,8 @@ const ACS_ALIASES = {
   W: 'W',
   WP: 'WP',
   B: 'B',
+  BH: 'Bh',
+  'B½': 'Bh',
   C: 'C',
   UC: 'UC',
   OU: 'OU',
@@ -201,7 +203,7 @@ function splitBuiltIn(counts) {
 export function parseAcs(acs) {
   const counts = emptyUnits();
   if (!acs) return counts;
-  const re = /(\d+(?:\.\d+)?)\s*(WP|SwG|[A-Za-z]+)/gi;
+  const re = /(\d+(?:\.\d+)?)\s*(B½|Bh|WP|SwG|[A-Za-z]+)/gi;
   let m;
   while ((m = re.exec(String(acs))) !== null) {
     const id = ACS_ALIASES[m[2].toUpperCase()];
@@ -228,10 +230,12 @@ export function storedUnits(counts) {
 export function acsLabel(counts) {
   const bits = [];
   UNIT_TYPES.forEach((u) => {
-    if (u.id === 'Bh') return;
     if (u.id === 'B') {
-      const n = Number(counts.B || 0) + 0.5 * Number(counts.Bh || 0);
-      if (n) bits.push((Math.round(n * 10) / 10) + 'B');
+      if (counts.B > 0) bits.push(counts.B + 'B');
+      return;
+    }
+    if (u.id === 'Bh') {
+      if (counts.Bh > 0) bits.push(counts.Bh + 'B½');
       return;
     }
     const n = Number(counts[u.id] || 0);

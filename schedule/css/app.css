@@ -2150,7 +2150,7 @@ button, input, select, textarea { font-family: inherit; }
   top: 0;
   right: 0;
   height: 100%;
-  width: min(320px, 100%);
+  width: min(540px, 100%);
   background: #f1f5f9;
   box-shadow: -20px 0 50px rgba(15,39,68,.18);
   display: flex;
@@ -2730,6 +2730,11 @@ p.hubspot-id-line {
 .grid-3 .prefix-well {
   min-width: 0;
   max-width: 100%;
+}
+.grid-3 > .field > input,
+.grid-3 > .field > select,
+.grid-3 .prefix-well {
+  max-width: 50%;
 }
 
 .typeahead { position: relative; }

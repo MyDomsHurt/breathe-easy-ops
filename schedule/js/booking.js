@@ -369,6 +369,12 @@ function hitButtonsHtml(hits, picked) {
   }).join('');
 }
 
+function contactProfile(c) {
+  if (!c) return false;
+  return !!(fieldText(c.first_name) || fieldText(c.last_name) || fieldText(c.client_name)
+    || fieldText(c.phone) || fieldText(c.address));
+}
+
 function contactRailHtml(opts = {}) {
   const formState = opts.form || {};
   const contacts = opts.contacts || [];
@@ -379,14 +385,15 @@ function contactRailHtml(opts = {}) {
   const searching = hits.length > 0;
   const cardContact = picked
     || (!searching && attachedId ? findContactByHubspotId(contacts, attachedId) : null);
-  const hitStrip = ((!picked || hits.length > 1) && hits.length)
+  const showHitList = !picked && hits.length > 0;
+  const hitStrip = showHitList
     ? `<div class="client-flyout-hits">${hitButtonsHtml(hits, picked)}</div>`
-    : '';
-  const use = picked && String(picked.hubspot_id || '').trim() !== attachedId
+    : (hits.length > 1 ? '' : '');
+  const use = contactProfile(cardContact)
     ? '<button type="button" class="primary-btn" data-use-contact>Use this contact</button>'
     : '';
   const card = cardContact
-    ? `<div class="contact-pane">${bookingCardHtml(cardContact, { jobs, today: opts.today })}${use}</div>`
+    ? `<div class="contact-pane">${use}${bookingCardHtml(cardContact, { jobs, today: opts.today })}</div>`
     : '';
   if (!hitStrip && !card) {
     return '<aside class="contact-rail" id="contactRail" hidden></aside>';
@@ -1028,8 +1035,16 @@ function showClientHit(client) {
 }
 
 function useClientHit() {
-  if (!clientHitPicked) return;
-  applyPickedContact(clientHitPicked);
+  let client = clientHitPicked;
+  if (!client) {
+    const id = String(form.hubspot_id || '').trim();
+    const rows = allContacts();
+    client = id && Array.isArray(rows)
+      ? (rows.find((c) => String(c && c.hubspot_id || '') === id) || null)
+      : null;
+  }
+  if (!client || !contactProfile(client)) return;
+  applyPickedContact(client);
   closeClientSearch();
   renderForm();
 }

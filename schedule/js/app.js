@@ -1724,11 +1724,43 @@ export function cancelledArchiveHtml(rows) {
     const name = String(job.client_name || '').trim() || 'Job';
     const date = String(job.date || '');
     const team = String(job.team_lead || '');
-    return `<div class="team-order-row">`
+    return `<div class="team-order-row" data-open-cancelled="${escAttr(job.job_id)}" style="cursor:pointer;grid-template-columns:minmax(0,1fr)">`
       + `<span class="team-order-name">${escAttr(name)} · ${escAttr(date)} · ${escAttr(team)}</span>`
-      + `<button type="button" class="ghost-btn" data-restore-job="${escAttr(job.job_id)}">Restore</button>`
       + `</div>`;
   }).join('');
+}
+
+function cancelledInfoLine(label, value) {
+  const text = String(value == null ? '' : value).trim();
+  if (!text) return '';
+  return `<div class="kv"><dt>${escAttr(label)}</dt><dd>${escAttr(text)}</dd></div>`;
+}
+
+export function cancelledJobInfoHtml(job) {
+  const name = String(job && job.client_name || '').trim() || 'Job';
+  const typeId = jobTypeOf(job);
+  const type = JOB_TYPES.find((item) => item.id === typeId);
+  const district = DISTRICTS[job && job.district];
+  const districtText = district ? `${district.short} · ${district.label}` : (job && job.district || '');
+  const amount = job && job.amount != null && job.amount !== '' ? ('$' + Math.round(Number(job.amount)).toLocaleString('en-HK')) : '';
+  return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">`
+    + `<button type="button" class="ghost-btn" data-archive-back="1">Back</button>`
+    + `<button type="button" class="primary-btn" data-restore-job="${escAttr(job && job.job_id)}">Restore</button>`
+    + `</div>`
+    + `<h2 style="margin:12px 0 8px;font-size:20px">${escAttr(name)}</h2>`
+    + cancelledInfoLine('Date', job && job.date)
+    + cancelledInfoLine('Time', job && job.time)
+    + cancelledInfoLine('Team', job && job.team_lead)
+    + cancelledInfoLine('Phone', job && (job.mobile || job.phone))
+    + cancelledInfoLine('Address', job && job.address)
+    + cancelledInfoLine('District', districtText)
+    + cancelledInfoLine('ACs', job && job.acs)
+    + cancelledInfoLine('Type', type ? type.label : '')
+    + cancelledInfoLine('Amount', amount === '$NaN' ? '' : amount)
+    + cancelledInfoLine('Payment', job && job.payment)
+    + cancelledInfoLine('Invoice', job && job.invoice)
+    + cancelledInfoLine('Notes', job && job.notes)
+    + cancelledInfoLine('Notes 2', job && job.notes_long);
 }
 
 export function restorePopupHtml(job) {
@@ -1819,16 +1851,33 @@ function ensureCancelledArchiveModal() {
     + '<div class="modal" role="dialog" aria-label="Cancelled jobs">'
     + '<div class="modal-head"><h2 style="margin:0;font-size:20px">Cancelled jobs</h2>'
     + '<button class="icon-btn" data-close-archive="1" type="button" aria-label="Close">✕</button></div>'
-    + '<div class="modal-body"><div id="cancelledArchiveList" class="team-order-list" style="max-height:240px;overflow:auto"></div></div>'
-    + '</div>';
+    + '<div class="modal-body">'
+    + '<div id="cancelledArchiveList" class="team-order-list" style="max-height:240px;overflow:auto"></div>'
+    + '<div id="cancelledJobInfo" hidden style="max-height:360px;overflow:auto"></div>'
+    + '</div></div>';
   document.body.appendChild(el);
   el.addEventListener('click', (e) => {
+    const openBtn = e.target && e.target.closest ? e.target.closest('[data-open-cancelled]') : null;
+    if (openBtn) {
+      e.preventDefault();
+      const picked = pickedCancelledJob(String(openBtn.dataset.openCancelled || ''));
+      if (!picked) return;
+      showCancelledJob(picked);
+      return;
+    }
+    const backBtn = e.target && e.target.closest ? e.target.closest('[data-archive-back]') : null;
+    if (backBtn) {
+      e.preventDefault();
+      showCancelledList();
+      return;
+    }
     const restoreBtn = e.target && e.target.closest ? e.target.closest('[data-restore-job]') : null;
     if (restoreBtn) {
       e.preventDefault();
       const picked = pickedCancelledJob(String(restoreBtn.dataset.restoreJob || ''));
       if (!picked) return;
       const back = restoreCancelledJob(picked);
+      showCancelledList();
       paint();
       paintCancelledArchive();
       if (back) showRestorePopup(back);
@@ -1837,13 +1886,42 @@ function ensureCancelledArchiveModal() {
     const close = e.target && e.target.closest ? e.target.closest('[data-close-archive]') : null;
     if (!close) return;
     el.classList.remove('open');
+    showCancelledList();
   });
   return el;
+}
+
+function showCancelledList() {
+  const list = $('cancelledArchiveList');
+  const info = $('cancelledJobInfo');
+  if (info) {
+    info.hidden = true;
+    info.style.display = 'none';
+    info.innerHTML = '';
+  }
+  if (list) {
+    list.hidden = false;
+    list.style.display = '';
+  }
+}
+
+function showCancelledJob(job) {
+  const list = $('cancelledArchiveList');
+  const info = $('cancelledJobInfo');
+  if (!info || !job) return;
+  if (list) {
+    list.hidden = true;
+    list.style.display = 'none';
+  }
+  info.hidden = false;
+  info.style.display = 'block';
+  info.innerHTML = cancelledJobInfoHtml(job);
 }
 
 function openCancelledArchive() {
   const el = ensureCancelledArchiveModal();
   el.classList.add('open');
+  showCancelledList();
   paintCancelledArchive();
 }
 

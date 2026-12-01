@@ -1370,7 +1370,7 @@ button, input, select, textarea { font-family: inherit; }
   box-shadow: 0 1px 2px rgba(15, 39, 68, 0.08);
 }
 
-.job-chip.influencer, .job-card.influencer {
+.job-chip.influencer {
   background: #f5f3ff;
   border: 1px dashed #8b5cf6;
   border-left: 3px solid #7c3aed;
@@ -1378,7 +1378,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .job-chip.return:hover, .job-card.return:hover { background: repeating-linear-gradient(-45deg, #ffedd5, #ffedd5 3px, #fff7ed 3px, #fff7ed 6px); }
-.job-chip.influencer:hover, .job-card.influencer:hover { background: #ede9fe; }
+.job-chip.influencer:hover { background: #ede9fe; }
 
 .job-chip.tentative, .job-card.tentative {
   background: #FFFF00;
@@ -1392,7 +1392,7 @@ button, input, select, textarea { font-family: inherit; }
   border-color: #eab308;
   border-left-color: #d97706;
 }
-.job-chip.tentative.influencer, .job-card.tentative.influencer {
+.job-chip.tentative.influencer {
   background: #FFFF00;
   color: #713f12;
   border: 1px dashed #ca8a04;
@@ -1721,9 +1721,33 @@ button, input, select, textarea { font-family: inherit; }
 .week-cell .job-card.job-card-detailed.is-tentative:hover {
   background: #FFFF00;
 }
-.job-card.job-card-detailed.is-tentative.is-collab {
+.week-cell .job-card.job-card-detailed.influencer,
+.week-cell .job-card.job-card-detailed.influencer:hover,
+.week-cell .job-card.tentative.influencer,
+.week-cell .job-card.tentative.influencer:hover {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: none;
+}
+.week-cell .job-card.job-card-detailed {
+  background: #fff;
+}
+.week-cell .job-card.job-card-detailed.is-collab,
+.week-cell .job-card.job-card-detailed.is-collab:hover {
+  background: #f5f3ff;
+}
+.week-cell .job-card.job-card-detailed.is-tentative,
+.week-cell .job-card.job-card-detailed.is-tentative:hover {
   background: #FFFF00;
-  border: 2px solid #7c3aed;
+  color: #713f12;
+  border-top-color: #eab308;
+  border-right-color: #eab308;
+  border-bottom-color: #eab308;
+}
+.week-cell .job-card.job-card-detailed.is-tentative.is-collab,
+.week-cell .job-card.job-card-detailed.is-tentative.is-collab:hover {
+  background: #FFFF00;
+  border: 2px solid #7c3aed !important;
 }
 .week-cell .job-card-detailed .compact-name.is-hold,
 .week-cell .job-card-detailed .compact-time.is-hold,

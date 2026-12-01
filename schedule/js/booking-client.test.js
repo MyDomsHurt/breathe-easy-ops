@@ -287,7 +287,7 @@ assert(kayHtml.indexOf('Job created') !== -1, 'change log lists the existing cha
 const kayUse = kayHtml.indexOf('Use this contact');
 const kayJobs = kayHtml.indexOf('contact-jobs');
 assert(kayUse !== -1, 'attached contact shows Use this contact');
-assert(kayJobs === -1 || kayUse < kayJobs, 'Use this contact sits above the jobs');
+assert(kayJobs === -1 || kayUse > kayJobs, 'Use this contact sits under the profile');
 assert(kayHtml.indexOf('99S') === -1, 'do not match jobs by name');
 assert(kayHtml.indexOf('—') === -1, 'no dash rows ' + kayHtml);
 const searchCard = sidePanelHtml({
@@ -310,7 +310,7 @@ const manyHits = sidePanelHtml({
 const manyUse = manyHits.indexOf('Use this contact');
 assert(manyUse !== -1, 'picked contact shows Use this contact');
 assert(manyHits.indexOf('client-flyout-hits') === -1, 'a long hit list does not bury the button');
-assert(manyUse < manyHits.indexOf('contact-pane-body'), 'button is at the top of the card');
+assert(manyUse > manyHits.indexOf('contact-pane-body'), 'button sits under the profile');
 const searchList = sidePanelHtml({
   form: kayForm,
   contacts: [kay],
@@ -398,7 +398,7 @@ assert(bookingSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'booking con
 assert(bookingSrc.indexOf('no changes yet') !== -1, 'empty log copy');
 assert(appSrc.indexOf("from './booking.js?v=55'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=127') !== -1, 'index app cache');
+assert(html.indexOf('js/app.js?v=128') !== -1, 'index app cache');
 assert(html.indexOf('css/app.css?v=82') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');

@@ -389,7 +389,8 @@ function contactRailHtml(opts = {}) {
   const hitStrip = showHitList
     ? `<div class="client-flyout-hits">${hitButtonsHtml(hits, picked)}</div>`
     : (hits.length > 1 ? '' : '');
-  const use = contactProfile(cardContact)
+  const pickedId = String((cardContact && cardContact.hubspot_id) || '').trim();
+  const use = contactProfile(cardContact) && pickedId && pickedId !== attachedId
     ? '<button type="button" class="primary-btn" data-use-contact>Use this contact</button>'
     : '';
   const card = cardContact
@@ -659,6 +660,12 @@ export function renderForm() {
             <button class="icon-btn" data-close="1" aria-label="Close">✕</button>
           </div>
         </div>
+        <div class="field" style="margin:12px 0 0">
+          <label for="clientSearch">Search</label>
+          <div class="typeahead">
+            <input id="clientSearch" type="search" placeholder="Name or phone" value="${escapeAttr(clientHitQuery)}" autocomplete="off" />
+          </div>
+        </div>
       </div>
       <div class="drawer-body">
         <section class="form-block">
@@ -673,10 +680,8 @@ export function renderForm() {
             </div>
           </div>
           <div class="field field-primary${fieldClass('client')}">
-            <label>Client ${holdChip('client', 'client')}</label>
-            <div class="typeahead">
-              <input id="clientSearch" type="search" placeholder="Name or phone" value="${escapeAttr(form.client_name)}" autocomplete="off" />
-            </div>
+            <label for="clientName">Client ${holdChip('client', 'client')}</label>
+            <input id="clientName" type="text" value="${escapeAttr(form.client_name)}" autocomplete="off" />
           </div>
           <div class="when-line">
             <div class="field field-date${fieldClass('date')}">
@@ -870,8 +875,10 @@ export function bindForm() {
     renderHits(e.target.value);
   });
   $('#clientSearch')?.addEventListener('input', (e) => {
-    form.client_name = e.target.value;
     renderHits(e.target.value);
+  });
+  $('#clientName')?.addEventListener('input', (e) => {
+    form.client_name = e.target.value;
   });
   bindFormPhone();
   bindFormAddress();
@@ -1003,6 +1010,7 @@ export function applyPickedContact(c) {
 
 let clientHitRows = [];
 let clientHitPicked = null;
+let clientHitQuery = '';
 let clientEscBound = false;
 
 function clientSearchOpen() {
@@ -1012,6 +1020,7 @@ function clientSearchOpen() {
 function closeClientSearch() {
   clientHitRows = [];
   clientHitPicked = null;
+  clientHitQuery = '';
 }
 
 function ensureClientFlyoutEsc() {
@@ -1059,6 +1068,7 @@ function bookingClientHits(q) {
 }
 
 function renderHits(q) {
+  clientHitQuery = String(q || '');
   const hits = bookingClientHits(q);
   clientHitRows = hits;
   if (clientHitPicked) {

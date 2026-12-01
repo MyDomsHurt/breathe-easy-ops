@@ -1513,9 +1513,11 @@ button, input, select, textarea { font-family: inherit; }
 }
 .job-card.is-collab {
   background: #ede9fe;
+  border: 3px solid #7c3aed !important;
 }
 .job-card.job-card-detailed.is-collab {
   background: #ede9fe;
+  border: 3px solid #7c3aed !important;
 }
 .job-card.job-card-detailed.is-tentative {
   background: #FFFF00;
@@ -1735,6 +1737,7 @@ button, input, select, textarea { font-family: inherit; }
 .week-cell .job-card.job-card-detailed.is-collab,
 .week-cell .job-card.job-card-detailed.is-collab:hover {
   background: #ede9fe;
+  border: 3px solid #7c3aed !important;
 }
 .week-cell .job-card.job-card-detailed.is-tentative,
 .week-cell .job-card.job-card-detailed.is-tentative:hover {
@@ -1747,7 +1750,7 @@ button, input, select, textarea { font-family: inherit; }
 .week-cell .job-card.job-card-detailed.is-tentative.is-collab,
 .week-cell .job-card.job-card-detailed.is-tentative.is-collab:hover {
   background: #FFFF00;
-  border: 2px solid #7c3aed !important;
+  border: 3px solid #7c3aed !important;
 }
 .week-cell .job-card-detailed .compact-name.is-hold,
 .week-cell .job-card-detailed .compact-time.is-hold,

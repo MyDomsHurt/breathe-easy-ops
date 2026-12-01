@@ -1781,36 +1781,70 @@ export function restoreCancelledJob(job) {
   return next || { ...job, cancelled: false, deleted: false, date, team_lead: team };
 }
 
-function ensureCancelledArchive() {
-  if ($('cancelledArchiveBlock')) return;
+function ensureCancelledArchiveButton() {
+  if ($('cancelledArchiveBtn')) return;
   const card = document.querySelector('#settingsRoot .settings-card');
   if (!card) return;
-  const section = document.createElement('section');
-  section.className = 'settings-block';
-  section.id = 'cancelledArchiveBlock';
-  section.innerHTML = '<h3>Cancelled jobs</h3>'
-    + '<div id="cancelledArchiveList" class="team-order-list" style="max-height:240px;overflow:auto"></div>';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ghost-btn';
+  btn.id = 'cancelledArchiveBtn';
+  btn.textContent = 'Cancelled jobs';
+  btn.style.display = 'block';
+  btn.style.marginTop = '16px';
   const board = $('boardPrefsBlock');
-  if (board && board.nextSibling) card.insertBefore(section, board.nextSibling);
-  else card.appendChild(section);
+  if (board && board.parentNode === card) card.insertBefore(btn, board.nextSibling);
+  else card.appendChild(btn);
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    openCancelledArchive();
+  });
+}
+
+function pickedCancelledJob(id) {
   const list = $('cancelledArchiveList');
-  if (list && !list.dataset.bound) {
-    list.dataset.bound = '1';
-    list.addEventListener('click', (e) => {
-      const btn = e.target && e.target.closest ? e.target.closest('[data-restore-job]') : null;
-      if (!btn) return;
+  return ((list && list._rows) || []).find((row) => String(row.job_id) === id)
+    || sessionCancelled.find((row) => String(row.job_id) === id)
+    || readLocalCancelled().find((row) => String(row.job_id) === id);
+}
+
+function ensureCancelledArchiveModal() {
+  let el = document.getElementById('cancelledArchive');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'cancelledArchive';
+  el.className = 'modal-root';
+  el.style.zIndex = '90';
+  el.innerHTML = '<div class="modal-bg" data-close-archive="1"></div>'
+    + '<div class="modal" role="dialog" aria-label="Cancelled jobs">'
+    + '<div class="modal-head"><h2 style="margin:0;font-size:20px">Cancelled jobs</h2>'
+    + '<button class="icon-btn" data-close-archive="1" type="button" aria-label="Close">✕</button></div>'
+    + '<div class="modal-body"><div id="cancelledArchiveList" class="team-order-list" style="max-height:240px;overflow:auto"></div></div>'
+    + '</div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', (e) => {
+    const restoreBtn = e.target && e.target.closest ? e.target.closest('[data-restore-job]') : null;
+    if (restoreBtn) {
       e.preventDefault();
-      const id = String(btn.dataset.restoreJob || '');
-      const picked = (list._rows || []).find((row) => String(row.job_id) === id)
-        || sessionCancelled.find((row) => String(row.job_id) === id)
-        || readLocalCancelled().find((row) => String(row.job_id) === id);
+      const picked = pickedCancelledJob(String(restoreBtn.dataset.restoreJob || ''));
       if (!picked) return;
       const back = restoreCancelledJob(picked);
       paint();
       paintCancelledArchive();
       if (back) showRestorePopup(back);
-    });
-  }
+      return;
+    }
+    const close = e.target && e.target.closest ? e.target.closest('[data-close-archive]') : null;
+    if (!close) return;
+    el.classList.remove('open');
+  });
+  return el;
+}
+
+function openCancelledArchive() {
+  const el = ensureCancelledArchiveModal();
+  el.classList.add('open');
+  paintCancelledArchive();
 }
 
 function paintCancelledRows(list, rows) {
@@ -1820,7 +1854,9 @@ function paintCancelledRows(list, rows) {
 }
 
 function paintCancelledArchive() {
-  ensureCancelledArchive();
+  ensureCancelledArchiveButton();
+  const root = document.getElementById('cancelledArchive');
+  if (!root || !root.classList.contains('open')) return;
   const list = $('cancelledArchiveList');
   if (!list) return;
   const seq = ++cancelledArchiveSeq;
@@ -2350,6 +2386,7 @@ function bindSettingsPanel() {
       }
     });
   }
+  ensureCancelledArchiveButton();
 }
 
 function bindSeptemberLoad() {

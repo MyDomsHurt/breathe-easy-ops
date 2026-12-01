@@ -310,7 +310,8 @@ function renderWeekStack(jobs, lunchTime, conflicts, date, team, full, note) {
     const m = startMinutes(j);
     if (m != null) placeDue(m);
     if (!full && prevTimed != null && m != null && prevJob) {
-      const leftover = m - (prevTimed + jobOnSiteMinutes(prevJob));
+      let leftover = m - (prevTimed + jobOnSiteMinutes(prevJob));
+      if (bars.some((bar) => bar.key === 'lunch' && bar.mins > prevTimed && bar.mins < m)) leftover -= 90;
       if (leftover >= 30) out.push(weekHoleHtml(date, team, leftover));
     }
     out.push(boardCardHtml(j, conflicts.has(j.job_id), true));

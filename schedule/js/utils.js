@@ -190,16 +190,6 @@ export function emptyUnits() {
   return Object.fromEntries(UNIT_TYPES.map((u) => [u.id, 0]));
 }
 
-function splitBuiltIn(counts) {
-  const b = Number(counts.B || 0);
-  const extra = Number(counts.Bh || 0);
-  const full = Math.floor(b + 1e-9);
-  const halves = Math.round((b - full) * 2);
-  counts.B = full;
-  counts.Bh = extra + halves;
-  return counts;
-}
-
 export function parseAcs(acs) {
   const counts = emptyUnits();
   if (!acs) return counts;
@@ -210,20 +200,14 @@ export function parseAcs(acs) {
     if (!id) continue;
     counts[id] = (counts[id] || 0) + parseFloat(m[1]);
   }
-  return splitBuiltIn(counts);
+  return counts;
 }
 
 export function storedUnits(counts) {
   const out = emptyUnits();
   UNIT_TYPES.forEach((u) => {
-    if (u.id === 'Bh') return;
-    if (u.id === 'B') {
-      out.B = Number(counts && counts.B || 0) + 0.5 * Number(counts && counts.Bh || 0);
-      return;
-    }
     out[u.id] = Number(counts && counts[u.id] || 0);
   });
-  delete out.Bh;
   return out;
 }
 
@@ -248,10 +232,7 @@ export function acsTotal(countsOrString) {
   const counts = typeof countsOrString === 'string' || countsOrString == null
     ? parseAcs(countsOrString)
     : countsOrString;
-  return UNIT_TYPES.reduce((n, u) => {
-    if (u.id === 'Bh') return n + 0.5 * Number(counts.Bh || 0);
-    return n + Number(counts[u.id] || 0);
-  }, 0);
+  return UNIT_TYPES.reduce((n, u) => n + Number(counts[u.id] || 0), 0);
 }
 
 const JOB_TYPE_IDS = ['cleaning', 'return', 'inspection', 'influencer', 'other'];

@@ -1,6 +1,6 @@
 import { DISTRICTS, JOB_TYPES, TEAMS } from './config.js?v=3';
 import { canPlaceJobOnTeamDay, dateMarkState, findCrewNote, hongKongToday, isCompanyDay, isCrewNote, isTeamDayFull } from './team-day.js?v=5';
-import { addDays, formatDay, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, parseISO, shortTime, weekDays, workWeekDays } from './utils.js';
+import { addDays, formatDay, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, parseAcs, parseISO, shortTime, weekDays, workWeekDays } from './utils.js';
 import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore } from './store.js?v=15';
 import { isOfficeEmail } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
@@ -1619,6 +1619,32 @@ function paintSettingsPanel() {
   paintCleanTimes();
   paintCleanPhones();
   paintCleanAcs();
+  paintFractionalBuiltIns();
+}
+
+function paintFractionalBuiltIns() {
+  const block = $('fractionalBuiltInBlock');
+  if (!block) return;
+  block.hidden = !isOwnerUser(signedInEmail);
+}
+
+function listFractionalBuiltIns() {
+  if (!isOwnerUser(signedInEmail)) {
+    toast('Only Jeff can list fractional built-ins');
+    return;
+  }
+  const lines = [];
+  for (const job of allJobs()) {
+    const counts = parseAcs(job && job.acs);
+    if (Number.isInteger(counts.B)) continue;
+    lines.push([job.job_id, job.date, job.team_lead, job.client_name, job.acs]
+      .map((v) => (v == null ? '' : String(v)))
+      .join(' · '));
+  }
+  const el = $('fractionalBuiltInList');
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = lines.length ? lines.join('\n') : 'None';
 }
 
 function openSettingsPanel() {
@@ -2076,6 +2102,11 @@ function bindSettingsPanel() {
   bindCleanTimes();
   bindCleanPhones();
   bindCleanAcs();
+  const fracBtn = $('listFractionalBuiltIns');
+  if (fracBtn && !fracBtn.dataset.bound) {
+    fracBtn.dataset.bound = '1';
+    fracBtn.addEventListener('click', () => listFractionalBuiltIns());
+  }
   const list = $('teamOrderList');
   if (list && !list.dataset.bound) {
     list.dataset.bound = '1';

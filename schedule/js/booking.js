@@ -393,7 +393,7 @@ function contactRailHtml(opts = {}) {
     ? '<button type="button" class="primary-btn" data-use-contact>Use this contact</button>'
     : '';
   const card = cardContact
-    ? `<div class="contact-pane">${use}${bookingCardHtml(cardContact, { jobs, today: opts.today })}</div>`
+    ? `<div class="contact-pane">${bookingCardHtml(cardContact, { jobs, today: opts.today })}${use}</div>`
     : '';
   if (!hitStrip && !card) {
     return '<aside class="contact-rail" id="contactRail" hidden></aside>';

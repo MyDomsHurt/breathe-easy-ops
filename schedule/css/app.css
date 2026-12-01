@@ -1022,7 +1022,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .cell-van.hi {
-  background: #ffe135;
+  background: #FFFF00;
   color: #713f12;
   border-radius: 3px;
   padding: 0 3px;
@@ -1325,7 +1325,7 @@ button, input, select, textarea { font-family: inherit; }
 .job-chip .acs.hi, .job-card .acs.hi,
 .job-chip .tag.hi, .job-card .tag.hi,
 .job-card .card-money.hi {
-  background: #ffe135;
+  background: #FFFF00;
   color: #713f12;
   border-radius: 3px;
   padding: 0 3px;
@@ -1381,24 +1381,24 @@ button, input, select, textarea { font-family: inherit; }
 .job-chip.influencer:hover, .job-card.influencer:hover { background: #ede9fe; }
 
 .job-chip.tentative, .job-card.tentative {
-  background: #ffe135;
+  background: #FFFF00;
   color: #713f12;
   border-color: #eab308;
   border-left-color: #ca8a04;
 }
 .job-chip.tentative.return, .job-card.tentative.return {
-  background: #ffe135;
+  background: #FFFF00;
   color: #713f12;
   border-color: #eab308;
   border-left-color: #d97706;
 }
 .job-chip.tentative.influencer, .job-card.tentative.influencer {
-  background: #ffe135;
+  background: #FFFF00;
   color: #713f12;
   border: 1px dashed #ca8a04;
   border-left: 3px solid #7c3aed;
 }
-.job-chip.tentative:hover, .job-card.tentative:hover { background: #ffe135; }
+.job-chip.tentative:hover, .job-card.tentative:hover { background: #FFFF00; }
 
 .unpaid-tip {
   position: absolute;
@@ -1512,7 +1512,7 @@ button, input, select, textarea { font-family: inherit; }
   transform: translateY(-1px);
 }
 .job-card.job-card-detailed.is-tentative {
-  background: #ffe135;
+  background: #FFFF00;
   color: #713f12;
   border-top-color: #eab308;
   border-right-color: #eab308;
@@ -1550,7 +1550,7 @@ button, input, select, textarea { font-family: inherit; }
   width: auto;
   max-width: none;
   color: #713f12;
-  background: #ffe135;
+  background: #FFFF00;
   border-radius: 3px;
   white-space: nowrap;
 }
@@ -1706,14 +1706,14 @@ button, input, select, textarea { font-family: inherit; }
   overflow: visible;
 }
 .week-cell .job-card.job-card-detailed.is-tentative {
-  background: #ffe135;
+  background: #FFFF00;
   color: #713f12;
   border-top-color: #eab308;
   border-right-color: #eab308;
   border-bottom-color: #eab308;
 }
 .week-cell .job-card.job-card-detailed.is-tentative:hover {
-  background: #ffe135;
+  background: #FFFF00;
 }
 .week-cell .job-card-detailed .compact-name.is-hold,
 .week-cell .job-card-detailed .compact-time.is-hold,
@@ -1721,7 +1721,7 @@ button, input, select, textarea { font-family: inherit; }
 .week-cell .job-card-detailed .compact-units.is-hold,
 .week-cell .job-card-detailed .compact-addr.is-hold,
 .week-cell .job-card-detailed .compact-notes.is-hold {
-  background: #fef9c3;
+  background: #FFFF00;
   border-radius: 3px;
 }
 .week-cell .job-card-detailed .compact-row {
@@ -2579,12 +2579,12 @@ p.hubspot-id-line {
 .field.is-hold select,
 .field.is-hold textarea,
 .field.is-hold .typeahead input {
-  background: #fef9c3;
+  background: #FFFF00;
   border-color: #eab308;
 }
 .field.is-hold .team-picker,
 .field.is-hold .unit-strip {
-  background: #fef9c3;
+  background: #FFFF00;
   border: 1px solid #eab308;
   border-radius: 10px;
   padding: 6px;
@@ -2639,7 +2639,7 @@ p.hubspot-id-line {
   border-color: transparent;
 }
 .field.is-hold .prefix-well {
-  background: #fef9c3;
+  background: #FFFF00;
   border-color: #eab308;
 }
 .field textarea {

@@ -1511,6 +1511,9 @@ button, input, select, textarea { font-family: inherit; }
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   transform: translateY(-1px);
 }
+.job-card.is-collab {
+  background: #f5f3ff;
+}
 .job-card.job-card-detailed.is-tentative {
   background: #FFFF00;
   color: #713f12;

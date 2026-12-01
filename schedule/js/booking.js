@@ -52,6 +52,7 @@ let form = {
   invoice: '',
   receipt: '',
   credit_note: '',
+  collab: false,
   stack_order: '',
 };
 
@@ -185,7 +186,7 @@ export function storedDocRef(kind, raw) {
 function prefixFieldHtml(key, label, prefix, id, value) {
   return `<div class="field${fieldClass(key)}">
             <label>${label} ${holdChip(key, label.toLowerCase())}</label>
-            <div class="prefix-well">
+            <div class="prefix-well" style="max-width:100%">
               <span class="prefix-text">${prefix}</span>
               <input id="${id}" value="${escapeAttr(value)}" inputmode="numeric" autocomplete="off" aria-label="${label} number" />
             </div>
@@ -556,7 +557,8 @@ export function openBooking(prefill = {}) {
     time: formatTime24(prefill.time) || prefill.time || '',
     time_change: formatTime24(prefill.time_change) || String(prefill.time_change || '').trim(),
     team_lead: prefill.team_lead || '',
-    job_type: jobTypeOf(prefill),
+    job_type: jobTypeOf(prefill) === 'influencer' ? 'cleaning' : jobTypeOf(prefill),
+    collab: prefill.collab === true || prefill.collab === 'true' || jobTypeOf(prefill) === 'influencer',
     amount: prefill.amount != null && prefill.amount !== '' ? prefill.amount : '',
     payment: normalizePaymentLabel(prefill.payment, prefill.payment_status),
     notes: prefill.notes || '',
@@ -771,29 +773,33 @@ export function renderForm() {
             <label>Notes 2 ${holdChip('notes_long', 'notes 2')}</label>
             <textarea id="notesLongInput" class="notes-long" rows="5" placeholder="Extra detail — drawer only">${escapeAttr(form.notes_long)}</textarea>
           </div>
-          <div class="grid-3">
+          <div class="grid-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">
             <div class="field${fieldClass('type')}">
               <label>Type ${holdChip('type', 'type')}</label>
-              <select id="typeInput">
-                ${JOB_TYPES.map((t) => `<option value="${t.id}" ${form.job_type === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
+              <select id="typeInput" style="max-width:100%">
+                ${JOB_TYPES.filter((t) => t.id !== 'influencer').map((t) => `<option value="${t.id}" ${form.job_type === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
               </select>
             </div>
             <div class="field${fieldClass('payment')}">
               <label>Payment ${holdChip('payment', 'payment')}</label>
-              <select id="paymentSelect">
+              <select id="paymentSelect" style="max-width:100%">
                 <option value="" ${form.payment ? '' : 'selected'}></option>
                 ${PAYMENT_CHOICES.map((p) => `<option ${form.payment === p ? 'selected' : ''}>${p}</option>`).join('')}
               </select>
             </div>
             <div class="field${fieldClass('amount')}">
               <label>Amount ${holdChip('amount', 'amount')}</label>
-              <input id="amountInput" type="number" min="0" step="10" value="${form.amount === '' || form.amount == null ? '' : form.amount}" placeholder="HKD" />
+              <input id="amountInput" type="number" min="0" step="10" value="${form.amount === '' || form.amount == null ? '' : form.amount}" placeholder="HKD" style="max-width:100%" />
             </div>
-          </div>
-          <div class="grid-3">
             ${prefixFieldHtml('invoice', 'Invoice', 'Inv', 'invoiceInput', form.invoice || '')}
+          </div>
+          <div class="grid-3" style="grid-template-columns:repeat(3,minmax(0,1fr))">
             ${prefixFieldHtml('receipt', 'Receipt', 'R', 'receiptInput', form.receipt || '')}
             ${prefixFieldHtml('credit_note', 'Credit note', 'CN', 'creditNoteInput', form.credit_note || '')}
+            <div class="field">
+              <label for="collabInput">Collab</label>
+              <input id="collabInput" type="checkbox" ${form.collab ? 'checked' : ''} aria-label="Collab" style="width:28px;height:28px;max-width:28px;margin:0" />
+            </div>
           </div>
         </section>
       </div>
@@ -903,6 +909,7 @@ export function bindForm() {
     applyTimeChangeClear();
   });
   $('#typeInput')?.addEventListener('change', (e) => { form.job_type = e.target.value; renderForm(); });
+  $('#collabInput')?.addEventListener('change', (e) => { form.collab = !!e.target.checked; });
   $('#paymentSelect')?.addEventListener('change', (e) => { form.payment = e.target.value; });
   $('#amountInput')?.addEventListener('input', (e) => {
     form.amount = e.target.value === '' ? '' : Number(e.target.value);
@@ -1165,6 +1172,7 @@ export function commitBooking(formState, status = 'confirmed', io = {}) {
       invoice: storedDocRef('invoice', formState.invoice),
       receipt: storedDocRef('receipt', formState.receipt),
       credit_note: storedDocRef('credit_note', formState.credit_note),
+      collab: formState.collab === true || formState.collab === 'true',
       highlight: highlightOf({ highlight: formState.highlight }),
       mobile: phone.mobile,
       phone_cc: phone.phone_cc,

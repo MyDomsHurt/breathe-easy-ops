@@ -1,7 +1,7 @@
 import { DISTRICTS, TEAM_META } from './config.js?v=3';
-import { conflictingJobIds, daySlotsOf, districtsForTeamOnDay, firstEmptySlotIndex, jobsForTeamDay, layoutSlots, slotFloor } from './capacity.js';
+import { conflictingJobIds, daySlotsOf, firstEmptySlotIndex, jobsForTeamDay, layoutSlots, slotFloor } from './capacity.js';
 import { allDayMeeting, cellTeamMembers, findCrewNote, holidayNameOnDate, hongKongToday, isTeamDayFull, timedDayMark } from './team-day.js?v=5';
-import { acsLabel, districtChipsHtml, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, parseAcs, parseISO, shortTime, startMinutes } from './utils.js';
+import { acsLabel, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, parseAcs, parseISO, shortTime, startMinutes } from './utils.js';
 import { jobOnSiteMinutes } from './job-duration.js';
 
 function teamColor(name) {
@@ -414,7 +414,6 @@ function cellHtml(allJobs, displayJobs, date, team, mode, lookupJobs, today) {
   const list = jobsForTeamDay(allJobs, date, team);
   const shown = jobsForTeamDay(displayJobs, date, team);
   const empty = list.length === 0;
-  const districts = empty ? [] : districtsForTeamOnDay(allJobs, date, team);
   const conflicts = conflictingJobIds(list);
   const lookup = lookupJobs || allJobs;
   const note = findCrewNote(lookup, date, team);
@@ -467,7 +466,6 @@ function cellHtml(allJobs, displayJobs, date, team, mode, lookupJobs, today) {
         ${addBtn}
         ${weekLunchAdd}
       </div>
-      ${districtChipsHtml(districts)}
     </div>
     <div class="cell-van-row">
       ${vanBtn}
@@ -501,7 +499,6 @@ export function renderWeekBoard(el, { jobs, chipJobs, days, teams, lookupJobs, t
     const cells = days.map((date) => cellHtml(jobs, shown, date, team, 'week', lookup, todayIso)).join('');
     return `<div class="team-row-label">
       <strong>${team}</strong>
-      <div class="team-home">${(TEAM_META[team]?.home || []).join(' · ')}</div>
     </div>${cells}`;
   }).join('');
 

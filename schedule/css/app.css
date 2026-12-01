@@ -1512,10 +1512,10 @@ button, input, select, textarea { font-family: inherit; }
   transform: translateY(-1px);
 }
 .job-card.is-collab {
-  background: #f5f3ff;
+  background: #ede9fe;
 }
 .job-card.job-card-detailed.is-collab {
-  background: #f5f3ff;
+  background: #ede9fe;
 }
 .job-card.job-card-detailed.is-tentative {
   background: #FFFF00;
@@ -1734,7 +1734,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 .week-cell .job-card.job-card-detailed.is-collab,
 .week-cell .job-card.job-card-detailed.is-collab:hover {
-  background: #f5f3ff;
+  background: #ede9fe;
 }
 .week-cell .job-card.job-card-detailed.is-tentative,
 .week-cell .job-card.job-card-detailed.is-tentative:hover {

@@ -69,8 +69,8 @@ assert(css.indexOf('width: 300px') !== -1, '4 log width stays');
 print('ok 4 three panels unchanged');
 
 assert(html.indexOf('css/app.css?v=73') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=120') !== -1, '5 app cache');
+assert(html.indexOf('js/app.js?v=122') !== -1, '5 app cache');
 assert(appSrc.indexOf("from './booking.js?v=55'") !== -1, '5 booking cache');
-print('ok 5 cache app.css?v=73 app.js?v=120');
+print('ok 5 cache app.css?v=73 app.js?v=122');
 
 print('ok drawer-fit cases');

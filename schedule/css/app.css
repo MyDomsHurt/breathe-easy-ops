@@ -1721,6 +1721,10 @@ button, input, select, textarea { font-family: inherit; }
 .week-cell .job-card.job-card-detailed.is-tentative:hover {
   background: #FFFF00;
 }
+.job-card.job-card-detailed.is-tentative.is-collab {
+  background: #FFFF00;
+  border: 2px solid #7c3aed;
+}
 .week-cell .job-card-detailed .compact-name.is-hold,
 .week-cell .job-card-detailed .compact-time.is-hold,
 .week-cell .job-card-detailed .live-units.is-hold,

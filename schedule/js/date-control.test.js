@@ -116,8 +116,8 @@ assert(bindBody.indexOf('pickCalDay') !== -1, '6 click calls pickCalDay');
 print('ok 6 clicking 8 Oct moves the week and closes the popup');
 
 assert(html.indexOf('js/app.js?v=126') !== -1, '7 index app cache');
-assert(html.indexOf('css/app.css?v=79') !== -1, '7 index css cache');
+assert(html.indexOf('css/app.css?v=80') !== -1, '7 index css cache');
 assert(src.indexOf("from './booking.js?v=55'") !== -1, '7 booking cache');
-print('ok 7 cache app.js?v=126 app.css?v=79 booking.js?v=55');
+print('ok 7 cache app.js?v=126 app.css?v=80 booking.js?v=55');
 
 print('ok date-control cases');

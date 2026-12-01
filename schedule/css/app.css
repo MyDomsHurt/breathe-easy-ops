@@ -1514,6 +1514,9 @@ button, input, select, textarea { font-family: inherit; }
 .job-card.is-collab {
   background: #f5f3ff;
 }
+.job-card.job-card-detailed.is-collab {
+  background: #f5f3ff;
+}
 .job-card.job-card-detailed.is-tentative {
   background: #FFFF00;
   color: #713f12;

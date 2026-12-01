@@ -1,13 +1,13 @@
 import { DISTRICTS, JOB_TYPES, TEAMS } from './config.js?v=3';
 import { canPlaceJobOnTeamDay, dateMarkState, findCrewNote, hongKongToday, isCompanyDay, isCrewNote, isTeamDayFull } from './team-day.js?v=5';
 import { addDays, formatDay, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, parseAcs, parseISO, shortTime, weekDays, workWeekDays } from './utils.js';
-import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore } from './store.js?v=15';
-import { isOfficeEmail } from '../../shared/firebase-config.js';
+import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore, writeJob } from './store.js?v=15';
+import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
 import { clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=38';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { closeBooking, newBookingPrefill, openBooking } from './booking.js?v=55';
+import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=55';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=2';
 import { exportMasterRoster } from './export-roster.js?v=34';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
@@ -431,11 +431,16 @@ function syncSundayUi() {
   btn.setAttribute('aria-pressed', state.showSunday ? 'true' : 'false');
 }
 
+function isCancelledJob(job) {
+  return !!(job && (job.cancelled === true || job.cancelled === 'true'));
+}
+
 function teamJobs() {
   const dates = new Set(visibleDates());
   return allJobs().filter((j) => (
     !isCrewNote(j)
     && !isCompanyDay(j)
+    && !isCancelledJob(j)
     && dates.has(j.date)
     && (!state.teams.length || state.teams.includes(j.team_lead))
   ));
@@ -1620,6 +1625,7 @@ function paintSettingsPanel() {
   paintCleanPhones();
   paintCleanAcs();
   paintFractionalBuiltIns();
+  paintCancelledArchive();
 }
 
 function paintFractionalBuiltIns() {
@@ -1645,6 +1651,213 @@ function listFractionalBuiltIns() {
   if (!el) return;
   el.hidden = false;
   el.textContent = lines.length ? lines.join('\n') : 'None';
+}
+
+const CANCELLED_ARCHIVE_KEY = 'be-ops-jobs';
+let sessionCancelled = [];
+let restoredCancelledIds = new Set();
+let cancelledArchiveSeq = 0;
+
+function cancelledFromStored(list) {
+  return (Array.isArray(list) ? list : []).filter((job) => (
+    job && job.job_id && isCancelledJob(job) && !isCrewNote(job) && !isCompanyDay(job)
+  )).sort((a, b) => (
+    String(b.date || '').localeCompare(String(a.date || ''))
+    || String(a.client_name || '').localeCompare(String(b.client_name || ''))
+  ));
+}
+
+function rememberCancelled(job) {
+  if (!job || !job.job_id) return;
+  const id = String(job.job_id);
+  restoredCancelledIds.delete(id);
+  sessionCancelled = sessionCancelled.filter((row) => String(row.job_id) !== id);
+  sessionCancelled.push({ ...job, cancelled: true, deleted: true });
+}
+
+function forgetCancelled(id) {
+  const key = String(id || '');
+  sessionCancelled = sessionCancelled.filter((row) => String(row.job_id) !== key);
+  restoredCancelledIds.add(key);
+}
+
+function readLocalCancelled() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(CANCELLED_ARCHIVE_KEY);
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    const jobs = Array.isArray(data) ? data : (data && data.jobs) || [];
+    return cancelledFromStored(jobs);
+  } catch (err) {
+    return [];
+  }
+}
+
+function mergeCancelled(rows) {
+  const map = new Map();
+  sessionCancelled.forEach((job) => map.set(String(job.job_id), job));
+  (rows || []).forEach((job) => map.set(String(job.job_id), job));
+  return cancelledFromStored([...map.values()]).filter((job) => !restoredCancelledIds.has(String(job.job_id)));
+}
+
+async function loadCancelledArchive() {
+  if (usingFirestore() && typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
+    try {
+      const snap = await firebase.firestore().collection(JOBS_COLLECTION).where('cancelled', '==', true).get();
+      const rows = snap.docs.map((doc) => {
+        const data = doc.data() || {};
+        return { ...data, job_id: data.job_id || doc.id };
+      });
+      return mergeCancelled(rows);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  return mergeCancelled(readLocalCancelled());
+}
+
+export function cancelledArchiveHtml(rows) {
+  const list = cancelledFromStored(rows).filter((job) => !restoredCancelledIds.has(String(job.job_id)));
+  if (!list.length) return '<p class="september-load-plan">No cancelled jobs</p>';
+  return list.map((job) => {
+    const name = String(job.client_name || '').trim() || 'Job';
+    const date = String(job.date || '');
+    const team = String(job.team_lead || '');
+    return `<div class="team-order-row">`
+      + `<span class="team-order-name">${escAttr(name)} · ${escAttr(date)} · ${escAttr(team)}</span>`
+      + `<button type="button" class="ghost-btn" data-restore-job="${escAttr(job.job_id)}">Restore</button>`
+      + `</div>`;
+  }).join('');
+}
+
+export function restorePopupHtml(job) {
+  const date = String(job && job.date || '');
+  const team = String(job && job.team_lead || '');
+  const name = String(job && job.client_name || '').trim() || 'Job';
+  return `<div class="modal-bg" data-close-modal="1"></div>`
+    + `<div class="modal" role="dialog" aria-label="Job restored">`
+    + `<div class="modal-head"><h2 style="margin:0;font-size:20px">Restored</h2>`
+    + `<button class="icon-btn" data-close-modal="1" type="button" aria-label="Close">✕</button></div>`
+    + `<div class="modal-body"><p>${escAttr(name)} is back on ${escAttr(date)} with ${escAttr(team)}.</p>`
+    + `<button class="primary-btn" data-close-modal="1" type="button">OK</button></div>`
+    + `</div>`;
+}
+
+function showRestorePopup(job) {
+  let el = document.getElementById('restorePopup');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'restorePopup';
+    el.className = 'modal-root';
+    el.style.zIndex = '100';
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      const hit = e.target && e.target.closest ? e.target.closest('[data-close-modal]') : null;
+      if (!hit) return;
+      el.classList.remove('open');
+      el.innerHTML = '';
+    });
+  }
+  el.classList.add('open');
+  el.innerHTML = restorePopupHtml(job);
+}
+
+export function cancelJobForArchive(job) {
+  if (!job || !job.job_id) return null;
+  const marked = updateJob(job.job_id, { cancelled: true }) || { ...job, cancelled: true };
+  const archived = { ...marked, cancelled: true, deleted: true, date: marked.date || job.date, team_lead: marked.team_lead || job.team_lead };
+  rememberCancelled(archived);
+  removeJob(job.job_id);
+  return archived;
+}
+
+export function restoreCancelledJob(job) {
+  if (!job || !job.job_id) return null;
+  const date = job.date;
+  const team = job.team_lead;
+  forgetCancelled(job.job_id);
+  const next = writeJob({ ...job, cancelled: false, deleted: false, date, team_lead: team }, 'saved');
+  return next || { ...job, cancelled: false, deleted: false, date, team_lead: team };
+}
+
+function ensureCancelledArchive() {
+  if ($('cancelledArchiveBlock')) return;
+  const card = document.querySelector('#settingsRoot .settings-card');
+  if (!card) return;
+  const section = document.createElement('section');
+  section.className = 'settings-block';
+  section.id = 'cancelledArchiveBlock';
+  section.innerHTML = '<h3>Cancelled jobs</h3>'
+    + '<div id="cancelledArchiveList" class="team-order-list" style="max-height:240px;overflow:auto"></div>';
+  const board = $('boardPrefsBlock');
+  if (board && board.nextSibling) card.insertBefore(section, board.nextSibling);
+  else card.appendChild(section);
+  const list = $('cancelledArchiveList');
+  if (list && !list.dataset.bound) {
+    list.dataset.bound = '1';
+    list.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-restore-job]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      const id = String(btn.dataset.restoreJob || '');
+      const picked = (list._rows || []).find((row) => String(row.job_id) === id)
+        || sessionCancelled.find((row) => String(row.job_id) === id)
+        || readLocalCancelled().find((row) => String(row.job_id) === id);
+      if (!picked) return;
+      const back = restoreCancelledJob(picked);
+      paint();
+      paintCancelledArchive();
+      if (back) showRestorePopup(back);
+    });
+  }
+}
+
+function paintCancelledRows(list, rows) {
+  if (!list) return;
+  list._rows = rows;
+  list.innerHTML = cancelledArchiveHtml(rows);
+}
+
+function paintCancelledArchive() {
+  ensureCancelledArchive();
+  const list = $('cancelledArchiveList');
+  if (!list) return;
+  const seq = ++cancelledArchiveSeq;
+  const apply = (rows) => {
+    if (seq !== cancelledArchiveSeq) return;
+    paintCancelledRows($('cancelledArchiveList'), rows);
+  };
+  if (usingFirestore() && typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
+    list.innerHTML = '<p class="september-load-plan">Loading…</p>';
+    loadCancelledArchive().then(apply).catch((err) => {
+      console.error(err);
+      apply(mergeCancelled(readLocalCancelled()));
+    });
+    return;
+  }
+  apply(mergeCancelled(readLocalCancelled()));
+}
+
+function bindDrawerCancel() {
+  if (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.cancelArchive) return;
+  if (document.documentElement && document.documentElement.dataset) document.documentElement.dataset.cancelArchive = '1';
+  document.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target : (e.target && e.target.parentElement);
+    const btn = el && el.closest ? el.closest('#deleteBooking') : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const form = getBookingForm();
+    if (!form || !form.job_id) return;
+    if (!confirm('Remove this job from the roster?')) return;
+    const name = form.client_name;
+    cancelJobForArchive(form);
+    closeBooking();
+    paint();
+    if ($('settingsRoot') && !$('settingsRoot').hidden) paintCancelledArchive();
+    toast(`Cancelled ${name || 'job'}`);
+  }, true);
 }
 
 function openSettingsPanel() {
@@ -1827,6 +2040,7 @@ function syncContactFilters() {
 }
 
 function bindChrome() {
+  bindDrawerCancel();
   document.querySelectorAll('[data-nav]').forEach((el) => {
     el.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1894,9 +2108,10 @@ function bindChrome() {
     if (cancel) {
       const job = getJob(cancel.dataset.cancelJob);
       if (job && confirm('Remove this job from the roster?')) {
-        removeJob(job.job_id);
+        cancelJobForArchive(job);
         renderJobModal($('modalRoot'), null);
         paint();
+        if ($('settingsRoot') && !$('settingsRoot').hidden) paintCancelledArchive();
         toast(`Cancelled ${job.client_name}`);
       }
       return;
@@ -2056,11 +2271,11 @@ function bindSearch() {
   if (!input || !box) return;
   input.addEventListener('input', () => {
     state.query = input.value;
-    renderSearchHits(box, allJobs().filter((j) => !isCrewNote(j) && !isCompanyDay(j)), state.query);
+    renderSearchHits(box, allJobs().filter((j) => !isCrewNote(j) && !isCompanyDay(j) && !isCancelledJob(j)), state.query);
     if (state.view === 'jobs') paint();
   });
   input.addEventListener('focus', () => {
-    renderSearchHits(box, allJobs().filter((j) => !isCrewNote(j) && !isCompanyDay(j)), input.value);
+    renderSearchHits(box, allJobs().filter((j) => !isCrewNote(j) && !isCompanyDay(j) && !isCancelledJob(j)), input.value);
   });
   input.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;

@@ -488,9 +488,9 @@ export function renderWeekBoard(el, { jobs, chipJobs, days, teams, lookupJobs, t
   const todayIso = today || calendarDay();
   const heads = days.map((d) => {
     const cls = [d === todayIso ? 'today' : '', isWeekend(d) ? 'weekend' : ''].join(' ');
+    const [y, m, day] = d.split('-');
     return `<div class="day-col-head ${cls}" data-day-mark="${d}" role="button" tabindex="0">
-      <div class="dow">${formatDay(d, { weekday: 'short', month: 'short' }).split(' ')[0]}</div>
-      <div class="dom">${Number(d.slice(8))}</div>
+      <div class="dom">${day}/${m}/${y.slice(2)}</div>
       ${dateMarkHeadHtml(lookup, d)}
     </div>`;
   }).join('');

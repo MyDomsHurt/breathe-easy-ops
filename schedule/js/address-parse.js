@@ -10,12 +10,14 @@ export const TERRITORIES = [
   { code: 'HKS', label: 'Hong Kong South' },
   { code: 'KLN', label: 'Kowloon' },
   { code: 'N-T', label: 'New Territories' },
+  { code: 'N-TW', label: 'New Territories West' },
   { code: 'S-K', label: 'Sai Kung' },
+  { code: 'TKO', label: 'Tseung Kwan O' },
   { code: 'L-T', label: 'Lantau' },
   { code: 'L-M', label: 'Lamma Island' },
 ];
 
-const CODE_ALIASES = { 'N-TW': 'N-T', TKO: 'S-K', LT: 'L-T' };
+const CODE_ALIASES = { LT: 'L-T' };
 
 const NEIGHBOURHOODS = [
   'Mid-Levels', 'The Peak', 'Happy Valley', 'Causeway Bay', 'Wan Chai', 'Sheung Wan',
@@ -699,8 +701,8 @@ export const FIXTURES = [
     expect: {
       street: '8 Tong Yin Street',
       district: 'Tseung Kwan O',
-      code: 'S-K',
-      territory: 'Sai Kung (S-K)',
+      code: 'TKO',
+      territory: 'Tseung Kwan O (TKO)',
     },
   },
   {
@@ -708,7 +710,7 @@ export const FIXTURES = [
     raw: 'Tower 1, Lohas Park, TKO',
     expect: {
       district: 'Tseung Kwan O',
-      code: 'S-K',
+      code: 'TKO',
       street: '',
     },
   },
@@ -738,7 +740,7 @@ export const FIXTURES = [
     expect: {
       street: '32 Ka Choi Lane',
       district: 'Tuen Mun',
-      code: 'N-T',
+      code: 'N-TW',
     },
   },
   {

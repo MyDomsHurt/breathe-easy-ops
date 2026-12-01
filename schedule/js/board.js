@@ -125,7 +125,6 @@ function liveAcsBadges(acs, extraCls) {
 function compactTypeMark(job) {
   const t = jobTypeOf(job);
   if (t === 'return') return { label: 'Return', kind: 'return' };
-  if (t === 'influencer') return { label: 'Collab', kind: 'collab' };
   if (t === 'inspection') return { label: 'Inspection', kind: 'inspection' };
   if (t === 'other') return { label: 'Other', kind: 'other' };
   return null;
@@ -173,6 +172,7 @@ function boardCardHtml(job, conflict, week) {
   const addr = week ? weekAddressLine(job) : String(job.address || '').trim();
   const notes1 = String(job.notes || '').trim();
   const notes2 = week ? '' : String(job.notes_long || '').trim();
+  const collab = !!(job && (job.collab === true || job.collab === 'true'));
   const typeMark = compactTypeMark(job);
   const payMark = compactPayMark(job);
   const typeBit = typeMark
@@ -197,7 +197,7 @@ function boardCardHtml(job, conflict, week) {
         ${typeBit}
         ${payBit}
       </div>`;
-  return `<button type="button" class="job-card job-card-detailed${hold ? ' is-tentative' : ''}${proposed ? ' has-time-change' : ''}${pulse}" data-job="${esc(job.job_id)}" style="border-left:4px solid ${left};--district-bar:${left}" title="${esc(hoverTitle(job))}">
+  return `<button type="button" class="job-card job-card-detailed${hold ? ' is-tentative' : ''}${collab ? ' is-collab' : ''}${proposed ? ' has-time-change' : ''}${pulse}" data-job="${esc(job.job_id)}" style="border-left:4px solid ${left};--district-bar:${left}" title="${esc(hoverTitle(job))}">
     <div class="compact-row">
       <div class="compact-col compact-col-time">
         <span class="compact-time${timeCls ? ` ${timeCls}` : ''}">${esc(timeText)}</span>

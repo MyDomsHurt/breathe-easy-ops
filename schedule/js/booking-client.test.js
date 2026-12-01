@@ -284,10 +284,7 @@ assert(lineHtml.indexOf('1800') !== -1, '1800 on the job line');
 assert(lineHtml.indexOf('side gate') !== -1, 'note on the job line');
 assert(kayHtml.indexOf('History') !== -1, 'change log lists history');
 assert(kayHtml.indexOf('Job created') !== -1, 'change log lists the existing change');
-const kayUse = kayHtml.indexOf('Use this contact');
-const kayJobs = kayHtml.indexOf('contact-jobs');
-assert(kayUse !== -1, 'attached contact shows Use this contact');
-assert(kayJobs === -1 || kayUse > kayJobs, 'Use this contact sits under the profile');
+assert(kayHtml.indexOf('Use this contact') === -1, 'attached contact hides Use this contact');
 assert(kayHtml.indexOf('99S') === -1, 'do not match jobs by name');
 assert(kayHtml.indexOf('—') === -1, 'no dash rows ' + kayHtml);
 const searchCard = sidePanelHtml({
@@ -311,6 +308,16 @@ const manyUse = manyHits.indexOf('Use this contact');
 assert(manyUse !== -1, 'picked contact shows Use this contact');
 assert(manyHits.indexOf('client-flyout-hits') === -1, 'a long hit list does not bury the button');
 assert(manyUse > manyHits.indexOf('contact-pane-body'), 'button sits under the profile');
+const samePick = sidePanelHtml({
+  form: kayForm,
+  contacts: [kay],
+  jobs: [kayJob],
+  hits: [kay],
+  picked: kay,
+  editing: true,
+});
+assert(samePick.indexOf('Use this contact') === -1, 'same HubSpot id hides Use this contact');
+assert(samePick.indexOf('Kay Lo') !== -1, 'same HubSpot id still shows the profile');
 const searchList = sidePanelHtml({
   form: kayForm,
   contacts: [kay],
@@ -369,6 +376,20 @@ assert(bookingSrc.indexOf('target="_blank"') === -1, 'job line does not open a b
 assert(bookingSrc.indexOf('window.open') === -1, 'no window.open');
 assert(bookingSrc.indexOf('HubSpot deals') !== -1, 'deals labelled HubSpot deals');
 assert(bookingSrc.indexOf('Use this contact') !== -1, 'confirm click');
+assert(bookingSrc.indexOf('pickedId !== attachedId') !== -1, 'button hides when the HubSpot id already matches');
+const headAt = bookingSrc.indexOf('class="drawer-head"');
+const bodyAt = bookingSrc.indexOf('class="drawer-body"');
+const searchAt = bookingSrc.indexOf('id="clientSearch"');
+assert(headAt !== -1 && bodyAt > headAt && searchAt > headAt && searchAt < bodyAt, 'search bar is at the top of the drawer');
+const searchTag = bookingSrc.slice(searchAt, bookingSrc.indexOf('/>', searchAt));
+assert(searchTag.indexOf('type="search"') !== -1, 'search input');
+assert(searchTag.indexOf('form.client_name') === -1, 'search is not the client name');
+assert(bookingSrc.indexOf('id="clientName" type="text"') !== -1, 'client name is a plain field');
+const searchListener = bookingSrc.indexOf("$('#clientSearch')?.addEventListener('input'");
+const nameListener = bookingSrc.indexOf("$('#clientName')?.addEventListener('input'");
+assert(searchListener !== -1 && nameListener > searchListener, 'name field has its own listener');
+assert(bookingSrc.slice(searchListener, searchListener + 160).indexOf('form.client_name') === -1, 'search does not write the client name');
+assert(bookingSrc.slice(nameListener, nameListener + 160).indexOf('form.client_name') !== -1, 'client name field writes the name');
 assert(bookingSrc.indexOf('hits.length > 1') !== -1, 'first click shows that contact only');
 assert(bookingSrc.indexOf("root.classList.add('log-open')") === -1, 'drawer does not move');
 const openAt = bookingSrc.indexOf('function bookingClientHits');
@@ -398,7 +419,7 @@ assert(bookingSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'booking con
 assert(bookingSrc.indexOf('no changes yet') !== -1, 'empty log copy');
 assert(appSrc.indexOf("from './booking.js?v=55'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=128') !== -1, 'index app cache');
+assert(html.indexOf('js/app.js?v=129') !== -1, 'index app cache');
 assert(html.indexOf('css/app.css?v=82') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');

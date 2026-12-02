@@ -2026,6 +2026,8 @@ button, input, select, textarea { font-family: inherit; }
   white-space: normal;
   overflow-wrap: break-word;
 }
+.job-card-detailed .compact-notes b { font-weight: 800; }
+.job-card-detailed .compact-notes i { font-style: italic; }
 .card-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .card-notes {
   font-size: 11px;
@@ -3021,6 +3023,75 @@ p.hubspot-id-line {
 
 .field textarea { min-height: 44px; height: 44px; resize: vertical; line-height: 1.4; }
 .field textarea.notes-long { min-height: 72px; height: 72px; }
+.note-box { min-width: 0; max-width: 100%; }
+.note-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 4px;
+}
+.note-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 22px;
+  min-width: 22px;
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid #d9e2ec;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.note-tool:hover { background: #f8fafc; }
+.note-color { padding: 0 4px; cursor: pointer; }
+.note-color input[type="color"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.note-area {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 88px;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 4px 6px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.note-area.notes-long { min-height: 72px; max-height: 140px; }
+.note-area:focus {
+  outline: 2px solid #bae6fd;
+  border-color: #38bdf8;
+}
+.note-area:empty:before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
+.field.is-hold .note-area {
+  background: #FFFF00;
+  border-color: #eab308;
+}
+.copy-field > .note-area { flex: 1 1 auto; min-width: 0; }
 .field label .notes-count {
   float: right;
   font-weight: 600;

@@ -349,7 +349,6 @@ function bindWeekTabs() {
 
 const openYears = new Set();
 const openMonths = new Set();
-let lastTreeMonday = '';
 let treeSeeded = false;
 const TREE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -389,18 +388,19 @@ function weekTreeLabel(monday) {
   return aDay + ' ' + TREE_MONTHS[aMonth - 1] + '–' + bDay + ' ' + TREE_MONTHS[bMonth - 1];
 }
 
-function trackSelectedWeek() {
+function seedWeekTree() {
+  if (treeSeeded) return;
+  const today = String(TODAY || '');
   const monday = String(state.monday || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(monday)) return;
-  if (treeSeeded && monday === lastTreeMonday) return;
-  lastTreeMonday = monday;
+  const stamp = /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : monday;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(stamp)) return;
   treeSeeded = true;
-  openYears.add(monday.slice(0, 4));
-  openMonths.add(monday.slice(0, 7));
+  openYears.add(stamp.slice(0, 4));
+  openMonths.add(stamp.slice(0, 7));
 }
 
-function treeBtnStyle(extra) {
-  return 'display:block;width:100%;box-sizing:border-box;text-align:left;border:0;background:transparent;color:#334155;font:inherit;font-size:13px;line-height:1.3;font-weight:600;padding:5px 8px;border-radius:6px;cursor:pointer;' + (extra || '');
+function treeChevronHtml() {
+  return '<span class="tree-chevron" aria-hidden="true"></span>';
 }
 
 function selectTreeWeek(monday) {
@@ -467,19 +467,12 @@ function ensureWeekSidebar() {
   if (!root || !main || !root.insertBefore) return null;
   const row = document.createElement('div');
   row.id = 'weekSidebarRow';
-  row.style.cssText = 'display:flex;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;align-items:stretch;';
   const nav = document.createElement('nav');
   nav.id = 'weekSidebar';
   nav.setAttribute('aria-label', 'Weeks');
-  nav.style.cssText = 'flex:0 0 232px;width:232px;min-width:232px;min-height:0;overflow:auto;background:#fff;border-right:1px solid #d9e2ec;padding:8px 6px 12px;box-sizing:border-box;';
   root.insertBefore(row, main);
   row.appendChild(nav);
   row.appendChild(main);
-  if (main.style) {
-    main.style.flex = '1 1 auto';
-    main.style.minWidth = '0';
-    main.style.minHeight = '0';
-  }
   nav.addEventListener('click', onWeekTreeClick);
   return nav;
 }
@@ -487,51 +480,56 @@ function ensureWeekSidebar() {
 function paintWeekTree() {
   const nav = ensureWeekSidebar();
   if (!nav) return;
-  const prevMonday = lastTreeMonday;
   const firstPaint = !treeSeeded;
-  trackSelectedWeek();
-  const mondayMoved = firstPaint || prevMonday !== lastTreeMonday;
+  seedWeekTree();
   const scrollTop = nav.scrollTop || 0;
   const selected = String(state.monday || '');
   const contactsOn = state.view === 'contacts';
   const parts = [];
   parts.push(
-    '<button type="button" data-tree-contacts="1" style="' + treeBtnStyle(
-      'margin:0 0 8px;border-bottom:1px solid #e2e8f0;border-radius:6px;'
-      + (contactsOn ? 'background:#f1f5f9;color:#0f172a;' : ''),
-    ) + '">Contacts</button>',
+    '<button type="button" class="tree-contacts' + (contactsOn ? ' is-on' : '') + '" data-tree-contacts="1">Contacts</button>',
   );
   treeYearList().forEach((year) => {
     const yKey = String(year);
     const yearOpen = openYears.has(yKey);
-    parts.push(
-      '<button type="button" data-tree-year="' + yKey + '" aria-expanded="' + (yearOpen ? 'true' : 'false') + '" style="'
-      + treeBtnStyle('font-weight:700;') + '">' + (yearOpen ? '▾ ' : '▸ ') + yKey + '</button>',
-    );
-    if (!yearOpen) return;
-    for (let month = 1; month <= 12; month++) {
-      const mKey = yKey + '-' + String(month).padStart(2, '0');
-      const monthOpen = openMonths.has(mKey);
-      parts.push(
-        '<button type="button" data-tree-month="' + mKey + '" aria-expanded="' + (monthOpen ? 'true' : 'false') + '" style="'
-        + treeBtnStyle('padding-left:18px;') + '">' + (monthOpen ? '▾ ' : '▸ ') + TREE_MONTHS[month - 1] + '</button>',
-      );
-      if (!monthOpen) continue;
-      monthMondays(year, month).forEach((monday) => {
-        const on = monday === selected;
-        parts.push(
-          '<button type="button" data-tree-week="' + monday + '"'
-          + (on ? ' aria-current="date"' : '')
-          + ' style="' + treeBtnStyle(
-            'padding-left:30px;font-weight:' + (on ? '700' : '500') + ';'
-            + (on ? 'background:#e0f2fe;color:#0c4a6e;' : ''),
-          ) + '">' + escAttr(weekTreeLabel(monday)) + '</button>',
+    const monthHtml = [];
+    let yearPath = false;
+    if (yearOpen) {
+      for (let month = 1; month <= 12; month++) {
+        const mKey = yKey + '-' + String(month).padStart(2, '0');
+        const monthOpen = openMonths.has(mKey);
+        const weeks = monthMondays(year, month);
+        const monthPath = monthOpen && weeks.indexOf(selected) !== -1;
+        if (monthPath) yearPath = true;
+        monthHtml.push(
+          '<div class="tree-month-block"><button type="button" class="tree-month' + (monthPath ? ' is-path' : '') + '" data-tree-month="' + mKey + '" aria-expanded="' + (monthOpen ? 'true' : 'false') + '">'
+          + treeChevronHtml() + TREE_MONTHS[month - 1] + '</button>',
         );
-      });
+        if (monthOpen) {
+          monthHtml.push('<div class="tree-weeks">');
+          weeks.forEach((monday) => {
+            const on = monday === selected;
+            monthHtml.push(
+              '<button type="button" class="tree-week' + (on ? ' is-path' : '') + '" data-tree-week="' + monday + '"'
+              + (on ? ' aria-current="date"' : '')
+              + '>' + escAttr(weekTreeLabel(monday)) + '</button>',
+            );
+          });
+          monthHtml.push('</div>');
+        }
+        monthHtml.push('</div>');
+      }
     }
+    parts.push('<div class="tree-year-block">');
+    parts.push(
+      '<button type="button" class="tree-year' + (yearPath ? ' is-path' : '') + '" data-tree-year="' + yKey + '" aria-expanded="' + (yearOpen ? 'true' : 'false') + '">'
+      + treeChevronHtml() + yKey + '</button>',
+    );
+    if (yearOpen) parts.push('<div class="tree-months">' + monthHtml.join('') + '</div>');
+    parts.push('</div>');
   });
   nav.innerHTML = parts.join('');
-  if (mondayMoved) {
+  if (firstPaint) {
     const current = nav.querySelector('[aria-current="date"]');
     if (current && typeof current.scrollIntoView === 'function') {
       try { current.scrollIntoView({ block: 'nearest' }); } catch (err) {}

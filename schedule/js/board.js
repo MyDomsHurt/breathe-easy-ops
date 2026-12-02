@@ -136,6 +136,7 @@ function compactPayMark(j) {
   const lower = pay.toLowerCase();
   if (lower === 'free') return { label: 'Free', kind: 'free' };
   if (lower === 'unpaid') return { label: 'Unpaid', kind: 'unpaid' };
+  if (lower === 'deposit') return { label: 'Deposit', kind: 'deposit' };
   return { label: 'Paid', kind: 'paid' };
 }
 

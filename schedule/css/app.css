@@ -1915,8 +1915,11 @@ button, input, select, textarea { font-family: inherit; }
   gap: 2px;
 }
 .week-cell .job-card-detailed .live-u {
-  font-size: 10px;
-  padding: 1px 3px;
+  height: 11px;
+  font-size: 9px;
+  line-height: 1;
+  padding: 0 2px;
+  letter-spacing: -0.04em;
   border-radius: 3px;
 }
 .week-cell .job-card-detailed .compact-units {

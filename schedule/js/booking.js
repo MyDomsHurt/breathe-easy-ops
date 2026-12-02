@@ -15,7 +15,7 @@ import {
 import { contactDisplayName } from '../../shared/contact.js';
 import { displayNameForEmail } from '../../shared/firebase-config.js';
 import { highlightOf } from '../../shared/job.js';
-import { acsLabel, emptyUnits, formatDay, formatTime24, jobStatus, jobTypeOf, NOTES1_MAX, parseAcs, shortTime, storedUnits } from './utils.js?v=3';
+import { acsLabel, emptyUnits, formatDay, formatTime24, jobStatus, jobTypeOf, NOTES1_MAX, notePlainText, parseAcs, sanitizeNoteHtml, shortTime, storedUnits } from './utils.js?v=4';
 import { TERRITORIES, composeFullAddress, parseAddress } from './address-parse.js?v=5';
 import { composePhone, matchHubspotIdByPhone, parsePhone } from '../../shared/phone-parse.js';
 
@@ -304,11 +304,110 @@ function kvCopyRow(label, value) {
   return `<div class="contact-kv"><dt>${escapeAttr(label)}</dt><dd><span class="copy-src">${escapeAttr(v)}</span>${copyButton('address')}</dd></div>`;
 }
 
+function noteAreaText(id) {
+  const el = document.getElementById(id);
+  if (!el) return '';
+  if (typeof el.value === 'string' && el.value) return el.value;
+  return el.textContent || '';
+}
+
+function noteHasMarkup(value) {
+  return /<[a-z!/]/i.test(String(value || ''));
+}
+
+function noteBoxHtml(id, placeholder, copyKind, label, long) {
+  return `<div class="note-box">
+    <div class="note-tools" role="toolbar" aria-label="${escapeAttr(label)}">
+      <button type="button" class="note-tool" data-note-cmd="bold" aria-label="Bold"><b>B</b></button>
+      <button type="button" class="note-tool" data-note-cmd="italic" aria-label="Italic"><i>I</i></button>
+      <label class="note-tool note-color" aria-label="Colour">
+        <input type="color" value="#334155" data-note-color aria-label="Colour" />
+      </label>
+    </div>
+    <div class="copy-field">
+      <div id="${id}" class="note-area${long ? ' notes-long' : ''}" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="${escapeAttr(placeholder)}"></div>
+      ${copyButton(copyKind)}
+    </div>
+  </div>`;
+}
+
+function fillNoteArea(area, value) {
+  if (!area) return;
+  const raw = String(value || '');
+  if (noteHasMarkup(raw)) area.innerHTML = sanitizeNoteHtml(raw);
+  else area.textContent = raw;
+}
+
+function savedNoteRange(area) {
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (!sel || !sel.rangeCount || !area) return null;
+  const range = sel.getRangeAt(0);
+  return area.contains(range.commonAncestorContainer) ? range.cloneRange() : null;
+}
+
+function restoreNoteRange(area, range) {
+  if (!range) return;
+  const sel = window.getSelection();
+  if (!sel) return;
+  sel.removeAllRanges();
+  sel.addRange(range);
+  if (area && area.focus) area.focus();
+}
+
+function bindNoteArea(id, key, max) {
+  const area = document.getElementById(id);
+  if (!area) return;
+  fillNoteArea(area, form[key]);
+  const box = area.closest ? area.closest('.note-box') : null;
+  let range = null;
+  const sync = () => {
+    const html = max ? sanitizeNoteHtml(area.innerHTML, max) : sanitizeNoteHtml(area.innerHTML);
+    const plain = notePlainText(html);
+    if (max && notePlainText(area.innerHTML).length > max) {
+      if (noteHasMarkup(html)) area.innerHTML = html;
+      else area.textContent = plain;
+    }
+    form[key] = html;
+    if (key === 'notes') {
+      const count = $('#notes1Count');
+      if (count) count.textContent = `${plain.length}/${max}`;
+    }
+  };
+  area.addEventListener('input', sync);
+  if (!box || !box.querySelectorAll) return;
+  box.querySelectorAll('[data-note-cmd]').forEach((btn) => {
+    btn.addEventListener('mousedown', (e) => {
+      if (e.preventDefault) e.preventDefault();
+      range = savedNoteRange(area);
+    });
+    btn.addEventListener('click', (e) => {
+      if (e.preventDefault) e.preventDefault();
+      const live = savedNoteRange(area);
+      if (live) range = live;
+      if (area.focus) area.focus();
+      restoreNoteRange(area, range);
+      document.execCommand(btn.dataset.noteCmd, false, null);
+      sync();
+    });
+  });
+  const color = box.querySelector ? box.querySelector('[data-note-color]') : null;
+  if (!color) return;
+  color.addEventListener('mousedown', () => { range = savedNoteRange(area); });
+  color.addEventListener('input', () => {
+    const live = savedNoteRange(area);
+    if (live) range = live;
+    if (area.focus) area.focus();
+    restoreNoteRange(area, range);
+    document.execCommand('foreColor', false, color.value);
+    sync();
+  });
+}
+
 function copyFieldText(btn) {
   const kind = (btn && btn.dataset && btn.dataset.copy) || '';
   let text = '';
-  if (kind === 'notes') text = ($('#notesInput') && $('#notesInput').value) || '';
-  else if (kind === 'notes2') text = ($('#notesLongInput') && $('#notesLongInput').value) || '';
+  if (kind === 'notes') text = noteAreaText('notesInput');
+  else if (kind === 'notes2') text = noteAreaText('notesLongInput');
   else {
     const src = btn.parentElement && btn.parentElement.querySelector('.copy-src');
     text = src ? src.textContent : '';
@@ -820,18 +919,12 @@ export function renderForm() {
 
         <section class="form-block">
           <div class="field${fieldClass('notes')}">
-            <label>Notes 1 ${holdChip('notes', 'notes')} <span id="notes1Count" class="notes-count">${String(form.notes || '').length}/${NOTES1_MAX}</span></label>
-            <div class="copy-field">
-              <textarea id="notesInput" rows="3" maxlength="${NOTES1_MAX}" placeholder="Shown on the board">${escapeAttr(form.notes)}</textarea>
-              ${copyButton('notes')}
-            </div>
+            <label>Notes 1 ${holdChip('notes', 'notes')} <span id="notes1Count" class="notes-count">${notePlainText(form.notes).length}/${NOTES1_MAX}</span></label>
+            ${noteBoxHtml('notesInput', 'Shown on the board', 'notes', 'Notes 1 format')}
           </div>
           <div class="field${fieldClass('notes_long')}">
             <label>Notes 2 ${holdChip('notes_long', 'notes 2')}</label>
-            <div class="copy-field">
-              <textarea id="notesLongInput" class="notes-long" rows="5" placeholder="Extra detail — drawer only">${escapeAttr(form.notes_long)}</textarea>
-              ${copyButton('notes2')}
-            </div>
+            ${noteBoxHtml('notesLongInput', 'Extra detail — drawer only', 'notes2', 'Notes 2 format', true)}
           </div>
           <div class="grid-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">
             <div class="field${fieldClass('type')}">
@@ -977,13 +1070,8 @@ export function bindForm() {
   $('#amountInput')?.addEventListener('input', (e) => {
     form.amount = e.target.value === '' ? '' : Number(e.target.value);
   });
-  $('#notesInput')?.addEventListener('input', (e) => {
-    form.notes = String(e.target.value || '').slice(0, NOTES1_MAX);
-    if (e.target.value !== form.notes) e.target.value = form.notes;
-    const count = $('#notes1Count');
-    if (count) count.textContent = `${form.notes.length}/${NOTES1_MAX}`;
-  });
-  $('#notesLongInput')?.addEventListener('input', (e) => { form.notes_long = e.target.value; });
+  bindNoteArea('notesInput', 'notes', NOTES1_MAX);
+  bindNoteArea('notesLongInput', 'notes_long', 0);
   bindDocRefInput('invoiceInput', 'invoice');
   bindDocRefInput('receiptInput', 'receipt', () => {
     const before = form.payment;
@@ -1230,7 +1318,7 @@ export function commitBooking(formState, status = 'confirmed', io = {}) {
     const notesRaw = formState.job_type === 'influencer' && !/influencer/i.test(formState.notes || '')
       ? `Influencer (Free)${formState.notes ? ' — ' + formState.notes : ''}`
       : formState.notes;
-    const notes = String(notesRaw || '').slice(0, NOTES1_MAX);
+    const notes = sanitizeNoteHtml(notesRaw, NOTES1_MAX);
     const phone = phonePayload(formState);
     const addr = addressPayload(formState);
     const isNew = !String(formState.job_id || '').trim();
@@ -1242,7 +1330,7 @@ export function commitBooking(formState, status = 'confirmed', io = {}) {
       acs: formState.job_type === 'cleaning' ? acsLabel(formState.units) : '',
       units: formState.job_type === 'cleaning' ? storedUnits(formState.units) : emptyUnits(),
       notes,
-      notes_long: formState.notes_long,
+      notes_long: sanitizeNoteHtml(formState.notes_long),
       invoice: storedDocRef('invoice', formState.invoice),
       receipt: storedDocRef('receipt', formState.receipt),
       credit_note: storedDocRef('credit_note', formState.credit_note),

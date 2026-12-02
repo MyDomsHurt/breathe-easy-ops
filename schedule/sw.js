@@ -1,4 +1,5 @@
-/* Booking update notice. Build 1. A new deploy bumps this line so open boards install the worker. Does not cache the board. */
+/* Booking update notice. Does not cache the board. Bump VERSION on every deploy so an open board sees a new worker. */
+const VERSION = '2026-12-02-14';
 const SEEN = 'booking-sw-seen';
 const NOTE = 'booking-sw-note';
 
@@ -24,35 +25,24 @@ self.addEventListener('install', (event) => {
       }
     }
     if (description) {
-      const cache = await caches.open(NOTE);
-      await cache.put(scopeUrl('pending'), new Response(description));
+      try {
+        const cache = await caches.open(NOTE);
+        await cache.put(scopeUrl('pending'), new Response(description));
+      } catch (err) {}
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of clients) {
+        client.postMessage({ type: 'update-ready', description, version: VERSION });
+      }
     }
-    await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    let description = '';
-    try {
-      const cache = await caches.open(NOTE);
-      const hit = await cache.match(scopeUrl('pending'));
-      if (hit) {
-        description = String(await hit.text() || '').trim();
-        await cache.delete(scopeUrl('pending'));
-      }
-    } catch (err) {
-      description = '';
-    }
     try {
       const seen = await caches.open(SEEN);
-      await seen.put(scopeUrl('seen'), new Response('1'));
+      await seen.put(scopeUrl('seen'), new Response(VERSION));
     } catch (err) {}
     await self.clients.claim();
-    if (!description) return;
-    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const client of clients) {
-      client.postMessage({ type: 'update-ready', description });
-    }
   })());
 });

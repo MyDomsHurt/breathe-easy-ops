@@ -1,5 +1,5 @@
 /* Booking update notice. Does not cache the board. Bump VERSION on every deploy so an open board sees a new worker. */
-const VERSION = '2026-12-02-16';
+const VERSION = '2026-12-02-17';
 const SEEN = 'booking-sw-seen';
 const NOTE = 'booking-sw-note';
 
@@ -45,4 +45,10 @@ self.addEventListener('activate', (event) => {
     } catch (err) {}
     await self.clients.claim();
   })());
+});
+
+self.addEventListener('message', (event) => {
+  const data = event && event.data;
+  if (!data || data.type !== 'skip-waiting') return;
+  self.skipWaiting();
 });

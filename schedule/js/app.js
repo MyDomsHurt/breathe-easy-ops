@@ -1,14 +1,14 @@
 import { DISTRICTS, JOB_TYPES, TEAMS } from './config.js?v=3';
 import { canPlaceJobOnTeamDay, dateMarkState, findCrewNote, hongKongToday, isCompanyDay, isCrewNote, isTeamDayFull } from './team-day.js?v=5';
-import { addDays, esc, formatDay, formatMoney, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, parseAcs, parseISO, shortTime, weekDays, workWeekDays } from './utils.js';
+import { addDays, esc, formatDay, formatMoney, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, notePlainText, parseAcs, parseISO, shortTime, weekDays, workWeekDays } from './utils.js?v=4';
 import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore, writeJob } from './store.js?v=15';
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
-import { clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=38';
+import { clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=39';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=55';
-import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=2';
+import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=56';
+import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=34';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
 import { fillContactFilterSelect, importHubspotFile, renderContacts } from './contacts.js?v=7';
@@ -2080,8 +2080,8 @@ export function cancelledJobInfoHtml(job) {
     + cancelledInfoLine('Amount', amount === '$NaN' ? '' : amount)
     + cancelledInfoLine('Payment', job && job.payment)
     + cancelledInfoLine('Invoice', job && job.invoice)
-    + cancelledInfoLine('Notes', job && job.notes)
-    + cancelledInfoLine('Notes 2', job && job.notes_long);
+    + cancelledInfoLine('Notes', notePlainText(job && job.notes))
+    + cancelledInfoLine('Notes 2', notePlainText(job && job.notes_long));
 }
 
 export function restorePopupHtml(job) {

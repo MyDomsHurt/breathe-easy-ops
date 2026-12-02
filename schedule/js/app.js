@@ -2154,7 +2154,7 @@ function showUpdateReady(description) {
   btn.className = 'ghost-btn';
   btn.id = 'updateRefresh';
   btn.textContent = 'Refresh';
-  btn.addEventListener('click', () => { window.location.reload(); });
+  btn.addEventListener('click', () => { acceptUpdate(); });
   bar.appendChild(text);
   bar.appendChild(btn);
   root.insertBefore(bar, root.firstChild);
@@ -2173,6 +2173,23 @@ function showWaitingUpdate() {
 }
 
 const armedWorkers = new WeakSet();
+let reloadOnController = false;
+
+function acceptUpdate() {
+  const reload = () => { window.location.reload(); };
+  if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) {
+    reload();
+    return;
+  }
+  navigator.serviceWorker.getRegistration().then((reg) => {
+    if (reg && reg.waiting) {
+      reloadOnController = true;
+      reg.waiting.postMessage({ type: 'skip-waiting' });
+      return;
+    }
+    reload();
+  }).catch(reload);
+}
 
 function watchWaitingWorker(reg) {
   const arm = (worker) => {
@@ -2197,6 +2214,11 @@ function bindUpdateReady() {
   if (!('serviceWorker' in navigator)) return;
   if (document.documentElement.dataset.updateReady) return;
   document.documentElement.dataset.updateReady = '1';
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!reloadOnController) return;
+    reloadOnController = false;
+    window.location.reload();
+  });
   navigator.serviceWorker.addEventListener('message', (event) => {
     const data = event && event.data;
     if (!data || data.type !== 'update-ready') return;
@@ -2210,6 +2232,7 @@ function bindUpdateReady() {
       if (document.visibilityState === 'visible') look();
     });
     look();
+    setInterval(look, 60000);
   }).catch(() => {});
 }
 

@@ -2184,8 +2184,13 @@ function watchWaitingWorker(reg) {
     if (worker.state === 'installed') onState();
     worker.addEventListener('statechange', onState);
   };
-  reg.addEventListener('updatefound', () => arm(reg.installing));
-  arm(reg.waiting);
+  const sync = () => {
+    arm(reg.installing);
+    arm(reg.waiting);
+  };
+  reg.addEventListener('updatefound', sync);
+  sync();
+  return sync;
 }
 
 function bindUpdateReady() {
@@ -2199,7 +2204,12 @@ function bindUpdateReady() {
   });
   const swUrl = new URL('../sw.js', import.meta.url);
   navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' }).then((reg) => {
-    watchWaitingWorker(reg);
+    const sync = watchWaitingWorker(reg);
+    const look = () => reg.update().then(sync).catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') look();
+    });
+    look();
   }).catch(() => {});
 }
 

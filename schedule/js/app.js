@@ -2160,6 +2160,34 @@ function showUpdateReady(description) {
   root.insertBefore(bar, root.firstChild);
 }
 
+function showWaitingUpdate() {
+  if ($('updateReady')) return;
+  const url = new URL('../version.json', import.meta.url);
+  fetch(url, { cache: 'no-store' }).then((res) => res.json()).then((data) => {
+    const newest = data && Array.isArray(data.changes) ? data.changes[0] : null;
+    const description = newest && newest.description ? String(newest.description) : '';
+    showUpdateReady(description);
+  }).catch(() => {
+    showUpdateReady('');
+  });
+}
+
+const armedWorkers = new WeakSet();
+
+function watchWaitingWorker(reg) {
+  const arm = (worker) => {
+    if (!worker || armedWorkers.has(worker)) return;
+    armedWorkers.add(worker);
+    const onState = () => {
+      if (worker.state === 'installed' && navigator.serviceWorker.controller) showWaitingUpdate();
+    };
+    if (worker.state === 'installed') onState();
+    worker.addEventListener('statechange', onState);
+  };
+  reg.addEventListener('updatefound', () => arm(reg.installing));
+  arm(reg.waiting);
+}
+
 function bindUpdateReady() {
   if (!('serviceWorker' in navigator)) return;
   if (document.documentElement.dataset.updateReady) return;
@@ -2170,7 +2198,9 @@ function bindUpdateReady() {
     showUpdateReady(data.description);
   });
   const swUrl = new URL('../sw.js', import.meta.url);
-  navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' }).catch(() => {});
+  navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' }).then((reg) => {
+    watchWaitingWorker(reg);
+  }).catch(() => {});
 }
 
 function ensureWhatsNew() {

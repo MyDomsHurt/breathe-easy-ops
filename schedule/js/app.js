@@ -2134,6 +2134,95 @@ export function restoreCancelledJob(job) {
   return next || { ...job, cancelled: false, deleted: false, date, team_lead: team };
 }
 
+function showUpdateReady(description) {
+  if ($('updateReady')) return;
+  const root = $('appRoot');
+  if (!root) return;
+  const bar = document.createElement('div');
+  bar.id = 'updateReady';
+  bar.setAttribute('role', 'status');
+  bar.style.cssText = 'display:flex;align-items:center;gap:12px;flex:0 0 auto;padding:6px 12px;background:#f8fafc;color:#334155;border-bottom:1px solid #d9e2ec;font-size:13px;line-height:1.35;';
+  const text = document.createElement('p');
+  text.style.cssText = 'margin:0;flex:1;min-width:0;';
+  const label = document.createElement('strong');
+  label.textContent = 'Update ready';
+  label.style.cssText = 'font-weight:700;color:#0f172a;margin-right:6px;';
+  text.appendChild(label);
+  text.appendChild(document.createTextNode(description ? ' ' + String(description) : ''));
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ghost-btn';
+  btn.id = 'updateRefresh';
+  btn.textContent = 'Refresh';
+  btn.addEventListener('click', () => { window.location.reload(); });
+  bar.appendChild(text);
+  bar.appendChild(btn);
+  root.insertBefore(bar, root.firstChild);
+}
+
+function bindUpdateReady() {
+  if (!('serviceWorker' in navigator)) return;
+  if (document.documentElement.dataset.updateReady) return;
+  document.documentElement.dataset.updateReady = '1';
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    const data = event && event.data;
+    if (!data || data.type !== 'update-ready') return;
+    showUpdateReady(data.description);
+  });
+  const swUrl = new URL('../sw.js', import.meta.url);
+  navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' }).catch(() => {});
+}
+
+function ensureWhatsNew() {
+  if ($('whatsNewBtn')) return;
+  const card = document.querySelector('#settingsRoot .settings-card');
+  const head = card && card.querySelector('.settings-head');
+  if (!card || !head) return;
+  const block = document.createElement('section');
+  block.className = 'settings-block';
+  block.id = 'whatsNewBlock';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ghost-btn';
+  btn.id = 'whatsNewBtn';
+  btn.textContent = "What's new";
+  const list = document.createElement('div');
+  list.id = 'whatsNewList';
+  list.hidden = true;
+  block.appendChild(btn);
+  block.appendChild(list);
+  head.insertAdjacentElement('afterend', block);
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    openWhatsNew();
+  });
+}
+
+async function openWhatsNew() {
+  const list = $('whatsNewList');
+  if (!list) return;
+  let changes = [];
+  try {
+    const res = await fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' });
+    const data = await res.json();
+    changes = data && Array.isArray(data.changes) ? data.changes : [];
+  } catch (err) {
+    changes = [];
+  }
+  list.hidden = false;
+  if (!changes.length) {
+    list.textContent = 'None';
+    return;
+  }
+  list.innerHTML = changes.map((row) => (
+    '<p style="margin:8px 0 0;font-size:13px;line-height:1.35;color:#334155"><span style="font-weight:700;color:#0f172a">'
+    + esc(row && row.date || '')
+    + '</span> '
+    + esc(row && row.description || '')
+    + '</p>'
+  )).join('');
+}
+
 function ensureCancelledArchiveButton() {
   if ($('cancelledArchiveBtn')) return;
   const card = document.querySelector('#settingsRoot .settings-card');
@@ -2810,6 +2899,7 @@ function bindSettingsPanel() {
     });
   }
   ensureCancelledArchiveButton();
+  ensureWhatsNew();
 }
 
 function bindSeptemberLoad() {
@@ -3348,6 +3438,7 @@ function bindOwnerTools() {
 bindFilters();
 bindChrome();
 bindSettingsPanel();
+bindUpdateReady();
 bindBoardClicks();
 bindBoardDrag();
 bindBoardPointer();

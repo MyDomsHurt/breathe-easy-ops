@@ -225,8 +225,8 @@ print('ok 6 boot URL reader; job row opens an in-app tab');
 
 const html = readSrc('../index.html');
 assert(html.indexOf('id="viewContacts"') !== -1, 'same contacts page');
-assert(html.indexOf('js/app.js?v=140') !== -1, 'app cache');
-assert(html.indexOf('css/app.css?v=89') !== -1, 'css cache');
+assert(html.indexOf('js/app.js?v=141') !== -1, 'app cache');
+assert(html.indexOf('css/app.css?v=90') !== -1, 'css cache');
 assert(appSrc.indexOf("from './contacts.js?v=7'") !== -1, 'contacts cache');
 assert(appSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'contact-jobs cache');
 const cssSrc = readSrc('../css/app.css');

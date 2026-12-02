@@ -1,5 +1,5 @@
 import { DISTRICTS, TEAM_META, jobTypeLabel } from './config.js?v=2';
-import { esc, formatDay, formatMoney, jobTypeOf, shortAddress, shortNotes, shortTime } from './utils.js';
+import { esc, formatDay, formatMoney, jobTypeOf, notePlainText, shortAddress, shortNotes, shortTime } from './utils.js?v=4';
 
 function displayMobile(mobile) {
   const d = String(mobile || '').replace(/\s+/g, '');
@@ -143,8 +143,8 @@ export function renderJobModal(el, job) {
         ${kv('Address', `${job.address || '—'}${maps}`)}
         ${kv('District', dist ? `${dist.short} · ${dist.label}` : (job.district || '—'))}
         ${kv('Invoice', job.invoice || '—')}
-        ${kv('Notes 1', job.notes || '—')}
-        ${job.notes_long ? kv('Notes 2', job.notes_long) : ''}
+        ${kv('Notes 1', esc(notePlainText(job.notes) || '—'))}
+        ${job.notes_long ? kv('Notes 2', esc(notePlainText(job.notes_long))) : ''}
         ${kv('Job ID', job.job_id)}
         <div style="display:flex;gap:8px;margin-top:16px">
           <button class="primary-btn" data-edit-job="${job.job_id}" type="button">Edit / move</button>

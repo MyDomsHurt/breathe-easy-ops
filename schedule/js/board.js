@@ -1,7 +1,7 @@
 import { DISTRICTS, TEAM_META } from './config.js?v=3';
 import { conflictingJobIds, daySlotsOf, firstEmptySlotIndex, jobsForTeamDay, layoutSlots, slotFloor } from './capacity.js';
 import { allDayMeeting, cellTeamMembers, findCrewNote, holidayNameOnDate, hongKongToday, isTeamDayFull, timedDayMark } from './team-day.js?v=5';
-import { acsLabel, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, parseAcs, parseISO, shortTime, startMinutes } from './utils.js';
+import { acsLabel, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, noteCardHtml, notePlainText, parseAcs, parseISO, shortTime, startMinutes } from './utils.js?v=4';
 import { jobOnSiteMinutes } from './job-duration.js';
 
 function teamColor(name) {
@@ -18,7 +18,7 @@ export function clientCardName(name) {
 }
 
 function hoverTitle(job) {
-  return [clientCardName(job && job.client_name), job.time, job.acs, job.address, job.notes]
+  return [clientCardName(job && job.client_name), job.time, job.acs, job.address, notePlainText(job && job.notes)]
     .filter((x) => x != null && String(x).trim() && String(x) !== '—')
     .join(' · ');
 }
@@ -164,7 +164,7 @@ function weekAddressLine(job) {
   return a;
 }
 
-function boardCardHtml(job, conflict, week) {
+export function boardCardHtml(job, conflict, week) {
   const hold = jobStatus(job) === 'tentative';
   const left = districtBarColor(job);
   const hi = job && job.highlight || {};
@@ -172,8 +172,8 @@ function boardCardHtml(job, conflict, week) {
   const unitsBit = liveAcsBadges(job.acs, acsHold);
   const mobile = week ? '' : formatMobile(job.mobile);
   const addr = week ? weekAddressLine(job) : String(job.address || '').trim();
-  const notes1 = String(job.notes || '').trim();
-  const notes2 = week ? '' : String(job.notes_long || '').trim();
+  const notes1 = noteCardHtml(job && job.notes);
+  const notes2 = week ? '' : notePlainText(job && job.notes_long).trim();
   const collab = !!(job && (job.collab === true || job.collab === 'true'));
   const typeMark = compactTypeMark(job);
   const payMark = compactPayMark(job);
@@ -209,7 +209,7 @@ function boardCardHtml(job, conflict, week) {
         ${nameRow}
         ${mobile ? `<p class="detailed-phone">${esc(mobile)}</p>` : ''}
         ${addr ? `<p class="compact-addr${isHi(hi.address) ? ' is-hold' : ''}">${esc(addr)}</p>` : ''}
-        ${notes1 ? `<p class="compact-notes${isHi(hi.notes) ? ' is-hold' : ''}">${esc(notes1)}</p>` : ''}
+        ${notes1 ? `<p class="compact-notes${isHi(hi.notes) ? ' is-hold' : ''}">${notes1}</p>` : ''}
         ${notes2 ? `<p class="detailed-notes2">${esc(notes2)}</p>` : ''}
       </div>
       ${metaCol}

@@ -151,8 +151,22 @@ export function shortAddress(job, max = 42) {
   return s;
 }
 
+export function notePlainText(value) {
+  return String(value == null ? '' : value)
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/(div|p)>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/\u00a0/g, ' ');
+}
+
 export function shortNotes(job, max = 96) {
-  let s = String(job && job.notes || '').replace(/\s+/g, ' ').trim();
+  let s = notePlainText(job && job.notes).replace(/\s+/g, ' ').trim();
   if (!s) return '';
   s = s.replace(/https?:\/\/\S+/gi, '');
   s = s.replace(/\bpin:\s*/gi, '');
@@ -167,7 +181,7 @@ export function shortNotes(job, max = 96) {
 export const NOTES1_MAX = 150;
 
 export function notes1Text(job) {
-  const s = String(job && job.notes || '').replace(/\s+/g, ' ').trim();
+  const s = notePlainText(job && job.notes).replace(/\s+/g, ' ').trim();
   if (!s) return '';
   return s.length > NOTES1_MAX ? s.slice(0, NOTES1_MAX) : s;
 }
@@ -267,6 +281,161 @@ export function esc(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function escapeNoteText(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function decodeNoteText(s) {
+  return String(s)
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/\u00a0/g, ' ');
+}
+
+function noteColor(value) {
+  const s = String(value || '').trim();
+  const hex = s.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+  if (hex) {
+    let h = hex[1].toLowerCase();
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return '#' + h;
+  }
+  const rgb = s.match(/rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)/i);
+  if (!rgb) return '';
+  const parts = [rgb[1], rgb[2], rgb[3]].map((part) => Math.max(0, Math.min(255, Number(part))));
+  return '#' + parts.map((part) => part.toString(16).padStart(2, '0')).join('');
+}
+
+function colorFromAttrs(attrs) {
+  const style = String(attrs || '').match(/style\s*=\s*(['"])([\s\S]*?)\1/i);
+  const named = String(attrs || '').match(/\bcolor\s*=\s*(['"]?)([^"'\s>]+)\1/i);
+  return noteColor(style && style[2]) || noteColor(named && named[2]);
+}
+
+export function sanitizeNoteHtml(value, max) {
+  const src = String(value == null ? '' : value);
+  const cap = max == null ? null : Math.max(0, Number(max) || 0);
+  if (!/<[a-z!/]/i.test(src)) return cap == null ? src : src.slice(0, cap);
+  const out = [];
+  const stack = [];
+  let used = 0;
+  let stopped = false;
+  function emitText(chunk) {
+    if (stopped) return;
+    let text = decodeNoteText(chunk);
+    if (cap != null && used + text.length > cap) {
+      text = text.slice(0, Math.max(0, cap - used));
+      stopped = true;
+    }
+    used += text.length;
+    if (text) out.push(escapeNoteText(text));
+  }
+  function emit(html) {
+    if (!stopped) out.push(html);
+  }
+  function force(html) {
+    out.push(html);
+  }
+  function openTag(kind, color) {
+    if (stopped) return;
+    if (kind === 'span') {
+      emit('<span style="color:' + color + '">');
+      stack.push('span');
+      return;
+    }
+    emit('<' + kind + '>');
+    stack.push(kind);
+  }
+  function closeOpen(kind) {
+    const idx = stack.lastIndexOf(kind);
+    if (idx < 0) return;
+    while (stack.length > idx) {
+      const top = stack.pop();
+      if (top === 'mark' || top === 'skip') continue;
+      force(top === 'span' ? '</span>' : '</' + top + '>');
+    }
+  }
+  function openStyled(attrs) {
+    const color = colorFromAttrs(attrs);
+    const bold = /font-weight\s*:\s*(bold|[6-9]00)/i.test(attrs);
+    const italic = /font-style\s*:\s*italic/i.test(attrs);
+    if (!color && !bold && !italic) {
+      stack.push('skip');
+      return;
+    }
+    stack.push('mark');
+    if (bold) openTag('b');
+    if (italic) openTag('i');
+    if (color) openTag('span', color);
+  }
+  function closeStyled() {
+    while (stack.length) {
+      const top = stack.pop();
+      if (top === 'mark' || top === 'skip') return;
+      force(top === 'span' ? '</span>' : '</' + top + '>');
+    }
+  }
+  let i = 0;
+  while (i < src.length && !stopped) {
+    const lt = src.indexOf('<', i);
+    if (lt < 0) {
+      emitText(src.slice(i));
+      break;
+    }
+    if (lt > i) emitText(src.slice(i, lt));
+    const gt = src.indexOf('>', lt);
+    if (gt < 0) {
+      emitText(src.slice(lt));
+      break;
+    }
+    const raw = src.slice(lt, gt + 1);
+    i = gt + 1;
+    const tag = raw.match(/^<\s*(\/)?\s*([a-z0-9]+)\b([^>]*)>$/i);
+    if (!tag) continue;
+    const closing = !!tag[1];
+    const name = tag[2].toLowerCase();
+    const attrs = tag[3] || '';
+    if (name === 'br') {
+      if (out.length) emit('<br>');
+      continue;
+    }
+    if (name === 'div' || name === 'p') {
+      if (!closing && out.length) emit('<br>');
+      continue;
+    }
+    if (closing) {
+      if (name === 'strong') closeOpen('b');
+      else if (name === 'em') closeOpen('i');
+      else if (name === 'b' || name === 'i') closeOpen(name);
+      else if (name === 'span' || name === 'font') closeStyled();
+      continue;
+    }
+    if (name === 'strong' || name === 'b') openTag('b');
+    else if (name === 'em' || name === 'i') openTag('i');
+    else if (name === 'span' || name === 'font') openStyled(attrs);
+  }
+  while (stack.length) {
+    const top = stack.pop();
+    if (top === 'mark' || top === 'skip') continue;
+    force(top === 'span' ? '</span>' : '</' + top + '>');
+  }
+  return out.join('').replace(/^(?:<br>)+|(?:<br>)+$/g, '');
+}
+
+export function noteCardHtml(value) {
+  const raw = String(value == null ? '' : value);
+  if (!String(raw).trim()) return '';
+  if (!/<[a-z!/]/i.test(raw)) return esc(raw);
+  return sanitizeNoteHtml(raw);
 }
 
 export function firstName(name) {

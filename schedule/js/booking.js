@@ -294,6 +294,57 @@ function kvRow(label, value) {
   return `<div class="contact-kv"><dt>${escapeAttr(label)}</dt><dd>${escapeAttr(v)}</dd></div>`;
 }
 
+function copyButton(kind) {
+  return `<button type="button" class="copy-btn" data-copy="${escapeAttr(kind)}">Copy</button>`;
+}
+
+function kvCopyRow(label, value) {
+  const v = fieldText(value);
+  if (!v) return '';
+  return `<div class="contact-kv"><dt>${escapeAttr(label)}</dt><dd><span class="copy-src">${escapeAttr(v)}</span>${copyButton('address')}</dd></div>`;
+}
+
+function copyFieldText(btn) {
+  const kind = (btn && btn.dataset && btn.dataset.copy) || '';
+  let text = '';
+  if (kind === 'notes') text = ($('#notesInput') && $('#notesInput').value) || '';
+  else if (kind === 'notes2') text = ($('#notesLongInput') && $('#notesLongInput').value) || '';
+  else {
+    const src = btn.parentElement && btn.parentElement.querySelector('.copy-src');
+    text = src ? src.textContent : '';
+  }
+  const show = (label) => {
+    btn.textContent = label;
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => { btn.textContent = 'Copy'; }, 1000);
+  };
+  try {
+    const write = navigator.clipboard && navigator.clipboard.writeText;
+    if (typeof write !== 'function') {
+      show('Copy failed');
+      return;
+    }
+    Promise.resolve(write.call(navigator.clipboard, String(text))).then(
+      () => show('Copied'),
+      () => show('Copy failed')
+    );
+  } catch (err) {
+    show('Copy failed');
+  }
+}
+
+function bindCopyButtons(root) {
+  if (!root || root.dataset.copyBound === '1') return;
+  root.dataset.copyBound = '1';
+  root.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('.copy-btn') : null;
+    if (!btn || !root.contains(btn)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    copyFieldText(btn);
+  });
+}
+
 function bookingJobLine(job) {
   const f = contactJobFields(job);
   let amount = '';
@@ -337,10 +388,12 @@ function bookingJobsHtml(c, jobs, today) {
 function bookingCardHtml(c, opts) {
   if (!c) return '';
   const name = contactDisplayName(c);
-  const nameHtml = name && name !== '—' ? `<h2>${escapeAttr(name)}</h2>` : '';
+  const nameHtml = name && name !== '—'
+    ? `<h2><span class="copy-src">${escapeAttr(name)}</span>${copyButton('name')}</h2>`
+    : '';
   const phone = fieldText(c.phone);
   const phoneDd = phone
-    ? `${escapeAttr(phone)} <button type="button" class="ghost-btn contact-copy" data-copy-phone="${escapeAttr(phone)}">Copy</button>`
+    ? `<span class="copy-src">${escapeAttr(phone)}</span>${copyButton('phone')}`
     : '';
   const deals = (c.deals != null && c.deals !== '') ? String(c.deals) : '';
   return `<div class="contact-pane-body">
@@ -348,7 +401,7 @@ function bookingCardHtml(c, opts) {
       ${phoneDd ? `<div class="contact-kv"><dt>Phone</dt><dd>${phoneDd}</dd></div>` : ''}
       ${kvRow('HubSpot id', c.hubspot_id)}
       ${kvRow('Owner', c.owner)}
-      ${kvRow('Address', addressBlock(c))}
+      ${kvCopyRow('Address', addressBlock(c))}
       ${kvRow('Stream', c.stream)}
       ${kvRow('Tag', c.tag)}
       ${kvRow('Language', c.language)}
@@ -439,17 +492,6 @@ function bindSidePanel(el) {
       useClientHit();
     });
   }
-  el.querySelectorAll('[data-copy-phone]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const num = btn.dataset.copyPhone || '';
-      if (!num) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(num);
-      }
-    });
-  });
   el.querySelectorAll('a.contact-job').forEach((a) => {
     a.addEventListener('click', (e) => {
       e.preventDefault();
@@ -779,11 +821,17 @@ export function renderForm() {
         <section class="form-block">
           <div class="field${fieldClass('notes')}">
             <label>Notes 1 ${holdChip('notes', 'notes')} <span id="notes1Count" class="notes-count">${String(form.notes || '').length}/${NOTES1_MAX}</span></label>
-            <textarea id="notesInput" rows="3" maxlength="${NOTES1_MAX}" placeholder="Shown on the board">${escapeAttr(form.notes)}</textarea>
+            <div class="copy-field">
+              <textarea id="notesInput" rows="3" maxlength="${NOTES1_MAX}" placeholder="Shown on the board">${escapeAttr(form.notes)}</textarea>
+              ${copyButton('notes')}
+            </div>
           </div>
           <div class="field${fieldClass('notes_long')}">
             <label>Notes 2 ${holdChip('notes_long', 'notes 2')}</label>
-            <textarea id="notesLongInput" class="notes-long" rows="5" placeholder="Extra detail — drawer only">${escapeAttr(form.notes_long)}</textarea>
+            <div class="copy-field">
+              <textarea id="notesLongInput" class="notes-long" rows="5" placeholder="Extra detail — drawer only">${escapeAttr(form.notes_long)}</textarea>
+              ${copyButton('notes2')}
+            </div>
           </div>
           <div class="grid-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">
             <div class="field${fieldClass('type')}">
@@ -844,6 +892,7 @@ export function renderForm() {
 export function bindForm() {
   const root = $('#bookingRoot');
   if (!root) return;
+  bindCopyButtons(root);
   root.querySelectorAll('[data-close]').forEach((el) => {
     el.addEventListener('click', closeBooking);
   });

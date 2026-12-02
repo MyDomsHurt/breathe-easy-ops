@@ -735,6 +735,7 @@ const PAYMENT_LISTS = [
   { key: 'deposit', label: 'Deposit' },
   { key: 'invoice', label: 'Invoice' },
 ];
+const openPaymentLists = new Set(PAYMENT_LISTS.map((list) => list.key));
 
 function paymentKey(job) {
   const pay = String(job && job.payment || '').trim().toLowerCase();
@@ -755,6 +756,23 @@ function paymentDay(job) {
   const iso = String(job && job.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   return formatDay(iso);
+}
+
+function paymentPhone(job) {
+  const raw = String((job && (job.mobile || job.phone_national)) || '');
+  let digits = raw.replace(/[^\d]/g, '');
+  if (!digits) return '';
+  if (digits.indexOf('852') === 0 && digits.length >= 11) digits = digits.slice(-8);
+  if (digits.length > 8) digits = digits.slice(-8);
+  if (digits.length === 8) return digits.slice(0, 4) + ' ' + digits.slice(4);
+  return digits;
+}
+
+function togglePaymentList(key) {
+  const id = String(key || '');
+  if (!id) return;
+  if (openPaymentLists.has(id)) openPaymentLists.delete(id);
+  else openPaymentLists.add(id);
 }
 
 function paymentDigits(value) {
@@ -787,24 +805,34 @@ function paymentRows(query) {
   const byRow = (a, b) => {
     const byDate = String(a.date || '').localeCompare(String(b.date || ''));
     if (byDate) return byDate;
-    const byTeam = String(a.team_lead || '').localeCompare(String(b.team_lead || ''));
-    if (byTeam) return byTeam;
     return String(a.client_name || '').localeCompare(String(b.client_name || ''));
   };
   PAYMENT_LISTS.forEach((list) => groups[list.key].sort(byRow));
   return groups;
 }
 
-function paymentsListHtml(label, rows) {
-  const body = rows.length
-    ? `<table class="jobs-table"><thead><tr><th>Client</th><th>Date</th><th>Team</th><th>Amount</th></tr></thead><tbody>${
-      rows.map((job) => {
-        const amount = paymentAmountText(job);
-        return `<tr data-job="${esc(job.job_id)}"><td>${esc(clientCardName(job.client_name))}</td><td>${esc(paymentDay(job))}</td><td>${esc(job.team_lead || '')}</td><td>${amount ? esc(amount) : ''}</td></tr>`;
-      }).join('')
-    }</tbody></table>`
-    : '<p class="outliers-empty">None</p>';
-  return `<section class="outliers-bucket"><h2>${esc(label)} <span>${rows.length}</span></h2>${body}</section>`;
+function paymentsListHtml(list, rows) {
+  const open = openPaymentLists.has(list.key);
+  const count = rows.length;
+  const body = !open
+    ? ''
+    : (count
+      ? `<table class="pay-table"><thead><tr><th class="pay-client">Client</th><th class="pay-date">Date</th><th class="pay-amount">Amount</th><th class="pay-phone">Phone</th></tr></thead><tbody>${
+        rows.map((job) => {
+          const amount = paymentAmountText(job);
+          const phone = paymentPhone(job);
+          return `<tr data-job="${esc(job.job_id)}"><td class="pay-client">${esc(clientCardName(job.client_name))}</td><td class="pay-date">${esc(paymentDay(job))}</td><td class="pay-amount">${amount ? esc(amount) : ''}</td><td class="pay-phone">${phone ? esc(phone) : ''}</td></tr>`;
+        }).join('')
+      }</tbody></table>`
+      : '<p class="pay-empty">No jobs</p>');
+  return `<section class="pay-list${open ? ' is-open' : ''}">
+    <button type="button" class="pay-list-head" data-payment-toggle="${esc(list.key)}" aria-expanded="${open ? 'true' : 'false'}">
+      <span class="pay-chevron" aria-hidden="true"></span>
+      <span class="pay-list-name">${esc(list.label)}</span>
+      <span class="pay-list-count">${count}</span>
+    </button>
+    ${body}
+  </section>`;
 }
 
 function paintPayments() {
@@ -813,7 +841,7 @@ function paintPayments() {
   const input = $('paymentsSearch');
   if (input && input.value !== state.payQuery) input.value = state.payQuery;
   const groups = paymentRows(state.payQuery);
-  mount.innerHTML = PAYMENT_LISTS.map((list) => paymentsListHtml(list.label, groups[list.key])).join('');
+  mount.innerHTML = PAYMENT_LISTS.map((list) => paymentsListHtml(list, groups[list.key])).join('');
 }
 
 function paint() {
@@ -2536,6 +2564,13 @@ function bindChrome() {
   const paymentsMount = $('paymentsMount');
   if (paymentsMount) {
     paymentsMount.addEventListener('click', (e) => {
+      const toggle = e.target.closest('[data-payment-toggle]');
+      if (toggle) {
+        e.preventDefault();
+        togglePaymentList(toggle.getAttribute('data-payment-toggle'));
+        paintPayments();
+        return;
+      }
       const row = e.target.closest('[data-job]');
       if (!row) return;
       const job = getJob(row.dataset.job);

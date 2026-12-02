@@ -143,6 +143,124 @@ button, input, select, textarea { font-family: inherit; }
   flex: 0 0 auto;
 }
 
+#weekSidebarRow {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  align-items: stretch;
+}
+#weekSidebarRow > .page {
+  min-width: 0;
+}
+#weekSidebar {
+  flex: 0 0 216px;
+  width: 216px;
+  min-height: 0;
+  overflow: auto;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 8px 8px 16px;
+  box-sizing: border-box;
+}
+#weekSidebar button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 5px;
+}
+#weekSidebar .tree-contacts {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 6px 8px 8px;
+  margin: 0 2px 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+#weekSidebar .tree-contacts.is-on {
+  background: #f8fafc;
+  border-radius: 6px;
+}
+#weekSidebar .tree-year-block + .tree-year-block {
+  margin-top: 10px;
+}
+#weekSidebar .tree-year {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  gap: 6px;
+  padding: 3px 6px;
+}
+#weekSidebar .tree-months {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 4px 0 2px;
+  padding-left: 12px;
+}
+#weekSidebar .tree-month {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  gap: 6px;
+  padding: 1px 6px;
+}
+#weekSidebar .tree-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 1px 0 8px;
+  padding-left: 22px;
+}
+#weekSidebar .tree-week {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.15;
+  padding: 1px 6px;
+}
+#weekSidebar .tree-year.is-path,
+#weekSidebar .tree-month.is-path,
+#weekSidebar .tree-week.is-path {
+  color: var(--brand);
+}
+#weekSidebar .tree-week.is-path {
+  background: #e0f2fe;
+}
+#weekSidebar .tree-chevron {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  position: relative;
+}
+#weekSidebar .tree-chevron::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 5px;
+  height: 5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+#weekSidebar .tree-year[aria-expanded="true"] .tree-chevron::before,
+#weekSidebar .tree-month[aria-expanded="true"] .tree-chevron::before {
+  top: 1px;
+  transform: rotate(45deg);
+}
+
 .brand {
   display: flex;
   align-items: center;

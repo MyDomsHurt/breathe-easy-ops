@@ -731,11 +731,11 @@ function paintContacts() {
 }
 
 const PAYMENT_LISTS = [
+  { key: 'invoice', label: 'Invoice' },
   { key: 'unpaid', label: 'Unpaid' },
   { key: 'deposit', label: 'Deposit' },
-  { key: 'invoice', label: 'Invoice' },
 ];
-const openPaymentLists = new Set(PAYMENT_LISTS.map((list) => list.key));
+const openPaymentLists = new Set();
 
 function paymentKey(job) {
   const pay = String(job && job.payment || '').trim().toLowerCase();
@@ -825,7 +825,7 @@ function paymentsListHtml(list, rows) {
         }).join('')
       }</tbody></table>`
       : '<p class="pay-empty">No jobs</p>');
-  return `<section class="pay-list${open ? ' is-open' : ''}">
+  return `<section class="pay-list is-${list.key}${open ? ' is-open' : ''}">
     <button type="button" class="pay-list-head" data-payment-toggle="${esc(list.key)}" aria-expanded="${open ? 'true' : 'false'}">
       <span class="pay-chevron" aria-hidden="true"></span>
       <span class="pay-list-name">${esc(list.label)}</span>

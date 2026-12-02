@@ -91,7 +91,7 @@ const appSrc = readSrc('app.js');
 const html = readSrc('../index.html');
 assert(appSrc.indexOf("from './board.js?v=38'") !== -1, '4 board cache');
 assert(html.indexOf('js/app.js?v=139') !== -1, '4 app cache');
-assert(html.indexOf('css/app.css?v=86') !== -1, '4 css cache');
+assert(html.indexOf('css/app.css?v=87') !== -1, '4 css cache');
 assert(appSrc.indexOf("from './booking.js?v=55'") !== -1, '4 booking cache');
 print('ok 4 cache board.js?v=38 app.js?v=139');
 

@@ -2,11 +2,7 @@
   "changes": [
     {
       "date": "02 Dec",
-      "description": "Test"
-    },
-    {
-      "date": "02 Dec",
-      "description": "Week-card unit badges and address restored to previous size and bold."
+      "description": "Update bar is a compact green strip."
     }
   ]
 }

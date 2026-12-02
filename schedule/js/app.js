@@ -2160,16 +2160,61 @@ function showUpdateReady(description) {
   root.insertBefore(bar, root.firstChild);
 }
 
-function showWaitingUpdate() {
-  if ($('updateReady')) return;
-  const url = new URL('../version.json', import.meta.url);
-  fetch(url, { cache: 'no-store' }).then((res) => res.json()).then((data) => {
-    const newest = data && Array.isArray(data.changes) ? data.changes[0] : null;
-    const description = newest && newest.description ? String(newest.description) : '';
+function runningAppCache() {
+  try {
+    return new URL(import.meta.url).searchParams.get('v') || '';
+  } catch (err) {
+    return '';
+  }
+}
+
+let pendingDescription = '';
+let liveConfirming = false;
+let liveRetryTimer = 0;
+
+function rememberUpdateNote(description) {
+  if (description) pendingDescription = String(description);
+}
+
+function retryLiveConfirm() {
+  if (liveRetryTimer || $('updateReady')) return;
+  liveRetryTimer = setTimeout(() => {
+    liveRetryTimer = 0;
+    maybeShowLiveUpdate();
+  }, 3000);
+}
+
+// A waiting worker is not proof the new app is published. Show the bar only after that check.
+async function maybeShowLiveUpdate() {
+  if ($('updateReady') || liveConfirming) return;
+  liveConfirming = true;
+  try {
+    const running = runningAppCache();
+    const indexRes = await fetch(new URL('../index.html', import.meta.url), { cache: 'no-store' });
+    if (!indexRes.ok) return;
+    const html = await indexRes.text();
+    const match = String(html).match(/js\/app\.js\?v=(\d+)/);
+    const live = match ? match[1] : '';
+    if (!running || !live || live === running) return;
+    const asset = await fetch(new URL('../js/app.js?v=' + live, import.meta.url), { cache: 'no-store' });
+    if (!asset.ok) {
+      retryLiveConfirm();
+      return;
+    }
+    if ($('updateReady')) return;
+    let description = pendingDescription;
+    try {
+      const noteRes = await fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' });
+      const data = await noteRes.json();
+      const newest = data && Array.isArray(data.changes) ? data.changes[0] : null;
+      if (newest && newest.description) description = String(newest.description);
+    } catch (err) {}
+    if ($('updateReady')) return;
     showUpdateReady(description);
-  }).catch(() => {
-    showUpdateReady('');
-  });
+  } catch (err) {
+  } finally {
+    liveConfirming = false;
+  }
 }
 
 const armedWorkers = new WeakSet();
@@ -2196,7 +2241,7 @@ function watchWaitingWorker(reg) {
     if (!worker || armedWorkers.has(worker)) return;
     armedWorkers.add(worker);
     const onState = () => {
-      if (worker.state === 'installed' && navigator.serviceWorker.controller) showWaitingUpdate();
+      if (worker.state === 'installed' && navigator.serviceWorker.controller) maybeShowLiveUpdate();
     };
     if (worker.state === 'installed') onState();
     worker.addEventListener('statechange', onState);
@@ -2222,12 +2267,16 @@ function bindUpdateReady() {
   navigator.serviceWorker.addEventListener('message', (event) => {
     const data = event && event.data;
     if (!data || data.type !== 'update-ready') return;
-    showUpdateReady(data.description);
+    rememberUpdateNote(data.description);
+    maybeShowLiveUpdate();
   });
   const swUrl = new URL('../sw.js', import.meta.url);
   navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' }).then((reg) => {
     const sync = watchWaitingWorker(reg);
-    const look = () => reg.update().then(sync).catch(() => {});
+    const look = () => {
+      maybeShowLiveUpdate();
+      reg.update().then(sync).catch(() => {});
+    };
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') look();
     });

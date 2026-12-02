@@ -1,6 +1,6 @@
 import { DISTRICTS, JOB_TYPES, TEAMS } from './config.js?v=3';
 import { canPlaceJobOnTeamDay, dateMarkState, findCrewNote, hongKongToday, isCompanyDay, isCrewNote, isTeamDayFull } from './team-day.js?v=5';
-import { addDays, formatDay, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, parseAcs, parseISO, shortTime, weekDays, workWeekDays } from './utils.js';
+import { addDays, esc, formatDay, formatMoney, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, parseAcs, parseISO, shortTime, weekDays, workWeekDays } from './utils.js';
 import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore, writeJob } from './store.js?v=15';
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
@@ -92,6 +92,7 @@ const state = {
   calMenu: '',
   calOpen: false,
   contactQuery: '',
+  payQuery: '',
   contactId: '',
   contactAll: false,
   contactStream: '',
@@ -729,6 +730,92 @@ function paintContacts() {
   if (picked && picked.hubspot_id) state.contactId = picked.hubspot_id;
 }
 
+const PAYMENT_LISTS = [
+  { key: 'unpaid', label: 'Unpaid' },
+  { key: 'deposit', label: 'Deposit' },
+  { key: 'invoice', label: 'Invoice' },
+];
+
+function paymentKey(job) {
+  const pay = String(job && job.payment || '').trim().toLowerCase();
+  if (pay === 'unpaid') return 'unpaid';
+  if (pay === 'deposit') return 'deposit';
+  if (pay === 'invoice') return 'invoice';
+  return '';
+}
+
+function paymentAmountText(job) {
+  if (!job || job.amount == null || job.amount === '') return '';
+  const n = Number(job.amount);
+  if (!Number.isFinite(n)) return '';
+  return formatMoney(n);
+}
+
+function paymentDay(job) {
+  const iso = String(job && job.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  return formatDay(iso);
+}
+
+function paymentDigits(value) {
+  return String(value || '').replace(/\D/g, '');
+}
+
+function paymentQueryMatch(job, query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return true;
+  const name = String(job && job.client_name || '').toLowerCase();
+  if (name.includes(q)) return true;
+  const qDigits = paymentDigits(q);
+  if (!qDigits) return false;
+  const phones = [job && job.mobile, job && job.phone_national];
+  return phones.some((phone) => {
+    const digits = paymentDigits(phone);
+    return !!(digits && digits.includes(qDigits));
+  });
+}
+
+function paymentRows(query) {
+  const groups = { unpaid: [], deposit: [], invoice: [] };
+  allJobs().forEach((job) => {
+    if (!job || job.deleted === true || job.deleted === 'true') return;
+    if (isCrewNote(job) || isCompanyDay(job) || isCancelledJob(job)) return;
+    const key = paymentKey(job);
+    if (!key || !paymentQueryMatch(job, query)) return;
+    groups[key].push(job);
+  });
+  const byRow = (a, b) => {
+    const byDate = String(a.date || '').localeCompare(String(b.date || ''));
+    if (byDate) return byDate;
+    const byTeam = String(a.team_lead || '').localeCompare(String(b.team_lead || ''));
+    if (byTeam) return byTeam;
+    return String(a.client_name || '').localeCompare(String(b.client_name || ''));
+  };
+  PAYMENT_LISTS.forEach((list) => groups[list.key].sort(byRow));
+  return groups;
+}
+
+function paymentsListHtml(label, rows) {
+  const body = rows.length
+    ? `<table class="jobs-table"><thead><tr><th>Client</th><th>Date</th><th>Team</th><th>Amount</th></tr></thead><tbody>${
+      rows.map((job) => {
+        const amount = paymentAmountText(job);
+        return `<tr data-job="${esc(job.job_id)}"><td>${esc(clientCardName(job.client_name))}</td><td>${esc(paymentDay(job))}</td><td>${esc(job.team_lead || '')}</td><td>${amount ? esc(amount) : ''}</td></tr>`;
+      }).join('')
+    }</tbody></table>`
+    : '<p class="outliers-empty">None</p>';
+  return `<section class="outliers-bucket"><h2>${esc(label)} <span>${rows.length}</span></h2>${body}</section>`;
+}
+
+function paintPayments() {
+  const mount = $('paymentsMount');
+  if (!mount) return;
+  const input = $('paymentsSearch');
+  if (input && input.value !== state.payQuery) input.value = state.payQuery;
+  const groups = paymentRows(state.payQuery);
+  mount.innerHTML = PAYMENT_LISTS.map((list) => paymentsListHtml(list.label, groups[list.key])).join('');
+}
+
 function paint() {
   const mount = $('boardMount');
   if (!mount) return;
@@ -738,6 +825,7 @@ function paint() {
   $('viewBoard').hidden = state.view !== 'board';
   $('viewJobs').hidden = state.view !== 'jobs';
   if ($('viewContacts')) $('viewContacts').hidden = state.view !== 'contacts';
+  if ($('viewPayments')) $('viewPayments').hidden = state.view !== 'payments';
   const root = $('appRoot');
   if (root) root.dataset.view = state.view;
   document.querySelectorAll('[data-nav]').forEach((el) => {
@@ -750,6 +838,8 @@ function paint() {
     renderJobsList($('jobsMount'), jobs, state.query);
   } else if (state.view === 'contacts') {
     paintContacts();
+  } else if (state.view === 'payments') {
+    paintPayments();
   }
   syncFilterUi();
   syncSundayUi();
@@ -2369,6 +2459,7 @@ function bindChrome() {
       }
       state.view = nav;
       if (nav === 'jobs') $('globalSearch')?.focus();
+      if (nav === 'payments') $('paymentsSearch')?.focus();
       if (nav === 'board') {
         const cur = state.weekTabs.find((t) => t.id === state.weekTabId);
         if (tabIsContacts(cur)) {
@@ -2442,6 +2533,22 @@ function bindChrome() {
       if (job) openBooking(job);
     }
   });
+  const paymentsMount = $('paymentsMount');
+  if (paymentsMount) {
+    paymentsMount.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-job]');
+      if (!row) return;
+      const job = getJob(row.dataset.job);
+      if (job) openBooking(job);
+    });
+  }
+  const paymentsSearch = $('paymentsSearch');
+  if (paymentsSearch) {
+    paymentsSearch.addEventListener('input', (e) => {
+      state.payQuery = e.target.value;
+      if (state.view === 'payments') paintPayments();
+    });
+  }
   const contactsMount = $('contactsMount');
   if (contactsMount) {
     contactsMount.addEventListener('toggle', (e) => {

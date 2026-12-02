@@ -1824,6 +1824,11 @@ button, input, select, textarea { font-family: inherit; }
   color: #64748b;
   border: 1px solid #e2e8f0;
 }
+.job-card-detailed .compact-pay.is-invoice {
+  background: #FFFF00;
+  color: #713f12;
+  border: 1px solid #FFFF00;
+}
 .week-cell .job-card.job-card-detailed {
   height: auto;
   min-height: 0;

@@ -306,34 +306,239 @@ function weekTabBarHtml() {
 
 function paintWeekTabs() {
   const el = $('weekTabBar');
-  if (!el) return;
-  el.innerHTML = weekTabBarHtml();
+  if (el) {
+    el.innerHTML = '';
+    el.hidden = true;
+    el.style.display = 'none';
+    el.setAttribute('aria-hidden', 'true');
+  }
+  paintWeekTree();
 }
 
 function bindWeekTabs() {
   const el = $('weekTabBar');
-  if (!el || el.dataset.bound) return;
-  el.dataset.bound = '1';
-  el.addEventListener('click', (e) => {
-    const close = e.target.closest('[data-week-tab-close]');
-    if (close) {
-      e.preventDefault();
-      e.stopPropagation();
-      closeWeekTab(close.dataset.weekTabClose);
-      return;
-    }
-    const add = e.target.closest('#weekTabAdd');
-    if (add) {
-      e.preventDefault();
-      addWeekTab();
-      return;
-    }
-    const tab = e.target.closest('[data-week-tab]');
-    if (tab) {
-      e.preventDefault();
-      selectWeekTab(tab.dataset.weekTab);
+  if (el && !el.dataset.bound) {
+    el.dataset.bound = '1';
+    el.innerHTML = '';
+    el.hidden = true;
+    el.style.display = 'none';
+    el.setAttribute('aria-hidden', 'true');
+    el.addEventListener('click', (e) => {
+      const close = e.target.closest('[data-week-tab-close]');
+      if (close) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeWeekTab(close.dataset.weekTabClose);
+        return;
+      }
+      const add = e.target.closest('#weekTabAdd');
+      if (add) {
+        e.preventDefault();
+        addWeekTab();
+        return;
+      }
+      const tab = e.target.closest('[data-week-tab]');
+      if (tab) {
+        e.preventDefault();
+        selectWeekTab(tab.dataset.weekTab);
+      }
+    });
+  }
+  paintWeekTree();
+}
+
+const openYears = new Set();
+const openMonths = new Set();
+let lastTreeMonday = '';
+let treeSeeded = false;
+const TREE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function treeYearList() {
+  const year = Number(String(TODAY).slice(0, 4));
+  const start = (Number.isFinite(year) ? year : 2026) - 6;
+  return Array.from({ length: 10 }, (_, i) => start + i);
+}
+
+function lastIsoOfMonth(year, month) {
+  const next = month === 12
+    ? (year + 1) + '-01-01'
+    : year + '-' + String(month + 1).padStart(2, '0') + '-01';
+  return addDays(next, -1);
+}
+
+function monthMondays(year, month) {
+  const first = year + '-' + String(month).padStart(2, '0') + '-01';
+  const last = lastIsoOfMonth(year, month);
+  const out = [];
+  let monday = mondayOf(first);
+  while (monday <= last && out.length < 6) {
+    out.push(monday);
+    monday = addDays(monday, 7);
+  }
+  return out;
+}
+
+function weekTreeLabel(monday) {
+  const end = addDays(monday, 6);
+  const aDay = Number(String(monday).slice(8, 10));
+  const bDay = Number(String(end).slice(8, 10));
+  const aMonth = Number(String(monday).slice(5, 7));
+  const bMonth = Number(String(end).slice(5, 7));
+  if (!aDay || !bDay || !aMonth || !bMonth) return String(monday || '');
+  if (aMonth === bMonth) return aDay + '–' + bDay + ' ' + TREE_MONTHS[aMonth - 1];
+  return aDay + ' ' + TREE_MONTHS[aMonth - 1] + '–' + bDay + ' ' + TREE_MONTHS[bMonth - 1];
+}
+
+function trackSelectedWeek() {
+  const monday = String(state.monday || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(monday)) return;
+  if (treeSeeded && monday === lastTreeMonday) return;
+  lastTreeMonday = monday;
+  treeSeeded = true;
+  openYears.add(monday.slice(0, 4));
+  openMonths.add(monday.slice(0, 7));
+}
+
+function treeBtnStyle(extra) {
+  return 'display:block;width:100%;box-sizing:border-box;text-align:left;border:0;background:transparent;color:#334155;font:inherit;font-size:13px;line-height:1.3;font-weight:600;padding:5px 8px;border-radius:6px;cursor:pointer;' + (extra || '');
+}
+
+function selectTreeWeek(monday) {
+  const week = String(monday || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) return;
+  state.day = week;
+  state.calYear = Number(week.slice(0, 4));
+  state.calMonth = Number(week.slice(5, 7));
+  state.calMenu = '';
+  state.calOpen = false;
+  const hasWeek = state.weekTabs.some((t) => !tabIsContacts(t));
+  if (!hasWeek) {
+    addWeekTab(week);
+    return;
+  }
+  const current = state.weekTabs.find((t) => t.id === state.weekTabId);
+  if (!current || tabIsContacts(current)) {
+    const tab = state.weekTabs.find((t) => !tabIsContacts(t));
+    if (tab) state.weekTabId = tab.id;
+  }
+  state.view = 'board';
+  state.mode = 'week';
+  state.monday = week;
+  syncCurrentWeekTab();
+  paint();
+}
+
+function onWeekTreeClick(e) {
+  const node = e.target && e.target.closest
+    ? e.target.closest('[data-tree-year], [data-tree-month], [data-tree-week], [data-tree-contacts]')
+    : null;
+  if (!node) return;
+  e.preventDefault();
+  if (node.hasAttribute('data-tree-contacts')) {
+    addContactsTab();
+    const search = $('contactsSearch');
+    if (search && typeof search.focus === 'function') search.focus();
+    return;
+  }
+  if (node.hasAttribute('data-tree-year')) {
+    const key = node.getAttribute('data-tree-year');
+    if (openYears.has(key)) openYears.delete(key);
+    else openYears.add(key);
+    paintWeekTree();
+    return;
+  }
+  if (node.hasAttribute('data-tree-month')) {
+    const key = node.getAttribute('data-tree-month');
+    if (openMonths.has(key)) openMonths.delete(key);
+    else openMonths.add(key);
+    paintWeekTree();
+    return;
+  }
+  const monday = node.getAttribute('data-tree-week');
+  if (monday) selectTreeWeek(monday);
+}
+
+function ensureWeekSidebar() {
+  if (typeof document === 'undefined' || !document.getElementById || !document.querySelector) return null;
+  const existing = document.getElementById('weekSidebar');
+  if (existing) return existing;
+  const root = document.getElementById('appRoot');
+  const main = document.querySelector('main.page');
+  if (!root || !main || !root.insertBefore) return null;
+  const row = document.createElement('div');
+  row.id = 'weekSidebarRow';
+  row.style.cssText = 'display:flex;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;align-items:stretch;';
+  const nav = document.createElement('nav');
+  nav.id = 'weekSidebar';
+  nav.setAttribute('aria-label', 'Weeks');
+  nav.style.cssText = 'flex:0 0 232px;width:232px;min-width:232px;min-height:0;overflow:auto;background:#fff;border-right:1px solid #d9e2ec;padding:8px 6px 12px;box-sizing:border-box;';
+  root.insertBefore(row, main);
+  row.appendChild(nav);
+  row.appendChild(main);
+  if (main.style) {
+    main.style.flex = '1 1 auto';
+    main.style.minWidth = '0';
+    main.style.minHeight = '0';
+  }
+  nav.addEventListener('click', onWeekTreeClick);
+  return nav;
+}
+
+function paintWeekTree() {
+  const nav = ensureWeekSidebar();
+  if (!nav) return;
+  const prevMonday = lastTreeMonday;
+  const firstPaint = !treeSeeded;
+  trackSelectedWeek();
+  const mondayMoved = firstPaint || prevMonday !== lastTreeMonday;
+  const scrollTop = nav.scrollTop || 0;
+  const selected = String(state.monday || '');
+  const contactsOn = state.view === 'contacts';
+  const parts = [];
+  parts.push(
+    '<button type="button" data-tree-contacts="1" style="' + treeBtnStyle(
+      'margin:0 0 8px;border-bottom:1px solid #e2e8f0;border-radius:6px;'
+      + (contactsOn ? 'background:#f1f5f9;color:#0f172a;' : ''),
+    ) + '">Contacts</button>',
+  );
+  treeYearList().forEach((year) => {
+    const yKey = String(year);
+    const yearOpen = openYears.has(yKey);
+    parts.push(
+      '<button type="button" data-tree-year="' + yKey + '" aria-expanded="' + (yearOpen ? 'true' : 'false') + '" style="'
+      + treeBtnStyle('font-weight:700;') + '">' + (yearOpen ? '▾ ' : '▸ ') + yKey + '</button>',
+    );
+    if (!yearOpen) return;
+    for (let month = 1; month <= 12; month++) {
+      const mKey = yKey + '-' + String(month).padStart(2, '0');
+      const monthOpen = openMonths.has(mKey);
+      parts.push(
+        '<button type="button" data-tree-month="' + mKey + '" aria-expanded="' + (monthOpen ? 'true' : 'false') + '" style="'
+        + treeBtnStyle('padding-left:18px;') + '">' + (monthOpen ? '▾ ' : '▸ ') + TREE_MONTHS[month - 1] + '</button>',
+      );
+      if (!monthOpen) continue;
+      monthMondays(year, month).forEach((monday) => {
+        const on = monday === selected;
+        parts.push(
+          '<button type="button" data-tree-week="' + monday + '"'
+          + (on ? ' aria-current="date"' : '')
+          + ' style="' + treeBtnStyle(
+            'padding-left:30px;font-weight:' + (on ? '700' : '500') + ';'
+            + (on ? 'background:#e0f2fe;color:#0c4a6e;' : ''),
+          ) + '">' + escAttr(weekTreeLabel(monday)) + '</button>',
+        );
+      });
     }
   });
+  nav.innerHTML = parts.join('');
+  if (mondayMoved) {
+    const current = nav.querySelector('[aria-current="date"]');
+    if (current && typeof current.scrollIntoView === 'function') {
+      try { current.scrollIntoView({ block: 'nearest' }); } catch (err) {}
+    }
+  } else {
+    nav.scrollTop = scrollTop;
+  }
 }
 
 function pickCalDay(iso) {

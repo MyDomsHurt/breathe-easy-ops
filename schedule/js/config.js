@@ -91,6 +91,7 @@ export const PAYMENTS = [
   'Unpaid',
   'Free',
   'Deposit',
+  'Invoice',
   'Bank Transfer/FPS',
   'PayMe',
   'Cash',

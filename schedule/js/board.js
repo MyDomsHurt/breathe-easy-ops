@@ -137,6 +137,7 @@ function compactPayMark(j) {
   if (lower === 'free') return { label: 'Free', kind: 'free' };
   if (lower === 'unpaid') return { label: 'Unpaid', kind: 'unpaid' };
   if (lower === 'deposit') return { label: 'Deposit', kind: 'deposit' };
+  if (lower === 'invoice') return { label: 'Invoice', kind: 'invoice' };
   return { label: 'Paid', kind: 'paid' };
 }
 

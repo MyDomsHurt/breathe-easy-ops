@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "02 Dec",
+      "description": "Notes can be bold, italic, and coloured."
+    },
+    {
+      "date": "02 Dec",
       "description": "Update bar waits until the new version is live."
     },
     {

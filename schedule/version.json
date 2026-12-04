@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Notes colours are fixed shades, and ACs sit in a table."
+    },
+    {
+      "date": "04 Dec",
       "description": "Notes 1 and Notes 2 sit side by side."
     },
     {

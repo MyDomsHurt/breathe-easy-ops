@@ -7,7 +7,7 @@ import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
 import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=40';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=59';
+import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=60';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=34';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
@@ -1438,10 +1438,20 @@ function closeRescheduleChoice() {
   document.removeEventListener('click', onRescheduleChoiceOutside, true);
 }
 
+function jobNeedsReschedule(job) {
+  return !!(job && (job.needs_reschedule === true || job.needs_reschedule === 'true'));
+}
+
 function markJobNeedsReschedule(jobId) {
   const job = getJob(jobId);
   if (!job || isCrewNote(job) || isCompanyDay(job)) return;
   updateJob(jobId, { needs_reschedule: true });
+}
+
+function clearJobNeedsReschedule(jobId) {
+  const job = getJob(jobId);
+  if (!job || isCrewNote(job) || isCompanyDay(job)) return;
+  updateJob(jobId, { needs_reschedule: false });
 }
 
 function placeRescheduleChoice(choice, btn) {
@@ -1459,7 +1469,7 @@ function placeRescheduleChoice(choice, btn) {
   choice.style.left = `${Math.round(left)}px`;
 }
 
-function openRescheduleChoice(jobId) {
+function openRescheduleChoice(jobId, markedFlag) {
   const btn = $('rescheduleJob');
   const form = getBookingForm();
   const id = jobId || (form && form.job_id);
@@ -1468,11 +1478,13 @@ function openRescheduleChoice(jobId) {
     closeRescheduleChoice();
     return;
   }
+  const job = getJob(id);
+  const marked = typeof markedFlag === 'boolean' ? markedFlag : jobNeedsReschedule(job);
   const choice = document.createElement('div');
   choice.id = 'rescheduleChoice';
   choice.className = 'reschedule-choice';
   choice.setAttribute('role', 'menu');
-  choice.innerHTML = '<button type="button" id="rescheduleMark">Mark</button><button type="button" id="rescheduleMove">Move</button>';
+  choice.innerHTML = `<button type="button" id="rescheduleMark">${marked ? 'Unmark' : 'Mark'}</button><button type="button" id="rescheduleMove">Move</button>`;
   document.body.appendChild(choice);
   placeRescheduleChoice(choice, btn);
   btn.setAttribute('aria-expanded', 'true');
@@ -1483,7 +1495,8 @@ function openRescheduleChoice(jobId) {
     e.preventDefault();
     e.stopPropagation();
     closeRescheduleChoice();
-    markJobNeedsReschedule(id);
+    if (marked) clearJobNeedsReschedule(id);
+    else markJobNeedsReschedule(id);
   });
   choice.querySelector('#rescheduleMove').addEventListener('click', (e) => {
     e.preventDefault();
@@ -3228,8 +3241,10 @@ function bindChrome() {
     if (id) startReschedule(id);
   });
   window.addEventListener('be:reschedule-choice', (e) => {
-    const id = e.detail && e.detail.jobId;
-    if (id) openRescheduleChoice(id);
+    const detail = e.detail || {};
+    if (!detail.jobId) return;
+    const marked = typeof detail.marked === 'boolean' ? detail.marked : undefined;
+    openRescheduleChoice(detail.jobId, marked);
   });
 }
 

@@ -816,7 +816,7 @@ export function renderForm() {
     ${changeRailHtml()}
     <aside class="drawer" role="dialog" aria-label="${editing ? 'Edit booking' : 'New booking'}">
       <div class="drawer-head">
-        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+        <div class="drawer-head-row">
           <div>
             <h2>${editing ? 'Edit booking' : 'New booking'}</h2>
             <p>${headWhen}${form.status === 'tentative' ? ' · Tentative' : ''}</p>
@@ -826,7 +826,7 @@ export function renderForm() {
             <button class="icon-btn" data-close="1" aria-label="Close">✕</button>
           </div>
         </div>
-        <div class="field" style="margin:12px 0 0">
+        <div class="field">
           <label for="clientSearch">Search</label>
           <div class="typeahead">
             <input id="clientSearch" type="search" placeholder="Name or phone" value="${escapeAttr(clientHitQuery)}" autocomplete="off" />

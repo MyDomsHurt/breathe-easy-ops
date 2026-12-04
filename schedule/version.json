@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Phone and Country sit on one line."
+    },
+    {
+      "date": "04 Dec",
       "description": "Job drawer fields sit closer together."
     },
     {

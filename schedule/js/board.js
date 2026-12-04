@@ -175,6 +175,7 @@ export function boardCardHtml(job, conflict, week) {
   const notes1 = noteCardHtml(job && job.notes);
   const notes2 = week ? '' : notePlainText(job && job.notes_long).trim();
   const collab = !!(job && (job.collab === true || job.collab === 'true'));
+  const needsReschedule = !!(job && (job.needs_reschedule === true || job.needs_reschedule === 'true'));
   const typeMark = compactTypeMark(job);
   const payMark = compactPayMark(job);
   const typeBit = typeMark
@@ -199,7 +200,7 @@ export function boardCardHtml(job, conflict, week) {
         ${typeBit}
         ${payBit}
       </div>`;
-  return `<button type="button" class="job-card job-card-detailed${hold ? ' is-tentative' : ''}${collab ? ' is-collab' : ''}${proposed ? ' has-time-change' : ''}${pulse}" data-job="${esc(job.job_id)}" style="border-left:4px solid ${left};--district-bar:${left}" title="${esc(hoverTitle(job))}">
+  return `<button type="button" class="job-card job-card-detailed${hold ? ' is-tentative' : ''}${collab ? ' is-collab' : ''}${needsReschedule ? ' is-needs-reschedule' : ''}${proposed ? ' has-time-change' : ''}${pulse}" data-job="${esc(job.job_id)}" style="border-left:4px solid ${left};--district-bar:${left}" title="${esc(hoverTitle(job))}">
     <div class="compact-row">
       <div class="compact-col compact-col-time">
         <span class="compact-time${timeCls ? ` ${timeCls}` : ''}">${esc(timeText)}</span>

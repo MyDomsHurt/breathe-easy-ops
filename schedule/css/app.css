@@ -3961,7 +3961,10 @@ p.hubspot-id-line {
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
 }
 .card-menu button {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
   width: 100%;
   margin: 0;
   border: 0;
@@ -3980,8 +3983,14 @@ p.hubspot-id-line {
 .card-menu button:hover {
   background: #f3f4f6;
 }
+.card-menu-tick {
+  margin-left: auto;
+}
+.card-menu button[data-card-act="mark"],
 .card-menu button[data-card-act="cancel"] {
   border-top: 1px solid #d1d5db;
+}
+.card-menu button[data-card-act="cancel"] {
   color: #b91c1c;
 }
 .card-menu button[data-card-act="cancel"]:hover {

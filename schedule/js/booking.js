@@ -120,9 +120,8 @@ export function paintAcsPad() {
     const n = Number(form.units[u.id] || 0);
     const input = document.querySelector('[data-unit="' + u.id + '"]');
     if (!input) return;
-    const tile = typeof input.closest === 'function' ? input.closest('.unit-field') : null;
-    if (tile && tile.classList && typeof tile.classList.toggle === 'function') {
-      tile.classList.toggle('on', n > 0);
+    if (input.classList && typeof input.classList.toggle === 'function') {
+      input.classList.toggle('on', n > 0);
     }
     if (typeof document === 'undefined' || document.activeElement !== input) {
       input.value = n ? String(n) : '';
@@ -323,6 +322,20 @@ function copyButton(kind) {
   return `<button type="button" class="copy-btn" data-copy="${escapeAttr(kind)}">Copy</button>`;
 }
 
+const NOTE_SHADES = [
+  { name: 'Red', hex: '#b91c1c' },
+  { name: 'Orange', hex: '#c2410c' },
+  { name: 'Green', hex: '#15803d' },
+  { name: 'Blue', hex: '#075985' },
+  { name: 'Purple', hex: '#7c3aed' },
+];
+
+function noteShadeHtml() {
+  return NOTE_SHADES.map((shade) => {
+    return '<button type="button" class="note-shade" data-note-color="' + shade.hex + '" aria-label="' + escapeAttr(shade.name) + '" title="' + escapeAttr(shade.name) + '"></button>';
+  }).join('');
+}
+
 function kvCopyRow(label, value) {
   const v = fieldText(value);
   if (!v) return '';
@@ -347,15 +360,13 @@ function noteBoxHtml(id, placeholder, copyKind, label, long, labelHtml, countHtm
       <div class="note-tools" role="toolbar" aria-label="${escapeAttr(label)}">
         <button type="button" class="note-tool" data-note-cmd="bold" aria-label="Bold"><b>B</b></button>
         <button type="button" class="note-tool" data-note-cmd="italic" aria-label="Italic"><i>I</i></button>
-        <label class="note-tool note-color" aria-label="Colour">
-          <input type="color" value="#334155" data-note-color aria-label="Colour" />
-        </label>
+        ${noteShadeHtml()}
       </div>
+      ${copyButton(copyKind)}
       ${countHtml || ''}
     </div>
     <div class="copy-field">
       <div id="${id}" class="note-area${long ? ' notes-long' : ''}" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="${escapeAttr(placeholder)}"></div>
-      ${copyButton(copyKind)}
     </div>
   </div>`;
 }
@@ -419,16 +430,20 @@ function bindNoteArea(id, key, max) {
       sync();
     });
   });
-  const color = box.querySelector ? box.querySelector('[data-note-color]') : null;
-  if (!color) return;
-  color.addEventListener('mousedown', () => { range = savedNoteRange(area); });
-  color.addEventListener('input', () => {
-    const live = savedNoteRange(area);
-    if (live) range = live;
-    if (area.focus) area.focus();
-    restoreNoteRange(area, range);
-    document.execCommand('foreColor', false, color.value);
-    sync();
+  box.querySelectorAll('[data-note-color]').forEach((btn) => {
+    btn.addEventListener('mousedown', (e) => {
+      if (e.preventDefault) e.preventDefault();
+      range = savedNoteRange(area);
+    });
+    btn.addEventListener('click', (e) => {
+      if (e.preventDefault) e.preventDefault();
+      const live = savedNoteRange(area);
+      if (live) range = live;
+      if (area.focus) area.focus();
+      restoreNoteRange(area, range);
+      document.execCommand('foreColor', false, btn.getAttribute('data-note-color'));
+      sync();
+    });
   });
 }
 
@@ -931,16 +946,14 @@ export function renderForm() {
         <section class="form-block">
           <div class="field${fieldClass('acs')}">
             <label>ACs ${holdChip('acs', 'ACs')}</label>
-            <div class="unit-strip">
-              ${UNIT_TYPES.map((u) => {
+            <table class="acs-table">
+              <thead><tr>${UNIT_TYPES.map((u) => '<th scope="col">' + (u.code || u.id) + '</th>').join('')}</tr></thead>
+              <tbody><tr>${UNIT_TYPES.map((u) => {
                 const n = Number(form.units[u.id] || 0);
                 const code = u.code || u.id;
-                return '<label class="unit-field' + (n ? ' on' : '') + '" title="' + escapeAttr(u.label || u.id) + '">'
-                  + '<span class="unit-code">' + code + '</span>'
-                  + '<input class="unit-input" type="number" inputmode="decimal" min="0" step="any" data-unit="' + u.id + '" aria-label="' + escapeAttr(u.label || code) + '" value="' + (n ? escapeAttr(String(n)) : '') + '" />'
-                  + '</label>';
-              }).join('')}
-            </div>
+                return '<td><input class="unit-input' + (n ? ' on' : '') + '" type="number" inputmode="decimal" min="0" step="any" data-unit="' + u.id + '" aria-label="' + escapeAttr(u.label || code) + '" title="' + escapeAttr(u.label || u.id) + '" value="' + (n ? escapeAttr(String(n)) : '') + '" /></td>';
+              }).join('')}</tr></tbody>
+            </table>
             <p class="acs-preview">${escapeAttr(acsLabel(form.units)) || '—'}</p>
           </div>
         </section>

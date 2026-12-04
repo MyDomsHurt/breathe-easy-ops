@@ -2695,7 +2695,7 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  margin: 0 0 8px;
+  margin: 0 0 2px;
 }
 .rail-row .field { margin-bottom: 0; flex: 1; min-width: 0; }
 #phoneBlock .rail-row .rail-cc {
@@ -2735,7 +2735,7 @@ button, input, select, textarea { font-family: inherit; }
   letter-spacing: 0;
   text-transform: none;
   color: #64748b;
-  margin: 0 0 6px;
+  margin: 0 0 2px;
   padding: 0;
 }
 #phoneBlock .split-head,
@@ -2744,7 +2744,7 @@ button, input, select, textarea { font-family: inherit; }
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  margin: 0 0 6px;
+  margin: 0 0 2px;
   padding: 0;
 }
 #phoneBlock .split-head label,
@@ -2753,7 +2753,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 #phoneBlock > .field,
 #addressBlock > .field {
-  margin: 0 0 8px;
+  margin: 0 0 2px;
   padding: 0;
 }
 #phoneBlock .rail-row .field,
@@ -2777,7 +2777,7 @@ button, input, select, textarea { font-family: inherit; }
   flex: 0 0 auto;
 }
 .drawer-body {
-  padding: 12px 12px 6px;
+  padding: 10px 10px 4px;
   overflow-x: hidden;
   overflow-y: auto;
   flex: 1 1 auto;
@@ -2787,7 +2787,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .form-block {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   padding: 0 0 6px;
   border-bottom: 1px solid #eef2f6;
   min-width: 0;
@@ -2802,9 +2802,9 @@ button, input, select, textarea { font-family: inherit; }
   max-width: 100%;
 }
 .form-block:last-child { margin-bottom: 0; padding-bottom: 8px; border-bottom: 0; }
-.form-block .field { margin-bottom: 4px; }
+.form-block .field { margin-bottom: 2px; }
 .form-block .grid-2,
-.form-block .grid-3 { gap: 6px; margin-bottom: 8px; }
+.form-block .grid-3 { gap: 6px; margin-bottom: 2px; }
 .form-block > .grid-2:last-child,
 .form-block > .grid-3:last-child { margin-bottom: 0; }
 .form-block-lead {
@@ -2834,7 +2834,7 @@ button, input, select, textarea { font-family: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 .split-head label { margin-bottom: 0; }
 .split-actions {
@@ -2895,7 +2895,7 @@ p.hubspot-id-line {
   letter-spacing: 0;
   text-transform: none;
   color: #64748b;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 
 .hold-chip,
@@ -2951,7 +2951,7 @@ p.hubspot-id-line {
   height: 28px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  padding: 4px 6px;
+  padding: 3px 6px;
   font-size: 14px;
   background: #fff;
 }

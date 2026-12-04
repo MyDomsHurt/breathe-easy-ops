@@ -1118,8 +1118,7 @@ export function bindForm() {
       e.stopPropagation();
       const jobId = form.job_id;
       if (!jobId) return;
-      closeBooking();
-      window.dispatchEvent(new CustomEvent('be:reschedule', { detail: { jobId } }));
+      window.dispatchEvent(new CustomEvent('be:reschedule-choice', { detail: { jobId } }));
     });
   }
 }

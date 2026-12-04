@@ -873,17 +873,6 @@ export function renderForm() {
   const warn = overlapWarning(jobs, { date: form.date, team: form.team_lead, time: form.time });
   const editing = Boolean(form.job_id);
   const teamColor = (TEAM_META[form.team_lead] && TEAM_META[form.team_lead].color) || '#64748b';
-  const acsName = {
-    S: 'Split',
-    W: 'Window',
-    WP: 'Wall-mounted',
-    B: 'Built-in',
-    Bh: 'Half built-in',
-    C: 'Cassette',
-    UC: 'Under-ceiling',
-    OU: 'Outdoor unit',
-    SwG: 'Split with grill',
-  };
   const headWhen = [form.date ? formatDay(form.date, { weekday: 'short' }) : 'Pick a date', form.team_lead || 'choose team', form.time ? shortTime(form) : '']
     .filter(Boolean)
     .join(' · ');
@@ -1006,14 +995,12 @@ export function renderForm() {
             <label>ACs ${holdChip('acs', 'ACs')}</label>
             <table class="acs-table">
               <tbody>
-                <tr>${UNIT_TYPES.map((u) => '<td>' + escapeAttr(acsName[u.id] || u.label) + '</td>').join('')}</tr>
+                <tr>${UNIT_TYPES.map((u) => '<td>' + escapeAttr(u.code || u.id) + '</td>').join('')}</tr>
                 <tr>${UNIT_TYPES.map((u) => {
                   const n = Number(form.units[u.id] || 0);
                   const code = u.code || u.id;
-                  const name = acsName[u.id] || u.label || code;
-                  return '<td><input class="unit-input' + (n ? ' on' : '') + '" type="number" inputmode="decimal" min="0" step="any" data-unit="' + u.id + '" aria-label="' + escapeAttr(name) + '" title="' + escapeAttr(name) + '" value="' + (n ? escapeAttr(String(n)) : '') + '" /></td>';
+                  return '<td><input class="unit-input' + (n ? ' on' : '') + '" type="number" inputmode="decimal" min="0" step="any" data-unit="' + u.id + '" aria-label="' + escapeAttr(code) + '" title="' + escapeAttr(code) + '" value="' + (n ? escapeAttr(String(n)) : '') + '" /></td>';
                 }).join('')}</tr>
-                <tr>${UNIT_TYPES.map((u) => '<td>' + escapeAttr(u.code || u.id) + '</td>').join('')}</tr>
               </tbody>
             </table>
             <p class="acs-preview">${escapeAttr(acsLabel(form.units)) || '—'}</p>

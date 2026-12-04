@@ -4300,3 +4300,74 @@ p.hubspot-id-line {
   text-transform: none;
   color: var(--muted);
 }
+.drawer .notes-head .copy-btn {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.drawer .notes-head .note-shade {
+  width: 12px;
+  height: 12px;
+  min-width: 12px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  border-radius: 2px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.drawer .note-shade[data-note-color="#b91c1c"] { background: #b91c1c; }
+.drawer .note-shade[data-note-color="#c2410c"] { background: #c2410c; }
+.drawer .note-shade[data-note-color="#15803d"] { background: #15803d; }
+.drawer .note-shade[data-note-color="#075985"] { background: #075985; }
+.drawer .note-shade[data-note-color="#7c3aed"] { background: #7c3aed; }
+
+/* ACs block: one compact table. Codes head the columns. A filled input is tinted. */
+.drawer .acs-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  margin: 0;
+}
+.drawer .acs-table th,
+.drawer .acs-table td {
+  padding: 0 0 0 var(--drawer-space);
+  text-align: center;
+  vertical-align: middle;
+}
+.drawer .acs-table th:first-child,
+.drawer .acs-table td:first-child { padding-left: 0; }
+.drawer .acs-table th {
+  padding-bottom: var(--drawer-space);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 14px;
+  color: #64748b;
+}
+.drawer .acs-table .unit-input {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 28px;
+  margin: 0;
+  padding: var(--drawer-space);
+  text-align: center;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 14px;
+  background: #fff;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.drawer .acs-table .unit-input::-webkit-outer-spin-button,
+.drawer .acs-table .unit-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.drawer .acs-table .unit-input.on { background: #e0f2fe; }
+.drawer .field.is-hold .acs-table .unit-input {
+  background: #FFFF00;
+  border-color: #eab308;
+}
+.drawer .field:has(.acs-table) .acs-preview { margin-top: var(--drawer-space); }

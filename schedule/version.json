@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Reschedule shows Unmark when a job is already marked."
+    },
+    {
+      "date": "04 Dec",
       "description": "Reschedule Mark and Move sit in a menu above the button."
     },
     {

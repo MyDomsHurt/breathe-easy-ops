@@ -1008,10 +1008,10 @@ export function renderForm() {
         <section class="form-block">
           <div class="notes-pair">
             <div class="field${fieldClass('notes')}">
-              ${noteBoxHtml('notesInput', 'Shown on the board', 'notes', 'Notes 1 format', false, '<label>Notes 1 ' + holdChip('notes', 'notes') + '</label>', '<span id="notes1Count" class="notes-count">' + notePlainText(form.notes).length + '/' + NOTES1_MAX + '</span>')}
+              ${noteBoxHtml('notesInput', 'Shown on the board', 'notes', 'Notes 1 format', false, '<label>Notes 1</label>', '<span id="notes1Count" class="notes-count">' + notePlainText(form.notes).length + '/' + NOTES1_MAX + '</span>')}
             </div>
             <div class="field${fieldClass('notes_long')}">
-              ${noteBoxHtml('notesLongInput', 'Extra detail — drawer only', 'notes2', 'Notes 2 format', true, '<label>Notes 2 ' + holdChip('notes_long', 'notes 2') + '</label>')}
+              ${noteBoxHtml('notesLongInput', 'Extra detail — drawer only', 'notes2', 'Notes 2 format', true, '<label>Notes 2</label>')}
             </div>
           </div>
           <div class="grid-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">

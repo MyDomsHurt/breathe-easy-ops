@@ -90,6 +90,16 @@ export function getBookingForm() {
   return form;
 }
 
+export function cardMenuHtml(job) {
+  const tick = jobStatus(job) === 'tentative'
+    ? '<span class="card-menu-tick" aria-hidden="true">✓</span>'
+    : '';
+  return '<button type="button" role="menuitem" data-card-act="move">Reschedule</button>'
+    + '<button type="button" role="menuitem" data-card-act="mark">Flag to Reschedule</button>'
+    + '<button type="button" role="menuitem" data-card-act="tentative"><span class="card-menu-label">Tentative</span>' + tick + '</button>'
+    + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>';
+}
+
 export function mintJobId(formState) {
   const date = String((formState && formState.date) || 'undated');
   const team = String((formState && formState.team_lead) || 'team').toLowerCase().replace(/\s+/g, '-');

@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Update ready appears when the stylesheet changes."
+    },
+    {
+      "date": "04 Dec",
       "description": "Week board lines between days and teams are stronger."
     },
     {

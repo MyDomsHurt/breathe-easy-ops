@@ -3927,6 +3927,7 @@ p.hubspot-id-line {
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
 }
 .reschedule-choice #rescheduleMark {

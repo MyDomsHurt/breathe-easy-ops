@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "ACs show the short code above each count."
+    },
+    {
+      "date": "04 Dec",
       "description": "ACs show the name, the count, and the code."
     },
     {

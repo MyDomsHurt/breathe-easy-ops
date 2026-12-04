@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Week board lines between days and teams are stronger."
+    },
+    {
+      "date": "04 Dec",
       "description": "Reschedule shows Unmark when a job is already marked."
     },
     {

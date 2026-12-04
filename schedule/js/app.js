@@ -1360,9 +1360,41 @@ function sourceRescheduleCard(id) {
   return null;
 }
 
-function syncRescheduleSticky(mount) {
+function rescheduleAddressTag(line) {
+  const text = String(line || '');
+  const up = text.toUpperCase();
+  const codes = Object.keys(DISTRICTS).sort((a, b) => b.length - a.length);
+  let bestAt = -1;
+  let best = '';
+  codes.forEach((code) => {
+    const at = up.lastIndexOf('(' + code.toUpperCase() + ')');
+    if (at > bestAt) {
+      bestAt = at;
+      best = code;
+    }
+  });
+  return best;
+}
+
+function rescheduleStickyHtml(job) {
+  const card = boardCardHtml(job, false, true);
+  const units = (card.match(/<span class="live-u[^"]*">[^<]*<\/span>/g) || []).join('');
+  const addr = (card.match(/class="compact-addr[^"]*">([^<]*)</) || [])[1] || '';
+  const tag = rescheduleAddressTag(addr);
+  const bits = [
+    `<span class="reschedule-sticky-time">${esc(shortTime(job))}</span>`,
+    `<span class="reschedule-sticky-name">${esc(clientCardName(job.client_name))}</span>`,
+  ];
+  if (units) bits.push(`<span class="reschedule-sticky-units">${units}</span>`);
+  if (tag) bits.push(`<span class="reschedule-sticky-tag">(${esc(tag)})</span>`);
+  return bits.join('');
+}
+
+function syncRescheduleSticky() {
   const existing = $('rescheduleSticky');
-  if (!mount) {
+  const header = document.querySelector('.app-header');
+  const row = document.querySelector('.header-inner');
+  if (!header || !row) {
     if (existing) existing.remove();
     return;
   }
@@ -1373,10 +1405,10 @@ function syncRescheduleSticky(mount) {
   }
   const sticky = existing || document.createElement('div');
   sticky.id = 'rescheduleSticky';
-  sticky.className = 'reschedule-sticky week-cell';
+  sticky.className = 'reschedule-sticky';
   sticky.setAttribute('aria-hidden', 'true');
-  sticky.innerHTML = boardCardHtml(job, hasTimeConflict(job, allJobs()), true);
-  mount.appendChild(sticky);
+  sticky.innerHTML = rescheduleStickyHtml(job);
+  if (row.nextSibling !== sticky) header.insertBefore(sticky, row.nextSibling);
 }
 
 function syncRescheduleChrome() {
@@ -1408,7 +1440,7 @@ function syncRescheduleChrome() {
       });
     }
   }
-  syncRescheduleSticky(mount);
+  syncRescheduleSticky();
   document.querySelectorAll('#boardMount .is-reschedule').forEach((el) => el.classList.remove('is-reschedule'));
   const card = sourceRescheduleCard(rescheduleMode.jobId);
   if (!card) return;

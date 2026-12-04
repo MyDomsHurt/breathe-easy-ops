@@ -4353,42 +4353,41 @@ p.hubspot-id-line {
   cursor: pointer;
 }
 
-/* ACs block: one compact table. Codes head the columns. A filled input is tinted. */
+/* ACs block: one border-collapse grid. Name, count, code. No gaps or cell padding. */
 .drawer .acs-table {
   width: 100%;
-  border-collapse: separate;
+  height: auto;
+  border-collapse: collapse;
   border-spacing: 0;
   table-layout: fixed;
   margin: 0;
 }
-.drawer .acs-table th,
 .drawer .acs-table td {
-  padding: 0 0 0 var(--drawer-space);
+  padding: 0;
+  margin: 0;
+  border: 1px solid #d1d5db;
   text-align: center;
   vertical-align: middle;
-}
-.drawer .acs-table th:first-child,
-.drawer .acs-table td:first-child { padding-left: 0; }
-.drawer .acs-table th {
-  padding-bottom: var(--drawer-space);
   font-size: 12px;
   font-weight: 400;
   line-height: 14px;
-  color: #64748b;
+  overflow-wrap: break-word;
 }
-.drawer .acs-table .unit-input {
+.drawer .field .acs-table input.unit-input {
   width: 100%;
   min-width: 0;
   max-width: none;
-  height: 28px;
+  height: 14px;
   margin: 0;
-  padding: var(--drawer-space);
+  padding: 0;
   text-align: center;
-  border-radius: 2px;
+  border: 0;
+  border-radius: 0;
   font-size: 12px;
   font-weight: 400;
   line-height: 14px;
   background: #fff;
+  box-shadow: none;
   -moz-appearance: textfield;
   appearance: textfield;
 }
@@ -4397,8 +4396,8 @@ p.hubspot-id-line {
   -webkit-appearance: none;
   margin: 0;
 }
-.drawer .acs-table .unit-input.on { background: #e0f2fe; }
-.drawer .field.is-hold .acs-table .unit-input {
+.drawer .field .acs-table input.unit-input.on { background: #e0f2fe; }
+.drawer .field.is-hold .acs-table input.unit-input {
   background: #FFFF00;
   border-color: #eab308;
 }

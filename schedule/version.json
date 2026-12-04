@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "ACs are typed numbers, not plus and minus."
+    },
+    {
+      "date": "04 Dec",
       "description": "Phone and Country sit on one line."
     },
     {

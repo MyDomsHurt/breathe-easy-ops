@@ -323,17 +323,21 @@ function copyButton(kind) {
 }
 
 const NOTE_SHADES = [
-  { name: 'Red', hex: '#b91c1c' },
-  { name: 'Orange', hex: '#c2410c' },
-  { name: 'Green', hex: '#15803d' },
-  { name: 'Blue', hex: '#075985' },
-  { name: 'Purple', hex: '#7c3aed' },
+  { name: 'Yellow', hex: '#FFFF00' },
+  { name: 'Green', hex: '#90EE90' },
+  { name: 'Blue', hex: '#ADD8E6' },
+  { name: 'Pink', hex: '#FFB6C1' },
+  { name: 'Orange', hex: '#FFA500' },
 ];
 
-function noteShadeHtml() {
-  return NOTE_SHADES.map((shade) => {
-    return '<button type="button" class="note-shade" data-note-color="' + shade.hex + '" aria-label="' + escapeAttr(shade.name) + '" title="' + escapeAttr(shade.name) + '"></button>';
+function noteColorControlHtml() {
+  const shades = NOTE_SHADES.map((shade) => {
+    return '<button type="button" class="note-shade" role="menuitem" data-note-color="' + shade.hex + '" aria-label="' + escapeAttr(shade.name) + '" title="' + escapeAttr(shade.name) + '" style="background:' + shade.hex + '"></button>';
   }).join('');
+  return '<span class="note-color-wrap">'
+    + '<button type="button" class="note-color-btn" data-note-color-open aria-label="Colour" aria-haspopup="menu" aria-expanded="false" style="background:#FFFF00"></button>'
+    + '<span class="note-color-menu" role="menu" hidden>' + shades + '</span>'
+    + '</span>';
 }
 
 function kvCopyRow(label, value) {
@@ -360,14 +364,14 @@ function noteBoxHtml(id, placeholder, copyKind, label, long, labelHtml, countHtm
       <div class="note-tools" role="toolbar" aria-label="${escapeAttr(label)}">
         <button type="button" class="note-tool" data-note-cmd="bold" aria-label="Bold"><b>B</b></button>
         <button type="button" class="note-tool" data-note-cmd="italic" aria-label="Italic"><i>I</i></button>
-        ${noteShadeHtml()}
+        ${noteColorControlHtml()}
       </div>
       ${copyButton(copyKind)}
-      ${countHtml || ''}
     </div>
     <div class="copy-field">
       <div id="${id}" class="note-area${long ? ' notes-long' : ''}" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="${escapeAttr(placeholder)}"></div>
     </div>
+    ${countHtml || ''}
   </div>`;
 }
 
@@ -430,21 +434,64 @@ function bindNoteArea(id, key, max) {
       sync();
     });
   });
+  const openBtn = box.querySelector ? box.querySelector('[data-note-color-open]') : null;
+  const menu = box.querySelector ? box.querySelector('.note-color-menu') : null;
+  const keepRange = () => {
+    const live = savedNoteRange(area);
+    if (live) range = live;
+  };
+  if (openBtn && menu) {
+    openBtn.addEventListener('mousedown', (e) => {
+      if (e.preventDefault) e.preventDefault();
+      keepRange();
+    });
+    openBtn.addEventListener('click', (e) => {
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      const opening = !!menu.hidden;
+      if (document.querySelectorAll) {
+        document.querySelectorAll('.note-color-menu').forEach((other) => {
+          if (other === menu) return;
+          other.hidden = true;
+          const otherBtn = other.parentElement && other.parentElement.querySelector('[data-note-color-open]');
+          if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+      menu.hidden = !opening;
+      openBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+  }
   box.querySelectorAll('[data-note-color]').forEach((btn) => {
     btn.addEventListener('mousedown', (e) => {
       if (e.preventDefault) e.preventDefault();
-      range = savedNoteRange(area);
+      if (e.stopPropagation) e.stopPropagation();
+      keepRange();
     });
     btn.addEventListener('click', (e) => {
       if (e.preventDefault) e.preventDefault();
-      const live = savedNoteRange(area);
-      if (live) range = live;
+      if (e.stopPropagation) e.stopPropagation();
+      keepRange();
       if (area.focus) area.focus();
       restoreNoteRange(area, range);
-      document.execCommand('foreColor', false, btn.getAttribute('data-note-color'));
+      const hex = btn.getAttribute('data-note-color');
+      document.execCommand('foreColor', false, hex);
+      if (openBtn) openBtn.style.background = hex;
+      if (menu) menu.hidden = true;
+      if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
       sync();
     });
   });
+  if (!bindNoteArea.outside && document.addEventListener) {
+    bindNoteArea.outside = true;
+    document.addEventListener('click', () => {
+      if (!document.querySelectorAll) return;
+      document.querySelectorAll('.note-color-menu').forEach((other) => {
+        other.hidden = true;
+        const otherBtn = other.parentElement && other.parentElement.querySelector('[data-note-color-open]');
+        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
 }
 
 function copyFieldText(btn) {

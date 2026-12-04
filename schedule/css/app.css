@@ -2502,6 +2502,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .drawer {
+  --drawer-space: 6px;
   position: absolute;
   top: 0;
   right: 0;
@@ -4113,4 +4114,123 @@ p.hubspot-id-line {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Drawer rhythm matches the right-click menu: 2px corners, 12px regular type, one 6px space. */
+.drawer-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--drawer-space);
+}
+.drawer-head .field { margin: var(--drawer-space) 0 0; }
+.drawer .head-btns,
+.drawer .when-line,
+.drawer .when-line .time-change-actions,
+.drawer .rail-row,
+.drawer .team-picker,
+.drawer .note-tools,
+.drawer .copy-field,
+.drawer .form-block .grid-2,
+.drawer .form-block .grid-3,
+.drawer .unit-strip,
+.drawer-foot,
+.drawer .foot-row,
+.drawer .foot-actions {
+  gap: var(--drawer-space);
+}
+.drawer #phoneBlock { column-gap: var(--drawer-space); }
+.drawer .form-block {
+  margin-bottom: 0;
+  padding-bottom: var(--drawer-space);
+}
+.drawer .form-block:last-child { margin-bottom: 0; padding-bottom: 0; }
+.drawer .form-block .field,
+.drawer .form-block .grid-2,
+.drawer .form-block .grid-3,
+.drawer #phoneBlock > .field,
+.drawer #addressBlock > .field { margin-bottom: var(--drawer-space); }
+.drawer .form-block > .field:last-child,
+.drawer .form-block > .grid-2:last-child,
+.drawer .form-block > .grid-3:last-child,
+.drawer .grid-2 > .field,
+.drawer .grid-3 > .field,
+.drawer .rail-row,
+.drawer .rail-row .field,
+.drawer .when-line > .field { margin-bottom: 0; }
+.drawer .split-apply { margin-top: var(--drawer-space); }
+.drawer .split-head,
+.drawer #phoneBlock .split-head,
+.drawer #addressBlock .split-head,
+.drawer .note-tools,
+.drawer .team-warn { margin-bottom: var(--drawer-space); }
+.drawer .clean-was,
+.drawer .acs-preview { margin: var(--drawer-space) 0 0; }
+.drawer .unit-strip .unit-field { gap: var(--drawer-space); margin: 0; }
+.drawer .field label:not(.unit-field),
+.drawer #phoneBlock label,
+.drawer #addressBlock label,
+.drawer .unit-strip .unit-code,
+.drawer .prefix-well .prefix-text,
+.drawer .acs-preview,
+.drawer .team-warn,
+.drawer .clean-was,
+.drawer .field label .notes-count {
+  font-size: 12px;
+  font-weight: 400;
+}
+.drawer .field label:not(.unit-field),
+.drawer #phoneBlock label,
+.drawer #addressBlock label { margin-bottom: var(--drawer-space); }
+.drawer .split-head label,
+.drawer #phoneBlock .split-head label,
+.drawer #addressBlock .split-head label { margin-bottom: 0; }
+.drawer .field input:not([type="checkbox"]):not([type="color"]),
+.drawer .field select,
+.drawer .field textarea,
+.drawer .note-area,
+.drawer .prefix-well,
+.drawer .ghost-btn,
+.drawer .primary-btn,
+.drawer .icon-btn,
+.drawer .note-tool,
+.drawer .copy-btn,
+.drawer .time-change-btn {
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 14px;
+  padding: var(--drawer-space);
+}
+.drawer .field.is-hold .unit-strip,
+.drawer .field.is-hold .team-picker { border-radius: 2px; }
+.drawer .prefix-well {
+  height: auto;
+  min-height: 28px;
+  padding: var(--drawer-space);
+  gap: var(--drawer-space);
+}
+.drawer .field .prefix-well input {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 14px;
+}
+.drawer .note-tool,
+.drawer .copy-btn,
+.drawer .time-change-btn,
+.drawer .ghost-btn,
+.drawer .primary-btn { height: auto; }
+.drawer .icon-btn { padding: var(--drawer-space); }
+.drawer .note-color input[type="color"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
 }

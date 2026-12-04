@@ -4259,3 +4259,44 @@ p.hubspot-id-line {
   padding: 2px;
   border-radius: 2px;
 }
+
+/* Notes 1 and Notes 2: equal columns. Label and tools share one line. */
+.drawer .notes-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--drawer-space);
+  min-width: 0;
+}
+.drawer .notes-pair > .field {
+  min-width: 0;
+  margin-bottom: var(--drawer-space);
+}
+.drawer .notes-head {
+  display: flex;
+  align-items: center;
+  gap: var(--drawer-space);
+  min-width: 0;
+  margin: 0 0 var(--drawer-space);
+  flex-wrap: nowrap;
+}
+.drawer .notes-pair .notes-head label {
+  margin: 0;
+  min-width: 0;
+  width: auto;
+  white-space: nowrap;
+}
+.drawer .notes-head .note-tools {
+  margin: 0;
+  flex: 0 0 auto;
+}
+.drawer .notes-head .notes-count {
+  margin-left: auto;
+  float: none;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}

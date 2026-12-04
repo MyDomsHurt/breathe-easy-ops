@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Reschedule offers Mark or Move. Marked cards turn pink. Closed days stay grey."
+    },
+    {
+      "date": "04 Dec",
       "description": "Reschedule shows a full week card at the top right of the board."
     },
     {

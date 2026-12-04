@@ -1113,6 +1113,8 @@ export function bindForm() {
   if (del) del.addEventListener('click', cancelJob);
   const rescheduleBtn = $('#rescheduleJob');
   if (rescheduleBtn) {
+    rescheduleBtn.setAttribute('aria-haspopup', 'menu');
+    rescheduleBtn.setAttribute('aria-expanded', 'false');
     rescheduleBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();

@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "ACs show the name, the count, and the code."
+    },
+    {
+      "date": "04 Dec",
       "description": "Notes toolbars have no Mark button."
     },
     {

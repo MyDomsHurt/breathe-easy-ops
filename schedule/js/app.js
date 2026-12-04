@@ -5,7 +5,7 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
-import { clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=39';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=39';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
 import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=57';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
@@ -1347,6 +1347,38 @@ function openRescheduleConfirm(target) {
   pop.hidden = false;
 }
 
+function sourceRescheduleCard(id) {
+  let list = [];
+  try {
+    list = document.querySelectorAll(`#boardMount [data-job="${CSS.escape(id)}"]`);
+  } catch (err) {
+    list = document.querySelectorAll(`#boardMount [data-job="${id}"]`);
+  }
+  for (const el of list) {
+    if (!el.closest('#rescheduleSticky')) return el;
+  }
+  return null;
+}
+
+function syncRescheduleSticky(mount) {
+  const existing = $('rescheduleSticky');
+  if (!mount) {
+    if (existing) existing.remove();
+    return;
+  }
+  const job = rescheduleMode ? getJob(rescheduleMode.jobId) : null;
+  if (!job) {
+    if (existing) existing.remove();
+    return;
+  }
+  const sticky = existing || document.createElement('div');
+  sticky.id = 'rescheduleSticky';
+  sticky.className = 'reschedule-sticky week-cell';
+  sticky.setAttribute('aria-hidden', 'true');
+  sticky.innerHTML = boardCardHtml(job, hasTimeConflict(job, allJobs()), true);
+  mount.appendChild(sticky);
+}
+
 function syncRescheduleChrome() {
   const view = $('viewBoard');
   const mount = $('boardMount');
@@ -1356,6 +1388,8 @@ function syncRescheduleChrome() {
   let banner = $('rescheduleBanner');
   if (!on) {
     if (banner) banner.remove();
+    const sticky = $('rescheduleSticky');
+    if (sticky) sticky.remove();
     document.querySelectorAll('#boardMount .is-reschedule').forEach((el) => el.classList.remove('is-reschedule'));
     return;
   }
@@ -1374,14 +1408,9 @@ function syncRescheduleChrome() {
       });
     }
   }
+  syncRescheduleSticky(mount);
   document.querySelectorAll('#boardMount .is-reschedule').forEach((el) => el.classList.remove('is-reschedule'));
-  const id = rescheduleMode.jobId;
-  let card = null;
-  try {
-    card = document.querySelector(`#boardMount [data-job="${CSS.escape(id)}"]`);
-  } catch (err) {
-    card = document.querySelector(`#boardMount [data-job="${id}"]`);
-  }
+  const card = sourceRescheduleCard(rescheduleMode.jobId);
   if (!card) return;
   card.classList.add('is-reschedule');
   const cell = card.closest('[data-date][data-team]');

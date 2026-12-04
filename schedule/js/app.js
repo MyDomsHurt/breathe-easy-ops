@@ -7,7 +7,7 @@ import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
 import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=40';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=58';
+import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=59';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=34';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
@@ -1419,9 +1419,23 @@ function syncRescheduleChrome() {
   if (cell) cell.classList.add('is-reschedule');
 }
 
+function onRescheduleChoiceOutside(e) {
+  const choice = $('rescheduleChoice');
+  if (!choice) {
+    document.removeEventListener('click', onRescheduleChoiceOutside, true);
+    return;
+  }
+  const node = e.target && e.target.closest ? e.target : null;
+  if (node && (node.closest('#rescheduleChoice') || node.closest('#rescheduleJob'))) return;
+  closeRescheduleChoice();
+}
+
 function closeRescheduleChoice() {
   const choice = $('rescheduleChoice');
   if (choice) choice.remove();
+  const btn = $('rescheduleJob');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  document.removeEventListener('click', onRescheduleChoiceOutside, true);
 }
 
 function markJobNeedsReschedule(jobId) {
@@ -1436,12 +1450,11 @@ function placeRescheduleChoice(choice, btn) {
   choice.style.top = '0px';
   choice.style.left = '0px';
   const box = choice.getBoundingClientRect();
-  let left = rect.right + margin;
-  if (left + box.width > window.innerWidth - margin) left = rect.left - box.width - margin;
+  let left = rect.left;
+  if (left + box.width > window.innerWidth - margin) left = window.innerWidth - box.width - margin;
   if (left < margin) left = margin;
-  let top = rect.top + (rect.height - box.height) / 2;
-  if (top + box.height > window.innerHeight - margin) top = window.innerHeight - box.height - margin;
-  if (top < margin) top = margin;
+  let top = rect.top - box.height - margin;
+  if (top < margin) top = rect.bottom + margin;
   choice.style.top = `${Math.round(top)}px`;
   choice.style.left = `${Math.round(left)}px`;
 }
@@ -1459,9 +1472,13 @@ function openRescheduleChoice(jobId) {
   choice.id = 'rescheduleChoice';
   choice.className = 'reschedule-choice';
   choice.setAttribute('role', 'menu');
-  choice.innerHTML = '<button type="button" class="ghost-btn" id="rescheduleMark">Mark</button><button type="button" class="ghost-btn" id="rescheduleMove">Move</button>';
+  choice.innerHTML = '<button type="button" id="rescheduleMark">Mark</button><button type="button" id="rescheduleMove">Move</button>';
   document.body.appendChild(choice);
   placeRescheduleChoice(choice, btn);
+  btn.setAttribute('aria-expanded', 'true');
+  setTimeout(() => {
+    if ($('rescheduleChoice')) document.addEventListener('click', onRescheduleChoiceOutside, true);
+  }, 0);
   choice.querySelector('#rescheduleMark').addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();

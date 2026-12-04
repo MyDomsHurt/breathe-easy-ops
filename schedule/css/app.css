@@ -3908,9 +3908,16 @@ p.hubspot-id-line {
   color: #7f1d1d;
 }
 .reschedule-choice {
+  position: fixed;
+  z-index: 70;
   display: flex;
   gap: 6px;
   align-items: center;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 39, 68, 0.18);
 }
 #viewBoard.is-reschedule #boardMount .job-card.job-card-detailed.is-reschedule {
   outline: 3px solid #c2410c;

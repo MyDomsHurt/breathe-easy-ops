@@ -2502,6 +2502,17 @@ function runningAppCache() {
   }
 }
 
+function runningCssCache() {
+  try {
+    const link = document.querySelector('link[rel="stylesheet"][href*="app.css"]');
+    const href = link ? (link.getAttribute('href') || '') : '';
+    const match = href.match(/app\.css\?v=(\d+)/);
+    return match ? match[1] : '';
+  } catch (err) {
+    return '';
+  }
+}
+
 let pendingDescription = '';
 let liveConfirming = false;
 let liveRetryTimer = 0;
@@ -2523,17 +2534,31 @@ async function maybeShowLiveUpdate() {
   if ($('updateReady') || liveConfirming) return;
   liveConfirming = true;
   try {
-    const running = runningAppCache();
     const indexRes = await fetch(new URL('../index.html', import.meta.url), { cache: 'no-store' });
     if (!indexRes.ok) return;
     const html = await indexRes.text();
-    const match = String(html).match(/js\/app\.js\?v=(\d+)/);
-    const live = match ? match[1] : '';
-    if (!running || !live || live === running) return;
-    const asset = await fetch(new URL('../js/app.js?v=' + live, import.meta.url), { cache: 'no-store' });
-    if (!asset.ok) {
-      retryLiveConfirm();
-      return;
+    const jsMatch = String(html).match(/js\/app\.js\?v=(\d+)/);
+    const cssMatch = String(html).match(/css\/app\.css\?v=(\d+)/);
+    const liveJs = jsMatch ? Number(jsMatch[1]) : 0;
+    const liveCss = cssMatch ? Number(cssMatch[1]) : 0;
+    const runningJs = Number(runningAppCache());
+    const runningCss = Number(runningCssCache());
+    const jsNewer = runningJs > 0 && liveJs > runningJs;
+    const cssNewer = runningCss > 0 && liveCss > runningCss;
+    if (!jsNewer && !cssNewer) return;
+    if (jsNewer) {
+      const asset = await fetch(new URL('../js/app.js?v=' + liveJs, import.meta.url), { cache: 'no-store' });
+      if (!asset.ok) {
+        retryLiveConfirm();
+        return;
+      }
+    }
+    if (cssNewer) {
+      const asset = await fetch(new URL('../css/app.css?v=' + liveCss, import.meta.url), { cache: 'no-store' });
+      if (!asset.ok) {
+        retryLiveConfirm();
+        return;
+      }
     }
     if ($('updateReady')) return;
     let description = pendingDescription;

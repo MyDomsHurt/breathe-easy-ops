@@ -1583,7 +1583,121 @@ function finishRescheduleMove() {
   openBooking(next);
 }
 
+function closeCardMenu() {
+  const menu = $('cardMenu');
+  if (menu) menu.remove();
+  document.removeEventListener('click', onCardMenuOutside, true);
+  document.removeEventListener('contextmenu', onCardMenuOutside, true);
+  document.removeEventListener('scroll', closeCardMenu, true);
+}
+
+function onCardMenuOutside(e) {
+  const menu = $('cardMenu');
+  if (!menu) {
+    document.removeEventListener('click', onCardMenuOutside, true);
+    document.removeEventListener('contextmenu', onCardMenuOutside, true);
+    return;
+  }
+  const node = e.target && e.target.closest ? e.target : null;
+  if (node && node.closest('#cardMenu')) return;
+  closeCardMenu();
+}
+
+function placeCardMenu(menu, x, y) {
+  const margin = 4;
+  menu.style.top = '0px';
+  menu.style.left = '0px';
+  const box = menu.getBoundingClientRect();
+  let left = x;
+  let top = y;
+  if (left + box.width > window.innerWidth - margin) left = window.innerWidth - box.width - margin;
+  if (top + box.height > window.innerHeight - margin) top = window.innerHeight - box.height - margin;
+  if (left < margin) left = margin;
+  if (top < margin) top = margin;
+  menu.style.top = `${Math.round(top)}px`;
+  menu.style.left = `${Math.round(left)}px`;
+}
+
+function toggleJobTentative(jobId) {
+  const job = getJob(jobId);
+  if (!job || isCrewNote(job) || isCompanyDay(job)) return;
+  updateJob(jobId, { status: job.status === 'tentative' ? 'confirmed' : 'tentative' });
+}
+
+function openCardMenu(job, x, y) {
+  closeCardMenu();
+  const marked = jobNeedsReschedule(job);
+  const menu = document.createElement('div');
+  menu.id = 'cardMenu';
+  menu.className = 'card-menu';
+  menu.setAttribute('role', 'menu');
+  menu.innerHTML = `<button type="button" role="menuitem" data-card-act="move">Move</button><button type="button" role="menuitem" data-card-act="mark">${marked ? 'Unmark' : 'Mark'}</button><button type="button" role="menuitem" data-card-act="tentative">Tentative</button><button type="button" role="menuitem" data-card-act="cancel">Cancel</button>`;
+  document.body.appendChild(menu);
+  placeCardMenu(menu, x, y);
+  menu.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  });
+  setTimeout(() => {
+    if ($('cardMenu')) {
+      document.addEventListener('click', onCardMenuOutside, true);
+      document.addEventListener('contextmenu', onCardMenuOutside, true);
+      document.addEventListener('scroll', closeCardMenu, true);
+    }
+  }, 0);
+  menu.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-card-act]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const act = btn.getAttribute('data-card-act');
+    const id = job.job_id;
+    closeCardMenu();
+    if (act === 'move') {
+      closeBooking();
+      startReschedule(id);
+      return;
+    }
+    if (act === 'mark') {
+      if (marked) clearJobNeedsReschedule(id);
+      else markJobNeedsReschedule(id);
+      return;
+    }
+    if (act === 'tentative') {
+      toggleJobTentative(id);
+      return;
+    }
+    if (act === 'cancel') {
+      const current = getJob(id);
+      if (!current) return;
+      if (rescheduleMode && rescheduleMode.jobId === current.job_id) leaveReschedule(false);
+      const form = getBookingForm();
+      if (form && form.job_id === current.job_id) closeBooking();
+      cancelJobForArchive(current);
+      paint();
+      if ($('settingsRoot') && !$('settingsRoot').hidden) paintCancelledArchive();
+      toast(`Cancelled ${current.client_name}`);
+    }
+  });
+}
+
+function onBoardContextMenu(e) {
+  const card = e.target && e.target.closest ? e.target.closest('#boardMount .job-card[data-job]') : null;
+  if (!card) {
+    closeCardMenu();
+    return;
+  }
+  const job = getJob(card.dataset.job);
+  if (!job || isCrewNote(job) || isCompanyDay(job)) {
+    closeCardMenu();
+    return;
+  }
+  e.preventDefault();
+  e.stopPropagation();
+  openCardMenu(job, e.clientX, e.clientY);
+}
+
 function bindBoardClicks() {
+  $('boardMount').addEventListener('contextmenu', onBoardContextMenu);
   $('boardMount').addEventListener('click', (e) => {
     if (consumeClickSuppress()) {
       e.preventDefault();

@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Drawer controls are sharp and evenly spaced."
+    },
+    {
+      "date": "04 Dec",
       "description": "ACs are typed numbers, not plus and minus."
     },
     {

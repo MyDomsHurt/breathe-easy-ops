@@ -417,10 +417,10 @@ assert(bookingSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'booking conta
 assert(bookingSrc.indexOf("from './contacts.js") === -1, 'booking does not import contacts pane');
 assert(bookingSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'booking contacts-query cache');
 assert(bookingSrc.indexOf('no changes yet') !== -1, 'empty log copy');
-assert(appSrc.indexOf("from './booking.js?v=62'") !== -1, 'app booking cache');
+assert(appSrc.indexOf("from './booking.js?v=63'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=159') !== -1, 'index app cache');
-assert(html.indexOf('css/app.css?v=106') !== -1, 'index css cache');
+assert(html.indexOf('js/app.js?v=160') !== -1, 'index app cache');
+assert(html.indexOf('css/app.css?v=107') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');
 assert(cssSrc.indexOf('.contact-job-line') !== -1, 'job line class');

@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Reschedule Mark and Move open in a popup beside the button."
+    },
+    {
+      "date": "04 Dec",
       "description": "Reschedule offers Mark or Move. Marked cards turn pink. Closed days stay grey."
     },
     {

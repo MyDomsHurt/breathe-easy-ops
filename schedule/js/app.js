@@ -7,7 +7,7 @@ import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
 import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=40';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=60';
+import { cardMenuHtml, closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=61';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=34';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
@@ -1631,7 +1631,7 @@ function openCardMenu(job, x, y) {
   menu.id = 'cardMenu';
   menu.className = 'card-menu';
   menu.setAttribute('role', 'menu');
-  menu.innerHTML = `<button type="button" role="menuitem" data-card-act="move">Move</button><button type="button" role="menuitem" data-card-act="mark">${marked ? 'Unmark' : 'Mark'}</button><button type="button" role="menuitem" data-card-act="tentative">Tentative</button><button type="button" role="menuitem" data-card-act="cancel">Cancel</button>`;
+  menu.innerHTML = cardMenuHtml(job);
   document.body.appendChild(menu);
   placeCardMenu(menu, x, y);
   menu.addEventListener('contextmenu', (e) => {

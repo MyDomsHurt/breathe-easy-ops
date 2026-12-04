@@ -2699,11 +2699,27 @@ button, input, select, textarea { font-family: inherit; }
 }
 .rail-row .field { margin-bottom: 0; flex: 1; min-width: 0; }
 #phoneBlock .rail-row .rail-cc {
-  flex: 0 0 5.5ch;
-  width: 5.5ch;
-  max-width: 5.5ch;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  min-width: 5.5ch;
 }
 #phoneBlock .rail-row .rail-num { flex: 1; min-width: 0; }
+#phoneBlock {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  column-gap: 8px;
+  align-items: start;
+}
+#phoneBlock > .field,
+#phoneBlock > .rail-row {
+  min-width: 0;
+}
+#phoneBlock > .split-apply { grid-column: 1 / -1; }
+#phoneBlock .split-head label,
+#phoneBlock .rail-row label {
+  white-space: nowrap;
+}
 #addressBlock .rail-row .field { flex: 1; min-width: 0; }
 .phone-cc {
   width: 5.5ch;

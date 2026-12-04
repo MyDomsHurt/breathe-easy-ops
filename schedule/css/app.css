@@ -4289,10 +4289,16 @@ p.hubspot-id-line {
   margin: 0;
   flex: 0 0 auto;
 }
-.drawer .notes-head .notes-count {
-  margin-left: auto;
-  float: none;
+.drawer .notes-head .copy-btn {
   flex: 0 0 auto;
+  margin: 0;
+}
+.drawer .note-box > .notes-count {
+  display: block;
+  width: 100%;
+  margin: var(--drawer-space) 0 0;
+  float: none;
+  text-align: right;
   white-space: nowrap;
   font-size: 12px;
   font-weight: 400;
@@ -4300,26 +4306,52 @@ p.hubspot-id-line {
   text-transform: none;
   color: var(--muted);
 }
-.drawer .notes-head .copy-btn {
-  flex: 0 0 auto;
-  margin: 0;
+.drawer .note-area,
+.drawer .note-area.notes-long {
+  height: 72px;
+  min-height: 72px;
+  max-height: 72px;
 }
-.drawer .notes-head .note-shade {
-  width: 12px;
-  height: 12px;
-  min-width: 12px;
+.drawer .note-color-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+}
+.drawer .note-color-btn {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
   margin: 0;
   padding: 0;
   border: 1px solid rgba(15, 23, 42, 0.28);
   border-radius: 2px;
-  flex: 0 0 auto;
   cursor: pointer;
 }
-.drawer .note-shade[data-note-color="#b91c1c"] { background: #b91c1c; }
-.drawer .note-shade[data-note-color="#c2410c"] { background: #c2410c; }
-.drawer .note-shade[data-note-color="#15803d"] { background: #15803d; }
-.drawer .note-shade[data-note-color="#075985"] { background: #075985; }
-.drawer .note-shade[data-note-color="#7c3aed"] { background: #7c3aed; }
+.drawer .note-color-menu {
+  position: absolute;
+  top: calc(100% + var(--drawer-space));
+  left: 0;
+  z-index: 6;
+  display: flex;
+  gap: var(--drawer-space);
+  margin: 0;
+  padding: var(--drawer-space);
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+.drawer .note-color-menu[hidden] { display: none !important; }
+.drawer .note-color-menu .note-shade {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  border-radius: 2px;
+  cursor: pointer;
+}
 
 /* ACs block: one compact table. Codes head the columns. A filled input is tinted. */
 .drawer .acs-table {

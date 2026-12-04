@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Notes toolbars have no Mark button."
+    },
+    {
+      "date": "04 Dec",
       "description": "Notes colour is one square, and both notes are 72px."
     },
     {

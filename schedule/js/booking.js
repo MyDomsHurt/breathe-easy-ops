@@ -965,7 +965,7 @@ export function renderForm() {
           return bits.length ? `<p class="foot-audit">${bits.join(' · ')}</p>` : '';
         })()}
         <div class="foot-row">
-          ${editing ? '<button class="ghost-btn danger-btn" id="deleteBooking" type="button">Cancel job</button>' : '<span class="foot-spacer"></span>'}
+          ${editing ? '<button class="ghost-btn danger-btn" id="deleteBooking" type="button">Cancel job</button><button class="ghost-btn" id="rescheduleJob" type="button">Reschedule</button>' : '<span class="foot-spacer"></span>'}
           <div class="foot-actions">
             <button class="ghost-btn tent-btn ${form.status === 'tentative' ? 'on' : ''}" id="saveTentative" type="button">Tentative</button>
             <button class="primary-btn" id="saveBooking" type="button">Save</button>
@@ -1111,6 +1111,17 @@ export function bindForm() {
   $('#saveTentative')?.addEventListener('click', () => save('tentative'));
   const del = $('#deleteBooking');
   if (del) del.addEventListener('click', cancelJob);
+  const rescheduleBtn = $('#rescheduleJob');
+  if (rescheduleBtn) {
+    rescheduleBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const jobId = form.job_id;
+      if (!jobId) return;
+      closeBooking();
+      window.dispatchEvent(new CustomEvent('be:reschedule', { detail: { jobId } }));
+    });
+  }
 }
 
 export function applyPickedContact(c) {

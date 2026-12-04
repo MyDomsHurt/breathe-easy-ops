@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Reschedule card sits in one line under the top controls."
+    },
+    {
+      "date": "04 Dec",
       "description": "Reschedule shows a sticky card of the job at the top right of the board."
     },
     {

@@ -3888,6 +3888,25 @@ p.hubspot-id-line {
   outline: 3px solid #c2410c;
   outline-offset: 1px;
 }
+#boardMount.is-reschedule {
+  position: relative;
+}
+.reschedule-sticky {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 8;
+  width: min(260px, calc(100% - 16px));
+  pointer-events: none;
+}
+.reschedule-sticky .job-card.job-card-detailed {
+  box-shadow: 0 10px 24px rgba(15, 39, 68, 0.18);
+  cursor: default;
+}
+.reschedule-sticky .job-card.job-card-detailed:hover {
+  transform: none;
+  box-shadow: 0 10px 24px rgba(15, 39, 68, 0.18);
+}
 .reschedule-pop {
   position: fixed;
   inset: 0;

@@ -1044,6 +1044,14 @@ button, input, select, textarea { font-family: inherit; }
   min-height: 0;
   height: auto;
 }
+.roster > .day-col-head,
+.roster > .roster-cell.week-cell {
+  border-right: 2px solid #9ca3af;
+}
+.roster > .team-row-label,
+.roster > .roster-cell.week-cell {
+  border-bottom: 2px solid #9ca3af;
+}
 
 .roster-cell.empty { background: white; }
 .roster-cell.is-full { background: #e8eef3; }

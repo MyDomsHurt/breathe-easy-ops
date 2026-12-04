@@ -107,25 +107,40 @@ export function mintJobId(formState) {
   return `${date}-${team}-${Date.now().toString(36)}-${rand}`;
 }
 
+function unitNumber(raw) {
+  const text = String(raw == null ? '' : raw).trim();
+  if (!text) return 0;
+  const n = Number(text);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return n;
+}
+
 export function paintAcsPad() {
   UNIT_TYPES.forEach((u) => {
-    const n = form.units[u.id] || 0;
-    const btn = document.querySelector('[data-unit="' + u.id + '"]');
-    const tile = btn && typeof btn.closest === 'function' ? btn.closest('.unit') : null;
-    if (tile) {
-      const b = tile.querySelector('b');
-      if (b) b.textContent = String(n);
-      if (tile.classList && typeof tile.classList.toggle === 'function') tile.classList.toggle('on', n > 0);
+    const n = Number(form.units[u.id] || 0);
+    const input = document.querySelector('[data-unit="' + u.id + '"]');
+    if (!input) return;
+    const tile = typeof input.closest === 'function' ? input.closest('.unit-field') : null;
+    if (tile && tile.classList && typeof tile.classList.toggle === 'function') {
+      tile.classList.toggle('on', n > 0);
+    }
+    if (typeof document === 'undefined' || document.activeElement !== input) {
+      input.value = n ? String(n) : '';
     }
   });
   const preview = document.querySelector('.acs-preview');
   if (preview) preview.textContent = acsLabel(form.units) || '—';
 }
 
-export function applyUnitDelta(id, delta) {
-  form.units[id] = Math.max(0, (form.units[id] || 0) + Number(delta || 0));
+export function setUnitCount(id, raw) {
+  form.units[id] = unitNumber(raw);
   paintAcsPad();
   return form.units[id] || 0;
+}
+
+export function applyUnitDelta(id, delta) {
+  const next = (Number(form.units[id]) || 0) + Number(delta || 0);
+  return setUnitCount(id, next);
 }
 
 const PAYMENT_ALIASES = {
@@ -913,15 +928,14 @@ export function renderForm() {
           <div class="field${fieldClass('acs')}">
             <label>ACs ${holdChip('acs', 'ACs')}</label>
             <div class="unit-strip">
-              ${UNIT_TYPES.map((u) => `
-                <div class="unit ${(form.units[u.id] || 0) ? 'on' : ''}" title="${escapeAttr(u.label || u.id)}">
-                  <span class="unit-code">${u.code || u.id}</span>
-                  <b>${form.units[u.id] || 0}</b>
-                  <div class="unit-ctrl">
-                    <button type="button" data-unit="${u.id}" data-delta="-1" aria-label="Fewer ${u.code || u.id}">−</button>
-                    <button type="button" data-unit="${u.id}" data-delta="1" aria-label="More ${u.code || u.id}">+</button>
-                  </div>
-                </div>`).join('')}
+              ${UNIT_TYPES.map((u) => {
+                const n = Number(form.units[u.id] || 0);
+                const code = u.code || u.id;
+                return '<label class="unit-field' + (n ? ' on' : '') + '" title="' + escapeAttr(u.label || u.id) + '">'
+                  + '<span class="unit-code">' + code + '</span>'
+                  + '<input class="unit-input" type="number" inputmode="decimal" min="0" step="any" data-unit="' + u.id + '" aria-label="' + escapeAttr(u.label || code) + '" value="' + (n ? escapeAttr(String(n)) : '') + '" />'
+                  + '</label>';
+              }).join('')}
             </div>
             <p class="acs-preview">${escapeAttr(acsLabel(form.units)) || '—'}</p>
           </div>
@@ -1108,9 +1122,12 @@ export function bindForm() {
       if (field) field.classList.toggle('is-hold', on);
     });
   });
-  root.querySelectorAll('[data-unit]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      applyUnitDelta(btn.dataset.unit, btn.dataset.delta);
+  root.querySelectorAll('[data-unit]').forEach((input) => {
+    input.addEventListener('input', () => {
+      setUnitCount(input.dataset.unit, input.value);
+    });
+    input.addEventListener('blur', () => {
+      paintAcsPad();
     });
   });
   $('#teamInput')?.addEventListener('change', (e) => {

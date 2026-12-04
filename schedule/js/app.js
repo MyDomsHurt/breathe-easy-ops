@@ -5,7 +5,7 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
-import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=39';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=40';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
 import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=57';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
@@ -1417,6 +1417,47 @@ function syncRescheduleChrome() {
   card.classList.add('is-reschedule');
   const cell = card.closest('[data-date][data-team]');
   if (cell) cell.classList.add('is-reschedule');
+}
+
+function closeRescheduleChoice() {
+  const choice = $('rescheduleChoice');
+  if (choice) choice.remove();
+}
+
+function markJobNeedsReschedule(jobId) {
+  const job = getJob(jobId);
+  if (!job || isCrewNote(job) || isCompanyDay(job)) return;
+  updateJob(jobId, { needs_reschedule: true });
+}
+
+function openRescheduleChoice() {
+  const btn = $('rescheduleJob');
+  const foot = btn && btn.closest('.drawer-foot');
+  const form = getBookingForm();
+  const jobId = form && form.job_id;
+  if (!btn || !foot || !jobId) return;
+  if ($('rescheduleChoice')) {
+    closeRescheduleChoice();
+    return;
+  }
+  const choice = document.createElement('div');
+  choice.id = 'rescheduleChoice';
+  choice.className = 'reschedule-choice';
+  choice.innerHTML = '<button type="button" class="ghost-btn" id="rescheduleMark">Mark</button><button type="button" class="ghost-btn" id="rescheduleMove">Move</button>';
+  foot.appendChild(choice);
+  choice.querySelector('#rescheduleMark').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeRescheduleChoice();
+    markJobNeedsReschedule(jobId);
+  });
+  choice.querySelector('#rescheduleMove').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeRescheduleChoice();
+    closeBooking();
+    startReschedule(jobId);
+  });
 }
 
 function showRescheduleWeek(date, jobId) {
@@ -3152,6 +3193,13 @@ function bindChrome() {
     const id = e.detail && e.detail.jobId;
     if (id) startReschedule(id);
   });
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest && e.target.closest('#rescheduleJob');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openRescheduleChoice();
+  }, true);
 }
 
 function toast(msg) {

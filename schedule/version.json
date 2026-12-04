@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Right-click menu says Reschedule, Flag to Reschedule, and Tentative."
+    },
+    {
+      "date": "04 Dec",
       "description": "Right-click a job card to move, mark, mark tentative, or cancel."
     },
     {

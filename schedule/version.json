@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "04 Dec",
+      "description": "Reschedule shows a sticky card of the job at the top right of the board."
+    },
+    {
+      "date": "04 Dec",
       "description": "Reschedule mode moves a job to another day and team."
     },
     {

@@ -3877,12 +3877,40 @@ p.hubspot-id-line {
   background: #fff7ed;
   box-shadow: inset 0 0 0 3px #fdba74, var(--shadow);
 }
-#viewBoard.is-reschedule #boardMount .roster-cell {
-  background: #fff7ed;
+#viewBoard.is-reschedule #boardMount .roster-cell:not(.is-full):not(.is-reschedule) {
+  background-color: #fff;
+  background-image: linear-gradient(rgba(255, 247, 237, 0.72), rgba(255, 247, 237, 0.72));
+}
+#viewBoard.is-reschedule #boardMount .roster-cell.is-full:not(.is-reschedule) {
+  background: #e8eef3;
 }
 #viewBoard.is-reschedule #boardMount .roster-cell.is-reschedule {
   background: #ffedd5;
   box-shadow: inset 0 0 0 2px #ea580c;
+}
+.job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab),
+.week-cell .job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab),
+.day-cell .job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab),
+.roster-cell.is-full .job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab),
+.job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab):hover,
+.week-cell .job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab):hover,
+.day-cell .job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab):hover,
+.roster-cell.is-full .job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab):hover {
+  background: #fca5a5;
+  color: #7f1d1d;
+}
+.job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab) .compact-time,
+.job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab) .compact-name,
+.job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab) .compact-addr,
+.job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab) .compact-notes,
+.job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab) .detailed-phone,
+.job-card.job-card-detailed.is-needs-reschedule:not(.is-tentative):not(.is-collab) .detailed-notes2 {
+  color: #7f1d1d;
+}
+.reschedule-choice {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 #viewBoard.is-reschedule #boardMount .job-card.job-card-detailed.is-reschedule {
   outline: 3px solid #c2410c;

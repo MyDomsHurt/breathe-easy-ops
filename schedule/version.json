@@ -1,6 +1,10 @@
 {
   "changes": [
     {
+      "date": "04 Dec",
+      "description": "Reschedule mode moves a job to another day and team."
+    },
+    {
       "date": "02 Dec",
       "description": "Notes can be bold, italic, and coloured."
     },

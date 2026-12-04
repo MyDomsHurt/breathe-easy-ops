@@ -3913,11 +3913,29 @@ p.hubspot-id-line {
   display: flex;
   gap: 6px;
   align-items: center;
-  padding: 6px;
+  padding: 8px;
   background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 10px 24px rgba(15, 39, 68, 0.18);
+  border: 1px solid #e7e5e4;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 39, 68, 0.16), 0 2px 6px rgba(15, 39, 68, 0.08);
+}
+.reschedule-choice button {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.reschedule-choice #rescheduleMark {
+  background: #fca5a5;
+  color: #7f1d1d;
+}
+.reschedule-choice #rescheduleMove {
+  background: var(--brand);
+  color: #fff;
 }
 #viewBoard.is-reschedule #boardMount .job-card.job-card-detailed.is-reschedule {
   outline: 3px solid #c2410c;

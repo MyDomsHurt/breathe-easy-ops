@@ -7,7 +7,7 @@ import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
 import { clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=39';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=56';
+import { closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=57';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=34';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
@@ -872,6 +872,7 @@ function paint() {
   syncFilterUi();
   syncSundayUi();
   focusJobOnBoard();
+  syncRescheduleChrome();
   schedulePulseClear();
   consumePendingJobLink();
 }
@@ -1270,11 +1271,211 @@ function openDayMarkMenu(head) {
   el.style.width = `${Math.round(width)}px`;
 }
 
+let rescheduleMode = null;
+let rescheduleDest = null;
+
+function rescheduleDateLabel(iso) {
+  const parts = String(iso || '').split('-');
+  if (parts.length !== 3 || !parts[0]) return String(iso || '');
+  return `${parts[2]}/${parts[1]}/${parts[0].slice(2)}`;
+}
+
+function rescheduleTarget(e) {
+  const node = e.target && e.target.closest ? e.target : null;
+  if (!node) return null;
+  const gap = node.closest('[data-week-hole], [data-week-open], [data-empty-slot], [data-book-date][data-book-team]');
+  const cell = node.closest('[data-date][data-team]');
+  const date = (gap && gap.dataset.bookDate) || (cell && cell.dataset.date) || '';
+  const team = (gap && gap.dataset.bookTeam) || (cell && cell.dataset.team) || '';
+  if (!date || !team) return null;
+  const slot = gap && gap.dataset.slot != null && gap.dataset.slot !== '' ? Number(gap.dataset.slot) : NaN;
+  return { date, team, slot: Number.isFinite(slot) ? slot : null };
+}
+
+function closeReschedulePopup() {
+  const pop = $('reschedulePop');
+  if (pop) pop.hidden = true;
+}
+
+function ensureReschedulePopup() {
+  let pop = $('reschedulePop');
+  if (pop) return pop;
+  pop = document.createElement('div');
+  pop.id = 'reschedulePop';
+  pop.className = 'reschedule-pop';
+  pop.hidden = true;
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-modal', 'true');
+  pop.innerHTML = `<div class="reschedule-pop-card">
+      <p id="reschedulePopText"></p>
+      <div class="reschedule-pop-actions">
+        <button type="button" class="ghost-btn" id="reschedulePopCancel">Cancel</button>
+        <button type="button" class="primary-btn" id="reschedulePopConfirm">Confirm</button>
+      </div>
+    </div>`;
+  document.body.appendChild(pop);
+  pop.addEventListener('click', (e) => {
+    if (e.target !== pop) return;
+    e.preventDefault();
+    rescheduleDest = null;
+    closeReschedulePopup();
+  });
+  pop.querySelector('#reschedulePopCancel').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    rescheduleDest = null;
+    closeReschedulePopup();
+  });
+  pop.querySelector('#reschedulePopConfirm').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    finishRescheduleMove();
+  });
+  return pop;
+}
+
+function openRescheduleConfirm(target) {
+  if (!rescheduleMode || !target) return;
+  rescheduleDest = target;
+  const pop = ensureReschedulePopup();
+  const text = pop.querySelector('#reschedulePopText');
+  const client = rescheduleMode.client || '—';
+  const date = rescheduleDateLabel(target.date);
+  const team = target.team;
+  const time = shortTime({ time: rescheduleMode.time });
+  if (text) text.textContent = `Move ${client} to ${date} with ${team}? Time stays ${time}.`;
+  pop.hidden = false;
+}
+
+function syncRescheduleChrome() {
+  const view = $('viewBoard');
+  const mount = $('boardMount');
+  const on = !!rescheduleMode;
+  if (view) view.classList.toggle('is-reschedule', on);
+  if (mount) mount.classList.toggle('is-reschedule', on);
+  let banner = $('rescheduleBanner');
+  if (!on) {
+    if (banner) banner.remove();
+    document.querySelectorAll('#boardMount .is-reschedule').forEach((el) => el.classList.remove('is-reschedule'));
+    return;
+  }
+  if (!banner && view && mount) {
+    banner = document.createElement('div');
+    banner.id = 'rescheduleBanner';
+    banner.className = 'reschedule-banner';
+    banner.innerHTML = '<p>Reschedule mode — click a cell to move this job. Time stays the same.</p><button type="button" id="rescheduleExit">Exit</button>';
+    view.insertBefore(banner, mount);
+    const exitBtn = banner.querySelector('#rescheduleExit');
+    if (exitBtn) {
+      exitBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        leaveReschedule(true);
+      });
+    }
+  }
+  document.querySelectorAll('#boardMount .is-reschedule').forEach((el) => el.classList.remove('is-reschedule'));
+  const id = rescheduleMode.jobId;
+  let card = null;
+  try {
+    card = document.querySelector(`#boardMount [data-job="${CSS.escape(id)}"]`);
+  } catch (err) {
+    card = document.querySelector(`#boardMount [data-job="${id}"]`);
+  }
+  if (!card) return;
+  card.classList.add('is-reschedule');
+  const cell = card.closest('[data-date][data-team]');
+  if (cell) cell.classList.add('is-reschedule');
+}
+
+function showRescheduleWeek(date, jobId) {
+  state.view = 'board';
+  state.mode = 'week';
+  if (date) {
+    state.monday = mondayOf(date);
+    syncCurrentWeekTab();
+    state.day = date;
+    if (isSunday(date)) state.showSunday = true;
+  }
+  if (jobId) state.focusJobId = jobId;
+}
+
+function leaveReschedule(restore) {
+  const snap = rescheduleMode;
+  rescheduleMode = null;
+  rescheduleDest = null;
+  closeReschedulePopup();
+  if (restore && snap) {
+    const job = getJob(snap.jobId);
+    if (job && (job.date !== snap.date || job.team_lead !== snap.team || String(job.time || '') !== String(snap.time || ''))) {
+      updateJob(snap.jobId, {
+        date: snap.date,
+        team_lead: snap.team,
+        time: snap.time,
+      });
+    }
+    showRescheduleWeek(snap.date, snap.jobId);
+    paint();
+    return;
+  }
+  syncRescheduleChrome();
+}
+
+function startReschedule(jobId) {
+  const job = getJob(jobId);
+  if (!job || isCrewNote(job) || isCompanyDay(job)) return;
+  rescheduleDest = null;
+  closeReschedulePopup();
+  rescheduleMode = {
+    jobId: job.job_id,
+    date: job.date,
+    team: job.team_lead,
+    time: job.time || '',
+    client: clientCardName(job.client_name),
+  };
+  showRescheduleWeek(job.date, job.job_id);
+  paint();
+}
+
+function finishRescheduleMove() {
+  const snap = rescheduleMode;
+  const dest = rescheduleDest;
+  if (!snap || !dest) return;
+  const job = getJob(snap.jobId);
+  closeReschedulePopup();
+  rescheduleDest = null;
+  if (!job) {
+    leaveReschedule(false);
+    return;
+  }
+  const same = job.date === dest.date && job.team_lead === dest.team;
+  if (!same && !canPlaceJobOnTeamDay(allJobs(), dest.date, dest.team, job)) return;
+  rescheduleMode = null;
+  syncRescheduleChrome();
+  if (!same) {
+    const slot = Number.isFinite(dest.slot)
+      ? dest.slot
+      : firstEmptySlotIndex(allJobs(), dest.date, dest.team, job.job_id);
+    placeJobInSlot(job.job_id, dest.date, dest.team, slot);
+  }
+  const next = getJob(job.job_id) || job;
+  showRescheduleWeek(next.date, next.job_id);
+  paint();
+  openBooking(next);
+}
+
 function bindBoardClicks() {
   $('boardMount').addEventListener('click', (e) => {
     if (consumeClickSuppress()) {
       e.preventDefault();
       e.stopPropagation();
+      return;
+    }
+    if (rescheduleMode) {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = rescheduleTarget(e);
+      if (target) openRescheduleConfirm(target);
       return;
     }
     const markVan = e.target.closest('[data-mark-van]');
@@ -1479,6 +1680,10 @@ function bindBoardDrag() {
   const blank = $('blankAppt');
   if (blank) {
     blank.addEventListener('dragstart', (e) => {
+      if (rescheduleMode) {
+        e.preventDefault();
+        return;
+      }
       dragKind = 'job';
       dragJobId = beginDrag('new-appointment');
       dragLunchFrom = null;
@@ -1495,6 +1700,10 @@ function bindBoardDrag() {
     });
   }
   mount.addEventListener('dragstart', (e) => {
+    if (rescheduleMode) {
+      e.preventDefault();
+      return;
+    }
     const lunch = e.target.closest('[data-lunch-card]');
     if (lunch) {
       const cell = lunch.closest('[data-date][data-team]');
@@ -1519,6 +1728,7 @@ function bindBoardDrag() {
     scheduleClearCapture();
   });
   mount.addEventListener('dragover', (e) => {
+    if (rescheduleMode) return;
     const cell = e.target.closest('[data-date][data-team]');
     if (!cell || !dragJobId) return;
     e.preventDefault();
@@ -1541,6 +1751,10 @@ function bindBoardDrag() {
     dropHint = { slot: slotFromPoint(e, cell.dataset.date, cell.dataset.team, sameStack ? dragJobId : null) };
   });
   mount.addEventListener('drop', (e) => {
+    if (rescheduleMode) {
+      e.preventDefault();
+      return;
+    }
     const cell = e.target.closest('[data-date][data-team]');
     const id = resolveDropId(e.dataTransfer && e.dataTransfer.getData('text/plain'), capturedDragId() || dragJobId);
     const kind = dragKind || (id === 'lunch' ? 'lunch' : 'job');
@@ -1634,6 +1848,7 @@ function bindBoardPointer() {
   }
 
   mount.addEventListener('pointerdown', (e) => {
+    if (rescheduleMode) return;
     if (e.button != null && e.button !== 0) return;
     if (e.target.closest('[data-lunch-card], [data-lunch-bar], [data-day-mark-bar]')) return;
     const chip = e.target.closest('[data-job]');
@@ -2902,6 +3117,10 @@ function bindChrome() {
   });
   window.addEventListener('be:changed', () => paint());
   window.addEventListener('be:toast', (e) => toast(e.detail));
+  window.addEventListener('be:reschedule', (e) => {
+    const id = e.detail && e.detail.jobId;
+    if (id) startReschedule(id);
+  });
 }
 
 function toast(msg) {

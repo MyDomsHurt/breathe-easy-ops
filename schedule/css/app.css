@@ -4234,3 +4234,28 @@ p.hubspot-id-line {
   border: 0;
   border-radius: 0;
 }
+
+/* ACs row only: shorter inputs and tighter gaps. Corners stay 2px. Type stays 12px. */
+.drawer .form-block:has(.unit-strip) { padding-bottom: 2px; }
+.drawer .field:has(.unit-strip) > label:not(.unit-field) { margin-bottom: 2px; }
+.drawer .unit-strip { gap: 2px; }
+.drawer .unit-strip .unit-field { gap: 2px; }
+.drawer .unit-strip .unit-code {
+  font-size: 12px;
+  line-height: 1;
+}
+.drawer .unit-strip .unit-input {
+  width: 32px;
+  min-width: 28px;
+  max-width: 32px;
+  height: 20px;
+  padding: 1px 2px;
+  border-radius: 2px;
+  font-size: 12px;
+  line-height: 14px;
+}
+.drawer .acs-preview { margin-top: 2px; }
+.drawer .field.is-hold .unit-strip {
+  padding: 2px;
+  border-radius: 2px;
+}

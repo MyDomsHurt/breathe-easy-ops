@@ -2503,6 +2503,8 @@ button, input, select, textarea { font-family: inherit; }
 
 .drawer {
   --drawer-space: 6px;
+  --field-label: 72px;
+  --field-gap: 8px;
   position: absolute;
   top: 0;
   right: 0;
@@ -4424,10 +4426,11 @@ p.hubspot-id-line {
   padding-top: 12px;
 }
 .drawer .field {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: var(--field-label) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px var(--drawer-space);
+  column-gap: var(--field-gap);
+  row-gap: 2px;
 }
 .drawer .field > label:not(.unit-field),
 .drawer .field > .split-head,
@@ -4435,9 +4438,8 @@ p.hubspot-id-line {
 .drawer #addressBlock .field > label,
 .drawer #phoneBlock .field > .split-head,
 .drawer #addressBlock .field > .split-head {
-  flex: 0 0 auto;
   width: auto;
-  min-width: 90px;
+  min-width: 0;
   max-width: none;
   margin: 0;
   white-space: nowrap;
@@ -4453,24 +4455,27 @@ p.hubspot-id-line {
 .drawer .field > .team-picker,
 .drawer .field > .typeahead,
 .drawer .field > .prefix-well {
-  flex: 1 1 0;
-  width: auto;
+  width: 100%;
   min-width: 0;
   max-width: none;
+  justify-self: stretch;
 }
 .drawer .field > input[type="checkbox"] {
   flex: 0 0 auto;
 }
 .drawer .field > input.phone-cc {
-  flex: 0 0 5.5ch;
   width: 5.5ch;
   min-width: 5.5ch;
   max-width: 5.5ch;
+  justify-self: start;
 }
 .drawer .field > .team-warn,
 .drawer .field > .clean-was {
-  flex: 1 0 100%;
+  grid-column: 1 / -1;
   margin: 0;
+}
+.drawer .field:not(:has(.acs-table)):has(> .hold-chip) {
+  padding-right: var(--field-gap);
 }
 .drawer-body > .form-block:first-child {
   display: grid;
@@ -4487,33 +4492,75 @@ p.hubspot-id-line {
   flex-wrap: nowrap;
   gap: var(--drawer-space);
 }
-.drawer .when-line > .field > label {
-  min-width: 0;
+.drawer .when-line > .field-clock {
+  grid-template-columns: max-content minmax(0, 1fr) auto;
 }
-.drawer .when-line > .field-date { flex: 1.3 1 0; min-width: 0; }
-.drawer .when-line > .field-clock { flex: 1 1 0; min-width: 0; }
-.drawer .when-line .clock-input {
+.drawer .field-primary {
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+}
+.drawer .when-line > .field.field-date {
   flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
+  min-width: calc(var(--field-label) + var(--field-gap) + 120px + var(--field-gap) + 16px + var(--field-gap));
+}
+.drawer .when-line > .field.field-date > input[type="date"] {
+  width: 100%;
+  min-width: 120px;
   max-width: none;
 }
-.drawer #phoneBlock {
+.drawer .when-line > .field-clock {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.drawer .when-line .field-clock > .clock-input {
+  flex: 0 0 auto;
+  width: 7.4ch;
+  min-width: 7.4ch;
+  max-width: 7.4ch;
+}
+.drawer #phoneBlock,
+.drawer #addressBlock {
   display: flex;
   flex-direction: column;
   gap: 4px;
   align-items: stretch;
+  padding-top: 12px;
+}
+.drawer #phoneBlock > .field,
+.drawer #addressBlock > .field,
+.drawer #phoneBlock > .rail-row,
+.drawer #addressBlock > .rail-row {
+  margin: 0;
+}
+.drawer #phoneBlock > .field:has(> .hold-chip),
+.drawer #addressBlock > .field:has(> .hold-chip) {
+  padding-right: var(--field-gap);
+}
+.drawer #phoneBlock label,
+.drawer #addressBlock label {
+  margin: 0;
 }
 .drawer #phoneBlock > .rail-row,
 .drawer #addressBlock > .rail-row {
   display: flex;
   align-items: center;
-  gap: var(--drawer-space);
+  gap: var(--field-gap);
   min-width: 0;
 }
-.drawer #phoneBlock .rail-cc { flex: 0 1 auto; }
-.drawer #phoneBlock .rail-num,
+.drawer #phoneBlock .rail-cc {
+  flex: 0 0 auto;
+  width: auto;
+  grid-template-columns: var(--field-label) 5.5ch;
+}
+.drawer #phoneBlock .rail-num {
+  flex: 1 1 0;
+  min-width: 0;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
 .drawer #addressBlock .rail-row .field { flex: 1 1 0; min-width: 0; }
+.drawer .field textarea.full-phone,
+.drawer .field textarea.full-address {
+  min-height: 28px;
+}
 .drawer-body > .form-block:first-child > .field,
 .drawer .when-line > .field {
   min-width: 0;
@@ -4539,6 +4586,7 @@ p.hubspot-id-line {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
+  margin-right: var(--field-gap);
 }
 .drawer .field:has(.acs-table) > .acs-table,
 .drawer .field:has(.acs-table) > .acs-preview {
@@ -4553,11 +4601,17 @@ p.hubspot-id-line {
   border-bottom: 1px solid #d1d5db;
 }
 .drawer .form-block .grid-3 {
-  gap: var(--drawer-space);
+  gap: var(--field-gap);
   width: 100%;
   min-width: 0;
-  margin-top: var(--drawer-space);
+  margin-top: var(--field-gap);
   margin-bottom: 0;
+}
+.drawer .commerce-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.drawer .commerce-3 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) max-content;
 }
 .drawer .form-block .notes-pair + .grid-3 {
   margin-top: 12px;
@@ -4565,35 +4619,38 @@ p.hubspot-id-line {
 .drawer .form-block > .grid-3:last-child { margin-bottom: 0; }
 .drawer .grid-3 > .field {
   min-width: 0;
-  flex-wrap: nowrap;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
 }
 .drawer .grid-3 > .field > label {
   min-width: 0;
-  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.drawer .grid-3 > .field > input,
+.drawer .grid-3 > .field > input:not([type="checkbox"]),
 .drawer .grid-3 > .field > select,
 .drawer .grid-3 .prefix-well {
   max-width: none;
-  width: auto;
+  width: 100%;
+  min-width: 0;
 }
 .drawer .grid-3 > .field > input[type="checkbox"] {
-  margin: 0 0 0 auto;
+  justify-self: start;
+  margin: 0;
+}
+.drawer #amountInput {
+  min-width: 8ch;
 }
 .drawer .field > .hold-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 16px;
   width: 16px;
   height: 16px;
   margin: 0;
   padding: 0;
-  border: 1px solid #eab308;
+  border: 1px solid #f0e2a8;
   border-radius: 2px;
-  background: #FFFF00;
+  background: #fffbeb;
   color: transparent;
   font-size: 0;
   line-height: 0;
@@ -4603,8 +4660,8 @@ p.hubspot-id-line {
 .drawer .field > .hold-chip:hover,
 .drawer .field > .hold-chip.on,
 .drawer .field > .hold-chip.on:hover {
-  background: #FFFF00;
-  border-color: #ca8a04;
+  background: #fffbeb;
+  border-color: #e7d48a;
   color: transparent;
 }
 .drawer .field > .hold-chip.on::after {
@@ -4621,6 +4678,29 @@ p.hubspot-id-line {
     grid-template-columns: minmax(0, 1fr);
   }
   .drawer .when-line { flex-wrap: wrap; }
-  .drawer .when-line > .field-date { flex: 1 1 100%; }
-  .drawer .when-line > .field-clock { flex: 1 1 0; }
+  .drawer .when-line > .field.field-date {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .drawer .when-line > .field.field-date > input[type="date"] {
+    width: 100%;
+    min-width: 0;
+  }
+  .drawer .when-line > .field-clock {
+    flex: 1 1 calc(50% - var(--drawer-space));
+    min-width: 0;
+  }
+  .drawer .when-line .field-clock > .clock-input {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .drawer .commerce-3 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  .drawer .commerce-3 > .field:last-child {
+    grid-column: 1 / -1;
+    width: max-content;
+    max-width: 100%;
+  }
 }

@@ -13,7 +13,7 @@ import {
   createStore,
   defaultAdapter,
   loadExistingCanonicalJobs,
-} from '../../shared/store.js?v=2';
+} from '../../shared/store.js?v=3';
 import { appendChange, asChanges, fromScheduleJob } from '../../shared/job.js';
 import { matchHubspotIdByPhone, parsePhone } from '../../shared/phone-parse.js';
 import { allContacts } from './contacts-store.js?v=1';
@@ -111,8 +111,18 @@ function is429(err) {
   return /429|resource-exhausted|too many requests/i.test(String(err.message || ''));
 }
 
+const TIME_FLAGS = ['earlyStart', 'earlyFinish', 'lateStart', 'lateFinish'];
+
 function snapshot(job) {
   return job ? JSON.parse(JSON.stringify(job)) : null;
+}
+
+function restoreTimeFlags(job) {
+  const next = { ...(job || {}) };
+  for (const key of TIME_FLAGS) {
+    if (!(next[key] === true || next[key] === 'true')) next[key] = false;
+  }
+  return next;
 }
 
 function pushHistory(entry) {
@@ -877,7 +887,7 @@ export function undo() {
     if (entry.noteBefore) writeJob(entry.noteBefore);
     else eraseJob(entry.noteId);
   }
-  else if (entry.type === 'update') writeJob(entry.before);
+  else if (entry.type === 'update') writeJob(restoreTimeFlags(entry.before));
   recording = true;
   redoStack.push(entry);
   emit();
@@ -895,7 +905,7 @@ export function redo() {
     entry.after.forEach((j) => writeJob(j));
     if (entry.noteAfter) writeJob(entry.noteAfter);
   }
-  else if (entry.type === 'update') writeJob(entry.after);
+  else if (entry.type === 'update') writeJob(restoreTimeFlags(entry.after));
   recording = true;
   undoStack.push(entry);
   emit();

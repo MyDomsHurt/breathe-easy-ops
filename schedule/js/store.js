@@ -13,7 +13,7 @@ import {
   createStore,
   defaultAdapter,
   loadExistingCanonicalJobs,
-} from '../../shared/store.js?v=3';
+} from '../../shared/store.js?v=4';
 import { appendChange, asChanges, fromScheduleJob } from '../../shared/job.js';
 import { matchHubspotIdByPhone, parsePhone } from '../../shared/phone-parse.js';
 import { allContacts } from './contacts-store.js?v=1';
@@ -111,7 +111,7 @@ function is429(err) {
   return /429|resource-exhausted|too many requests/i.test(String(err.message || ''));
 }
 
-const TIME_FLAGS = ['earlyStart', 'earlyFinish', 'lateStart', 'lateFinish'];
+const TIME_FLAGS = ['earlyStart', 'earlyFinish', 'lateStart', 'lateFinish', 'collab'];
 
 function snapshot(job) {
   return job ? JSON.parse(JSON.stringify(job)) : null;

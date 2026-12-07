@@ -3216,6 +3216,35 @@ p.hubspot-id-line {
 .contact-kv dd .copy-btn {
   margin-left: 4px;
 }
+.contact-pane .contact-prop {
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 3px 0;
+  align-items: baseline;
+}
+.contact-pane .contact-prop dt {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 16px;
+  text-transform: none;
+}
+.contact-pane .contact-prop dd {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  line-height: 16px;
+}
+.contact-pane .contact-prop .copy-src {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.contact-pane .contact-prop .copy-btn {
+  margin-left: 0;
+  flex: 0 0 auto;
+}
 
 .when-line {
   display: flex;

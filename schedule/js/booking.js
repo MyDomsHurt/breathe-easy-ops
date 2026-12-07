@@ -209,11 +209,12 @@ export function storedDocRef(kind, raw) {
 
 function prefixFieldHtml(key, label, prefix, id, value) {
   return `<div class="field${fieldClass(key)}">
-            <label>${label} ${holdChip(key, label.toLowerCase())}</label>
+            <label>${label}</label>
             <div class="prefix-well" style="max-width:100%">
               <span class="prefix-text">${prefix}</span>
               <input id="${id}" value="${escapeAttr(value)}" inputmode="numeric" autocomplete="off" aria-label="${label} number" />
             </div>
+            ${holdChip(key, label.toLowerCase())}
           </div>`;
 }
 
@@ -232,7 +233,8 @@ function held(key) {
 
 function holdChip(key, label) {
   const on = held(key);
-  return `<button type="button" class="hold-chip${on ? ' on' : ''}" data-hold="${key}" aria-pressed="${on ? 'true' : 'false'}" title="Mark ${label}">Mark</button>`;
+  const name = escapeAttr(label);
+  return `<button type="button" class="hold-chip${on ? ' on' : ''}" data-hold="${escapeAttr(key)}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${name}" title="${name}"></button>`;
 }
 
 function fieldClass(key) {
@@ -903,27 +905,31 @@ export function renderForm() {
       <div class="drawer-body">
         <section class="form-block">
           <div class="field${fieldClass('team')}">
-            <label>Team ${holdChip('team', 'team')}</label>
-            ${warn ? `<div class="team-warn">${warn}. You can still book.</div>` : ''}
+            <label>Team</label>
             <div class="team-picker" style="--team:${teamColor}">
               <i class="team-pip" aria-hidden="true"></i>
               <select id="teamInput" aria-label="Team">
                 ${TEAMS.map((team) => `<option value="${escapeAttr(team)}" ${form.team_lead === team ? 'selected' : ''}>${escapeAttr(team)}</option>`).join('')}
               </select>
             </div>
+            ${holdChip('team', 'team')}
+            ${warn ? `<div class="team-warn">${warn}. You can still book.</div>` : ''}
           </div>
           <div class="field field-primary${fieldClass('client')}">
-            <label for="clientName">Client ${holdChip('client', 'client')}</label>
+            <label for="clientName">Client</label>
             <input id="clientName" type="text" value="${escapeAttr(form.client_name)}" autocomplete="off" />
+            ${holdChip('client', 'client')}
           </div>
           <div class="when-line">
             <div class="field field-date${fieldClass('date')}">
-              <label>Date ${holdChip('date', 'date')}</label>
+              <label>Date</label>
               <input id="dateInput" type="date" value="${form.date}" />
+              ${holdChip('date', 'date')}
             </div>
             <div class="field field-clock${fieldClass('time')}">
-              <label>Time ${holdChip('time', 'time')}</label>
+              <label>Time</label>
               <input id="timeInput" class="clock-input" value="${escapeAttr(form.time)}" placeholder="13:00" autocomplete="off" />
+              ${holdChip('time', 'time')}
             </div>
             <div class="field field-clock">
               <label>Time Change</label>
@@ -940,9 +946,10 @@ export function renderForm() {
         <section class="form-block" id="phoneBlock">
           <div class="field${fieldClass('mobile')}">
             <div class="split-head">
-              <label>Phone ${holdChip('mobile', 'phone')}</label>
+              <label>Phone</label>
             </div>
             <textarea id="mobileInput" class="full-phone" rows="1" placeholder="+852…" aria-label="Full phone">${escapeAttr(form.mobile)}</textarea>
+            ${holdChip('mobile', 'phone')}
             <p class="clean-was" id="wasMobile" hidden></p>
           </div>
           <div class="rail-row">
@@ -963,9 +970,10 @@ export function renderForm() {
         <section class="form-block" id="addressBlock">
           <div class="field${fieldClass('address')}">
             <div class="split-head">
-              <label>Address ${holdChip('address', 'address')}</label>
+              <label>Address</label>
             </div>
             <textarea id="addressInput" class="full-address" rows="1" placeholder="Full Address 1" aria-label="Full Address 1">${escapeAttr(form.address)}</textarea>
+            ${holdChip('address', 'address')}
             <p class="clean-was" id="wasAddress" hidden></p>
           </div>
           <div class="field">
@@ -993,7 +1001,7 @@ export function renderForm() {
 
         <section class="form-block">
           <div class="field${fieldClass('acs')}">
-            <label>ACs ${holdChip('acs', 'ACs')}</label>
+            <label>ACs</label>
             <table class="acs-table">
               <tbody>
                 <tr>${UNIT_TYPES.map((u) => '<td>' + escapeAttr(u.code || u.id) + '</td>').join('')}</tr>
@@ -1005,6 +1013,7 @@ export function renderForm() {
               </tbody>
             </table>
             <p class="acs-preview">${escapeAttr(acsLabel(form.units)) || '—'}</p>
+            ${holdChip('acs', 'ACs')}
           </div>
         </section>
 
@@ -1019,21 +1028,24 @@ export function renderForm() {
           </div>
           <div class="grid-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">
             <div class="field${fieldClass('type')}">
-              <label>Type ${holdChip('type', 'type')}</label>
+              <label>Type</label>
               <select id="typeInput" style="max-width:100%">
                 ${JOB_TYPES.filter((t) => t.id !== 'influencer').map((t) => `<option value="${t.id}" ${form.job_type === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
               </select>
+              ${holdChip('type', 'type')}
             </div>
             <div class="field${fieldClass('payment')}">
-              <label>Payment ${holdChip('payment', 'payment')}</label>
+              <label>Payment</label>
               <select id="paymentSelect" style="max-width:100%">
                 <option value="" ${form.payment ? '' : 'selected'}></option>
                 ${PAYMENT_CHOICES.map((p) => `<option ${form.payment === p ? 'selected' : ''}>${p}</option>`).join('')}
               </select>
+              ${holdChip('payment', 'payment')}
             </div>
             <div class="field${fieldClass('amount')}">
-              <label>Amount ${holdChip('amount', 'amount')}</label>
+              <label>Amount</label>
               <input id="amountInput" type="number" min="0" step="10" value="${form.amount === '' || form.amount == null ? '' : form.amount}" placeholder="HKD" style="max-width:100%" />
+              ${holdChip('amount', 'amount')}
             </div>
             ${prefixFieldHtml('invoice', 'Invoice', 'Inv', 'invoiceInput', form.invoice || '')}
           </div>
@@ -1042,7 +1054,7 @@ export function renderForm() {
             ${prefixFieldHtml('credit_note', 'Credit note', 'CN', 'creditNoteInput', form.credit_note || '')}
             <div class="field">
               <label for="collabInput">Collab</label>
-              <input id="collabInput" type="checkbox" ${form.collab ? 'checked' : ''} aria-label="Collab" style="width:28px;height:28px;max-width:28px;margin:0" />
+              <input id="collabInput" type="checkbox" ${form.collab ? 'checked' : ''} aria-label="Collab" style="width:28px;height:28px;max-width:28px" />
             </div>
           </div>
         </section>

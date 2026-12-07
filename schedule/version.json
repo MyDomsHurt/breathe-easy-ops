@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "07 Dec",
+      "description": "Hold boxes sit on the right edge of each field."
+    },
+    {
+      "date": "07 Dec",
       "description": "Commercial fields sit in two columns."
     },
     {

@@ -1,4 +1,4 @@
-import { DISTRICTS, JOB_TYPES, PAYMENTS, TEAMS, TEAM_META, UNIT_TYPES } from './config.js?v=3';
+import { DISTRICTS, JOB_TYPES, PAYMENTS, TEAMS, TEAM_META, UNIT_TYPES } from './config.js?v=4';
 import { overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from './capacity.js';
 import { canPlaceJobOnTeamDay } from './team-day.js?v=5';
 import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=15';
@@ -323,11 +323,12 @@ function copyButton(kind) {
 }
 
 const NOTE_SHADES = [
-  { name: 'Yellow', hex: '#FFFF00' },
-  { name: 'Green', hex: '#90EE90' },
-  { name: 'Blue', hex: '#ADD8E6' },
-  { name: 'Pink', hex: '#FFB6C1' },
-  { name: 'Orange', hex: '#FFA500' },
+  { name: 'Red', hex: '#EF4444' },
+  { name: 'Blue', hex: '#3B82F6' },
+  { name: 'Green', hex: '#22C55E' },
+  { name: 'Purple', hex: '#A855F7' },
+  { name: 'Pink', hex: '#EC4899' },
+  { name: 'Black', hex: '#111827' },
 ];
 
 function noteColorControlHtml() {

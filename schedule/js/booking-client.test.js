@@ -424,6 +424,68 @@ assert(doughHtml.indexOf('no changes yet') !== -1, 'empty log reads no changes y
 assert(doughHtml.indexOf('No history yet') === -1, 'old empty copy is gone');
 print('ok 6 Kay Lo and Dough Bros keep the history panel open');
 
+const sgContact = {
+  first_name: 'Cheng',
+  last_name: 'Tan',
+  hubspot_id: '602471266033',
+  phone: '+85296992056',
+  phone_number: '+65 96992056',
+  address: '1 Beach Road',
+};
+const sgForm = {
+  job_id: 'sg-job',
+  hubspot_id: '602471266033',
+  mobile: '+6596992056',
+  changes: [],
+};
+const sgHtml = sidePanelHtml({
+  form: sgForm,
+  contacts: [sgContact],
+  jobs: [],
+  hits: [],
+  picked: null,
+  editing: true,
+  today: '2026-12-07',
+});
+const sgPhoneAt = sgHtml.indexOf('>Profile Phone Number<');
+const sgRow = sgPhoneAt === -1 ? '' : sgHtml.slice(sgPhoneAt, sgHtml.indexOf('</div>', sgPhoneAt));
+assert(sgRow.indexOf('+6596992056') !== -1, 'sg card phone matches the drawer');
+assert(sgHtml.indexOf('+85296992056') === -1, 'sg card does not force +852');
+assert(sgHtml.indexOf('+65 96992056') !== -1, 'phone number row stays the HubSpot text');
+const hk65 = {
+  first_name: 'Kevin',
+  last_name: 'Ho',
+  hubspot_id: '85265001',
+  phone: '+85265168848',
+};
+const hkHtml = sidePanelHtml({
+  form: { job_id: 'hk-job', hubspot_id: '85265001', mobile: '+85265168848', changes: [] },
+  contacts: [hk65],
+  jobs: [],
+  hits: [],
+  picked: null,
+  editing: true,
+});
+assert(hkHtml.indexOf('+85265168848') !== -1, 'hk local starting 65 stays +852');
+assert(hkHtml.indexOf('>+6565168848<') === -1, 'hk local starting 65 is not country 65');
+const raw65 = {
+  first_name: 'DJ',
+  last_name: 'Lim',
+  hubspot_id: '586055688909',
+  phone: '6592399288',
+};
+const rawHtml = sidePanelHtml({
+  form: { job_id: '', hubspot_id: '', mobile: '', changes: [] },
+  contacts: [raw65],
+  jobs: [],
+  hits: [raw65],
+  picked: raw65,
+  editing: false,
+});
+assert(rawHtml.indexOf('+6592399288') !== -1, 'hubspot phone starting 65 shows +65');
+assert(rawHtml.indexOf('+85292399288') === -1, 'phone starting 65 is not forced to +852');
+print('ok 6b card phone matches the drawer and keeps 65');
+
 const bookingSrc = readSrc('booking.js');
 const appSrc = readSrc('app.js');
 const html = readSrc('../index.html');
@@ -485,9 +547,9 @@ assert(bookingSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'booking conta
 assert(bookingSrc.indexOf("from './contacts.js") === -1, 'booking does not import contacts pane');
 assert(bookingSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'booking contacts-query cache');
 assert(bookingSrc.indexOf('no changes yet') !== -1, 'empty log copy');
-assert(appSrc.indexOf("from './booking.js?v=79'") !== -1, 'app booking cache');
+assert(appSrc.indexOf("from './booking.js?v=80'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=171') !== -1, 'index app cache');
+assert(html.indexOf('js/app.js?v=172') !== -1, 'index app cache');
 assert(html.indexOf('css/app.css?v=129') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');

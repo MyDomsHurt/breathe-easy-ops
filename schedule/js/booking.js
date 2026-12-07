@@ -1026,38 +1026,41 @@ export function renderForm() {
               ${noteBoxHtml('notesLongInput', 'Extra detail — drawer only', 'notes2', 'Notes 2 format', true, '<label>Notes 2</label>')}
             </div>
           </div>
-          <div class="grid-3 commerce-2">
-            <div class="field${fieldClass('type')}">
-              <label>Type</label>
-              <select id="typeInput" style="max-width:100%">
-                ${JOB_TYPES.filter((t) => t.id !== 'influencer').map((t) => `<option value="${t.id}" ${form.job_type === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
-              </select>
-              ${holdChip('type', 'type')}
+          <div class="grid-3">
+          <div class="commerce-cols">
+            <div class="commerce-col">
+              <div class="field${fieldClass('amount')}">
+                <label>Amount</label>
+                <input id="amountInput" type="number" min="0" step="10" value="${form.amount === '' || form.amount == null ? '' : form.amount}" placeholder="HKD" />
+                ${holdChip('amount', 'amount')}
+              </div>
+              <div class="field${fieldClass('type')}">
+                <label>Type</label>
+                <select id="typeInput">
+                  ${JOB_TYPES.filter((t) => t.id !== 'influencer').map((t) => `<option value="${t.id}" ${form.job_type === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
+                </select>
+                ${holdChip('type', 'type')}
+              </div>
+              <div class="field${fieldClass('collab')}">
+                <label for="collabInput">Collab</label>
+                <input id="collabInput" type="checkbox" ${form.collab ? 'checked' : ''} aria-label="Collab" />
+                ${holdChip('collab', 'collab')}
+              </div>
             </div>
-            <div class="field${fieldClass('payment')}">
-              <label>Payment</label>
-              <select id="paymentSelect" style="max-width:100%">
-                <option value="" ${form.payment ? '' : 'selected'}></option>
-                ${PAYMENT_CHOICES.map((p) => `<option ${form.payment === p ? 'selected' : ''}>${p}</option>`).join('')}
-              </select>
-              ${holdChip('payment', 'payment')}
+            <div class="commerce-col">
+              ${prefixFieldHtml('invoice', 'Invoice', 'Inv', 'invoiceInput', form.invoice || '')}
+              ${prefixFieldHtml('receipt', 'Receipt', 'R', 'receiptInput', form.receipt || '')}
+              <div class="field${fieldClass('payment')}">
+                <label>Payment</label>
+                <select id="paymentSelect">
+                  <option value="" ${form.payment ? '' : 'selected'}></option>
+                  ${PAYMENT_CHOICES.map((p) => `<option ${form.payment === p ? 'selected' : ''}>${p}</option>`).join('')}
+                </select>
+                ${holdChip('payment', 'payment')}
+              </div>
+              ${prefixFieldHtml('credit_note', 'Credit note', 'CN', 'creditNoteInput', form.credit_note || '')}
             </div>
           </div>
-          <div class="grid-3 commerce-2">
-            <div class="field${fieldClass('amount')}">
-              <label>Amount</label>
-              <input id="amountInput" type="number" min="0" step="10" value="${form.amount === '' || form.amount == null ? '' : form.amount}" placeholder="HKD" style="max-width:100%" />
-              ${holdChip('amount', 'amount')}
-            </div>
-            ${prefixFieldHtml('invoice', 'Invoice', 'Inv', 'invoiceInput', form.invoice || '')}
-          </div>
-          <div class="grid-3 commerce-3">
-            ${prefixFieldHtml('receipt', 'Receipt', 'R', 'receiptInput', form.receipt || '')}
-            ${prefixFieldHtml('credit_note', 'Credit note', 'CN', 'creditNoteInput', form.credit_note || '')}
-            <div class="field">
-              <label for="collabInput">Collab</label>
-              <input id="collabInput" type="checkbox" ${form.collab ? 'checked' : ''} aria-label="Collab" style="width:28px;height:28px;max-width:28px" />
-            </div>
           </div>
         </section>
       </div>

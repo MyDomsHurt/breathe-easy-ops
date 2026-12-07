@@ -1,15 +1,16 @@
 /* TD — cache enough shell to launch standalone.
    Never intercept navigations, /, /index.html, or auth.js — login must be network-only. */
-const CACHE = 'td-v38';
+const VERSION = 'td-v39';
+const CACHE = VERSION;
 const SHELL = [
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
-  '/css/app.css?v=41',
-  '/css/be-shell.css?v=3',
-  '/js/app.js?v=36',
-  '/js/shell-ui.js?v=3',
+  '/css/app.css?v=58',
+  '/css/be-shell.css?v=5',
+  '/js/app.js?v=72',
+  '/js/shell-ui.js?v=4',
   '/js/unit-stats.js',
   '/js/app-nav.js',
   '/js/live-jobs.js'

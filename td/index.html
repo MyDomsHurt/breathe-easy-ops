@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>TD</title>
-  <meta name="theme-color" content="#075985" />
+  <meta name="theme-color" content="#1c2127" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TD" />
   <link rel="manifest" href="manifest.webmanifest" type="application/manifest+json" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
@@ -33,23 +33,20 @@
       }
     }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/app.css?v=57" />
   <link rel="stylesheet" href="css/be-shell.css?v=5" />
+  <link rel="stylesheet" href="css/app.css?v=58" />
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen" style="font-family:'Libre Franklin',system-ui,sans-serif">
+<body class="min-h-screen">
 
   <div id="loginScreen" class="hidden min-h-screen flex items-center justify-center px-4">
     <div class="w-full max-w-sm">
       <div class="text-center mb-8">
-        <div class="inline-flex w-14 h-14 rounded-2xl bg-brand-800 text-white items-center justify-center font-bold text-xl mb-3">BE</div>
+        <div class="login-mark">BE</div>
         <h1 class="text-xl font-semibold text-slate-800">Live Schedule</h1>
         <p class="text-sm text-slate-500 mt-1">Sign in to view today's jobs / Live Schedule</p>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+      <div class="login-card">
         <div id="loginError" class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
         <button id="btnGoogle" type="button"
                 class="hidden w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold rounded-lg py-3 text-sm transition shadow-sm">
@@ -88,7 +85,7 @@
     </div>
   </header>
 
-  <div id="techRangeBar" class="bg-white border-b border-slate-200 sticky z-40">
+  <div id="techRangeBar" class="sticky z-40">
     <div class="tech-bar-inner">
       <label class="sr-only" for="techTeamSelect">Technician</label>
       <select id="techTeamSelect" class="tech-select" aria-label="Technician"></select>
@@ -116,18 +113,16 @@
       </div>
     </main>
   </div>
-  <div id="modal" class="fixed inset-0 hidden">
-    <div class="absolute inset-0 bg-black/50" id="modalBackdrop"></div>
-    <div class="absolute inset-x-4 top-10 bottom-10 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+  <div id="modal" class="hidden">
+    <div id="modalBackdrop"></div>
+    <div class="td-sheet">
       <div class="modal-sheet-head">
-        <div>
-          <h3 id="modalTitle" class="modal-sheet-name"></h3>
-          <div id="modalChips" class="modal-chips"></div>
-          <p id="modalSub" class="modal-sheet-meta"></p>
-        </div>
-        <button id="modalClose" class="modal-sheet-close" type="button">×</button>
+        <h3 id="modalTitle" class="modal-sheet-name"></h3>
+        <button id="modalClose" class="modal-sheet-close" type="button">Close</button>
       </div>
-      <div id="modalBody" class="p-5 overflow-y-auto flex-1 text-sm"></div>
+      <div id="modalChips" class="modal-chips"></div>
+      <p id="modalSub" class="modal-sheet-meta"></p>
+      <div id="modalBody"></div>
     </div>
   </div>
   </div>
@@ -137,7 +132,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-storage-compat.js"></script>
   <script src="js/auth.js?v=4"></script>
   <script type="module" src="js/live-jobs.js"></script>
-  <script src="js/app.js?v=71"></script>
+  <script src="js/app.js?v=72"></script>
   <script src="js/shell-ui.js?v=4"></script>
   <script src="js/unit-stats.js"></script>
   <script src="js/app-nav.js"></script>

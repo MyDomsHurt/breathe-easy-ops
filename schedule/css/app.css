@@ -1046,11 +1046,23 @@ button, input, select, textarea { font-family: inherit; }
 }
 .roster > .day-col-head,
 .roster > .roster-cell.week-cell {
-  border-right: 3px solid #9ca3af;
+  border-right: 2px solid #9ca3af;
 }
 .roster > .team-row-label,
 .roster > .roster-cell.week-cell {
-  border-bottom: 3px solid #9ca3af;
+  border-bottom: 2px solid #9ca3af;
+}
+.roster > .day-col-head {
+  box-shadow: inset -0.5px 0 0 #9ca3af;
+}
+.roster > .day-col-head.today {
+  box-shadow: inset -0.5px 0 0 #9ca3af, inset 0 0 0 1px #bbf7d0;
+}
+.roster > .roster-cell.week-cell {
+  box-shadow: inset -0.5px 0 0 #9ca3af, inset 0 -0.5px 0 #9ca3af;
+}
+.roster > .team-row-label {
+  box-shadow: inset 0 -0.5px 0 #9ca3af;
 }
 
 .roster-cell.empty { background: white; }
@@ -1626,13 +1638,18 @@ button, input, select, textarea { font-family: inherit; }
   min-width: 1280px;
 }
 
-.day-col { border-right: 2px solid var(--line); min-height: 70vh; }
+.day-col {
+  border-right: 1px solid var(--line);
+  box-shadow: inset -0.5px 0 0 var(--line);
+  min-height: 70vh;
+}
 .day-col-team {
   display: flex;
   gap: 8px;
   align-items: center;
   padding: 10px;
-  border-bottom: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 -0.5px 0 var(--line);
   border-left: 3px solid var(--team);
   background: #fcfdfe;
 }
@@ -1912,7 +1929,7 @@ button, input, select, textarea { font-family: inherit; }
 .week-cell .job-card.tentative.influencer,
 .week-cell .job-card.tentative.influencer:hover {
   background: #fff;
-  border: 2px solid #e2e8f0;
+  border: 1px solid #e2e8f0;
   box-shadow: none;
 }
 .week-cell .job-card.job-card-detailed {
@@ -1936,10 +1953,25 @@ button, input, select, textarea { font-family: inherit; }
   background: #FFFF00;
   border: 3px solid #7c3aed !important;
 }
-#boardMount .job-card.job-card-detailed {
-  border-top-width: 2px;
-  border-right-width: 2px;
-  border-bottom-width: 2px;
+#boardMount .roster-cell .job-card.job-card-detailed:not(.influencer):not(.is-collab) {
+  box-shadow: inset 0 0.5px 0 #e2e8f0, inset -0.5px 0 0 #e2e8f0, inset 0 -0.5px 0 #e2e8f0;
+}
+#boardMount .roster-cell .job-card.job-card-detailed.is-tentative:not(.is-collab) {
+  box-shadow: inset 0 0.5px 0 #eab308, inset -0.5px 0 0 #eab308, inset 0 -0.5px 0 #eab308;
+}
+#boardMount .roster-cell .job-card.job-card-detailed:not(.influencer):not(.is-collab):hover {
+  box-shadow: inset 0 0.5px 0 #e2e8f0, inset -0.5px 0 0 #e2e8f0, inset 0 -0.5px 0 #e2e8f0, 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+#boardMount .roster-cell .job-card.job-card-detailed.is-tentative:not(.is-collab):hover {
+  box-shadow: inset 0 0.5px 0 #eab308, inset -0.5px 0 0 #eab308, inset 0 -0.5px 0 #eab308, 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+#boardMount .roster-cell .job-card.job-card-detailed.influencer,
+#boardMount .roster-cell .job-card.job-card-detailed.influencer:hover {
+  box-shadow: inset 0 0 0 0.5px #e2e8f0;
+}
+#boardMount .roster-cell .job-chips .job-card.job-card-detailed.drop-ok,
+#boardMount .roster-cell .job-chips .job-card.job-card-detailed.drop-ok:hover {
+  box-shadow: inset 0 0.5px 0 #e2e8f0, inset -0.5px 0 0 #e2e8f0, inset 0 -0.5px 0 #e2e8f0, 0 0 0 3px rgba(2, 132, 199, 0.28);
 }
 .week-cell .job-card-detailed .compact-name.is-hold,
 .week-cell .job-card-detailed .compact-time.is-hold,
@@ -4085,11 +4117,19 @@ p.hubspot-id-line {
   pointer-events: none;
 }
 .reschedule-sticky .job-card.job-card-detailed {
-  box-shadow: 0 10px 24px rgba(15, 39, 68, 0.18);
+  box-shadow: inset 0 0.5px 0 #e2e8f0, inset -0.5px 0 0 #e2e8f0, inset 0 -0.5px 0 #e2e8f0, 0 10px 24px rgba(15, 39, 68, 0.18);
   cursor: default;
 }
 .reschedule-sticky .job-card.job-card-detailed:hover {
   transform: none;
+  box-shadow: inset 0 0.5px 0 #e2e8f0, inset -0.5px 0 0 #e2e8f0, inset 0 -0.5px 0 #e2e8f0, 0 10px 24px rgba(15, 39, 68, 0.18);
+}
+.reschedule-sticky .job-card.job-card-detailed.is-tentative:not(.is-collab),
+.reschedule-sticky .job-card.job-card-detailed.is-tentative:not(.is-collab):hover {
+  box-shadow: inset 0 0.5px 0 #eab308, inset -0.5px 0 0 #eab308, inset 0 -0.5px 0 #eab308, 0 10px 24px rgba(15, 39, 68, 0.18);
+}
+.reschedule-sticky .job-card.job-card-detailed.is-collab,
+.reschedule-sticky .job-card.job-card-detailed.is-collab:hover {
   box-shadow: 0 10px 24px rgba(15, 39, 68, 0.18);
 }
 .reschedule-pop {

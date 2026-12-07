@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "07 Dec",
+      "description": "Hold marks sit at the right as a yellow tick box."
+    },
+    {
+      "date": "07 Dec",
       "description": "Edit booking uses a left label and a right control."
     },
     {

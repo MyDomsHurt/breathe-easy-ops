@@ -156,9 +156,9 @@ print('ok 5 Contacts, click a job: in-app week tab and card; browser tab count s
 assert(css.indexOf('.week-tab-bar') !== -1, '4 tab bar css');
 assert(css.indexOf('.week-tab-add') !== -1, '4 plus css');
 assert(html.indexOf('js/app.js?v=167') !== -1, '4 app cache');
-assert(html.indexOf('css/app.css?v=114') !== -1, '4 css cache');
-assert(src.indexOf("from './booking.js?v=70'") !== -1, '4 booking cache');
+assert(html.indexOf('css/app.css?v=115') !== -1, '4 css cache');
+assert(src.indexOf("from './booking.js?v=71'") !== -1, '4 booking cache');
 assert(src.indexOf("from './contacts.js?v=7'") !== -1, '4 contacts cache');
-print('ok 4 cache app.js?v=167 app.css?v=114 booking.js?v=70 contacts.js?v=7');
+print('ok 4 cache app.js?v=167 app.css?v=115 booking.js?v=71 contacts.js?v=7');
 
 print('ok week-tabs cases');

@@ -414,6 +414,19 @@ function formatDayHeading(iso) {
   return DAY_HEAD_WD[d.getDay()] + ', ' + d.getDate() + ' ' + DAY_HEAD_MO[d.getMonth()];
 }
 
+const DAY_HEAD_MO_UP = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+function dayStripLabel(iso, count, team) {
+  const d = new Date(String(iso || '') + 'T00:00:00');
+  if (isNaN(d.getTime())) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const n = Number(count) || 0;
+  const jobs = n + (n === 1 ? ' JOB' : ' JOBS');
+  const who = String(team || '').trim().toUpperCase();
+  const head = dd + ' ' + DAY_HEAD_MO_UP[d.getMonth()] + ' \u00b7 ' + jobs;
+  return who ? head + ' \u00b7 ' + who : head;
+}
+
 function dayWhenBadge(iso) {
   if (iso === todayISO()) return '<span class="day-flag day-flag-today">Today</span>';
   return '';
@@ -462,7 +475,7 @@ async function init() {
     applyFilters();
   } catch (err) {
     document.getElementById('jobsContainer').innerHTML =
-      '<div class="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4">Failed to load job data.<br><span class="text-sm">' + err.message + '</span></div>';
+      '<div class="load-error">Failed to load job data.<br><span>' + err.message + '</span></div>';
   }
 }
 
@@ -865,8 +878,8 @@ function lunchesOnDate(date) {
 function lunchRowHtml(row, showTeam) {
   const who = showTeam ? esc(row.team) + ' \u00b7 ' : '';
   return '<div class="lunch-row" data-lunch="1">' +
-    '<span class="lunch-label">' + who + 'Lunch</span>' +
-    '<span class="lunch-time">' + esc(row.time) + '</span>' +
+    '<span class="job-time lunch-time">' + esc(row.time) + '</span>' +
+    '<span class="job-client lunch-label">' + who + 'Lunch</span>' +
   '</div>';
 }
 
@@ -1090,22 +1103,21 @@ function renderByDate(container) {
   const today = todayISO();
   container.innerHTML = dates.map(function (date) {
     const jobs = (groups[date] || []).slice().sort((a, b) => jobSortMinutes(a) - jobSortMinutes(b));
-    const returns = jobs.filter(j => j.is_return).length;
     const closed = dayIsClosed(date);
-    const when = dayWhenBadge(date);
     const panel = closed ? 'is-closed' : 'is-open';
     const todayCls = date === today ? ' day-today' : '';
+    let teamName = '';
+    if (currentFilters.team && currentFilters.team !== 'all') teamName = currentFilters.team;
+    else {
+      const leads = [];
+      jobs.forEach(function (j) {
+        if (j.team_lead && leads.indexOf(j.team_lead) === -1) leads.push(j.team_lead);
+      });
+      if (leads.length === 1) teamName = leads[0];
+    }
     return '<section class="day-section ' + panel + todayCls + '" data-date="' + date + '">' +
       '<header class="day-header-sticky">' +
-        '<div class="flex items-center justify-between">' +
-          '<h3 class="font-semibold text-brand-800">' +
-            '<span class="day-heading-date">' + formatDayHeading(date) + '</span>' +
-            (when ? ' ' + when : '') +
-            '<span class="text-slate-400 font-normal text-sm ml-2">' + jobs.length + ' job' + (jobs.length !== 1 ? 's' : '') + '</span>' +
-            (returns ? '<span class="ml-1 text-amber-600 text-sm">\u00b7 ' + returns + ' return' + (returns > 1 ? 's' : '') + '</span>' : '') +
-          '</h3>' +
-        '</div>' +
-        dayWhosOnHtml(jobs, date) +
+        '<h3 class="day-heading-date">' + esc(dayStripLabel(date, jobs.length, teamName)) + '</h3>' +
       '</header>' +
       '<div class="' + gridCls + '">' + cardsWithLunch(jobs, date, currentFilters.team) + '</div></section>';
   }).join('');
@@ -1152,7 +1164,7 @@ function isTentative(j) {
 }
 
 function jobsGridClass() {
-  return 'grid gap-1.5';
+  return 'job-list';
 }
 
 function jobTypeOf(job) {
@@ -1182,43 +1194,54 @@ function compactTypeBadge(job) {
   return '<span class="compact-type is-' + mark.kind + '">' + esc(mark.label) + '</span>';
 }
 
+function acsPlain(acs) {
+  if (!acs) return [];
+  const re = /(?<!\d)(\d{1,2})\s*(BEP|SWG|UC|WP|OU|TV|EF|PAU|S|W|B|C)\b/gi;
+  const bits = [];
+  let m;
+  const s = String(acs);
+  while ((m = re.exec(s)) !== null) {
+    const type = m[2].toUpperCase() === 'SWG' ? 'SwG' : m[2].toUpperCase();
+    bits.push(m[1] + type);
+  }
+  if (bits.length) return bits;
+  const raw = s.replace(/\s+/g, ' ').trim();
+  return raw ? [raw] : [];
+}
+
+function acsCellsHtml(acs) {
+  const bits = acsPlain(acs);
+  if (!bits.length) return '<span class="job-acs"></span>';
+  return '<span class="job-acs">' + bits.map(function (bit) {
+    return '<span class="job-ac">' + esc(bit) + '</span>';
+  }).join('') + '</span>';
+}
+
+function listStatusKind(j) {
+  if (!jobIsPaid(j) || isTentative(j)) return 'problem';
+  const note = !!(j && String(j.notes || '').trim());
+  if (note || jobTypeOf(j) === 'return') return 'note';
+  return 'clear';
+}
+
+function isBackToOffice(j) {
+  return /back to office/i.test(String(j && j.client_name || ''));
+}
+
 function jobCard(j) {
-  const hold = isTentative(j);
-  const dist = DISTRICT_COLORS[j.district] || DISTRICT_FALLBACK;
-  const shownAddr = displayAddress(j.address, j.district);
-  const unitsBit = liveAcsBadges(j.acs) || (j.acs
-    ? '<span class="compact-units">' + esc(j.acs) + '</span>'
-    : '');
-  const typeBit = compactTypeBadge(j);
-  const shownMobile = formatMobile(j.mobile);
-  const phoneBit = shownMobile
-    ? '<p class="detailed-phone">' + esc(shownMobile) + '</p>'
-    : '';
-  const addrBit = shownAddr
-    ? '<p class="compact-addr">' + esc(shownAddr) + '</p>'
-    : '';
-  const notes1 = j.notes
-    ? '<p class="compact-notes">' + esc(j.notes) + '</p>'
-    : '';
-  const left = hold ? '#ca8a04' : dist.border;
-  const nameSpan = '<span class="compact-name">' + esc(j.client_name) + '</span>';
-  const nameRow = typeBit
-    ? '<div class="compact-name-row">' + nameSpan + '<span class="compact-pills">' + typeBit + '</span></div>'
-    : nameSpan;
-  return '<article class="job-card job-card-detailed' + (hold ? ' is-tentative' : '') + '" data-id="' + esc(j.job_id) + '" style="border-left:4px solid ' + left + ';--district-bar:' + left + '">' +
-    '<div class="compact-row">' +
-      '<div class="compact-col compact-col-time">' +
-        '<span class="compact-time">' + esc(displayTime(j)) + '</span>' +
-        unitsBit +
-      '</div>' +
-      '<div class="compact-col compact-col-main">' +
-        nameRow +
-        phoneBit +
-        addrBit +
-        notes1 +
-      '</div>' +
-      '<div class="compact-col compact-col-meta">' + typeBit + '</div>' +
-    '</div></article>';
+  const time = esc(displayTime(j));
+  if (isBackToOffice(j)) {
+    return '<article class="job-card lunch-row office-row" data-id="' + esc(j.job_id) + '">' +
+      '<span class="job-time">' + time + '</span>' +
+      '<span class="job-client">Back to office</span>' +
+    '</article>';
+  }
+  return '<article class="job-card job-row" data-id="' + esc(j.job_id) + '">' +
+    '<span class="job-time">' + time + '</span>' +
+    '<span class="job-client">' + esc(j.client_name) + '</span>' +
+    acsCellsHtml(j.acs) +
+    '<span class="job-pip is-' + listStatusKind(j) + '"></span>' +
+  '</article>';
 }
 
 function bindCardClicks() {
@@ -1278,13 +1301,16 @@ function modalPhoneHtml(j) {
   const tel = j && j.mobile ? String(j.mobile).replace(/[^\d+]/g, '') : '';
   if (!tel) return '';
   const shown = formatMobile(j.mobile) || String(j.mobile).trim();
-  return '<a class="modal-phone" href="tel:' + esc(tel) + '">' + esc(shown) + '</a>';
+  return '<div class="copy-line">' +
+    '<a class="modal-phone" href="tel:' + esc(tel) + '">' + esc(shown) + '</a>' +
+    '<button type="button" class="copy-btn" data-copy="phone">Copy</button>' +
+  '</div>';
 }
 
 function modalNotesHtml(j) {
   const notes = j && j.notes ? String(j.notes).trim() : '';
   if (!notes) return '';
-  return '<div class="modal-notes">' + esc(notes) + '</div>';
+  return '<p class="td-label">Notes</p><textarea class="modal-notes" readonly rows="3">' + esc(notes) + '</textarea>';
 }
 
 function techNotesBoxHtml() {
@@ -1823,10 +1849,14 @@ function bindTechNotes(job) {
 function modalBodyHtml(j, mapsRow) {
   const shownAddr = displayAddress(j && j.address, j && j.district);
   const addr = shownAddr
-    ? '<div class="modal-address"><div class="modal-address-text">' + esc(shownAddr) + '</div></div>'
+    ? '<div class="modal-address copy-line"><div class="modal-address-text">' + esc(shownAddr) + '</div>' +
+      '<button type="button" class="copy-btn" data-copy="address">Copy</button></div>'
     : '';
+  const acsLine = acsPlain(j && j.acs).join(' ');
+  const acsHtml = acsLine ? '<p class="sheet-acs">' + esc(acsLine) + '</p>' : '';
   return '<div class="sheet-block sheet-identity">' +
       '<p class="sheet-identity-time">' + esc(displayTime(j)) + '</p>' +
+      acsHtml +
     '</div>' +
     '<div class="sheet-block sheet-place">' +
       modalPhoneHtml(j) + addr + (mapsRow || '') +
@@ -1870,6 +1900,25 @@ function openModal(j) {
     : '';
   document.getElementById('modalBody').innerHTML = modalBodyHtml(j, mapsRow);
   bindTechNotes(j);
+  const copyRoot = document.getElementById('modalBody');
+  if (copyRoot) {
+    copyRoot.querySelectorAll('[data-copy]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const kind = btn.getAttribute('data-copy');
+        const text = kind === 'phone'
+          ? (formatMobile(j.mobile) || String(j.mobile || '').trim())
+          : displayAddress(j.address, j.district);
+        const restore = btn.getAttribute('data-copy-label') || 'Copy';
+        copyText(text).then(function () {
+          flashVanBtn(btn, 'Copied', restore);
+        }).catch(function () {
+          flashVanBtn(btn, 'Copy failed', restore);
+        });
+      });
+    });
+  }
   const vanText = vanRequestText(j);
   const vanBtn = document.getElementById('copyVanBtn');
   const pinBtn = document.getElementById('copyVanPinBtn');

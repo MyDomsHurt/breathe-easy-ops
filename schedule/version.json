@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "07 Dec",
+      "description": "Hold boxes match the notes mark."
+    },
+    {
+      "date": "07 Dec",
       "description": "Hold boxes sit on the right edge of each field."
     },
     {

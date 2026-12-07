@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "07 Dec",
+      "description": "Commercial fields sit in two columns."
+    },
+    {
+      "date": "07 Dec",
       "description": "Labels sit close to their fields, and commercial rows are wider."
     },
     {

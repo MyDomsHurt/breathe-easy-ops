@@ -1,6 +1,6 @@
 import { contactDisplayName } from '../../shared/contact.js';
 import { allContacts, importContacts, usingContactsFirestore } from './contacts-store.js?v=1';
-import { contactsFromCsv } from './contacts-import.js?v=2';
+import { contactsFromCsv } from './contacts-import.js?v=3';
 import { queryContacts, uniqueContactValues } from './contacts-query.js?v=2';
 import {
   contactJobFields,

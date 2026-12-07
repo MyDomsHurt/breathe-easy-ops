@@ -21,6 +21,18 @@ export const CONTACT_FIELDS = [
   'groups',
   'instagram',
   'owner',
+  'description',
+  'lost_reason',
+  'phone_number',
+  'alternate_contact',
+  'recent_deal_close_date',
+  'full_address_2',
+  'street_address',
+  'recent_deal_amount',
+  'full_contact_name',
+  'followers_by_k',
+  'birthday',
+  'formatted_phone_number',
 ];
 
 function textOrEmpty(value) {
@@ -68,6 +80,18 @@ export const HUBSPOT_PROPERTY_MAP = {
   hubspot_owner_id: 'owner',
   num_associated_deals: 'deals',
   total_revenue: 'revenue',
+  description: 'description',
+  lost_reason: 'lost_reason',
+  phone: 'phone_number',
+  alternate_contact: 'alternate_contact',
+  recent_deal_close_date: 'recent_deal_close_date',
+  full_address_2: 'full_address_2',
+  address: 'street_address',
+  recent_deal_amount: 'recent_deal_amount',
+  full_contact_name: 'full_contact_name',
+  followers_by_k: 'followers_by_k',
+  birthday: 'birthday',
+  formatted_phone_number: 'formatted_phone_number',
 };
 
 export const HUBSPOT_PROPERTY_NAMES = Object.keys(HUBSPOT_PROPERTY_MAP);
@@ -114,6 +138,18 @@ export function normalizeContact(raw) {
     groups: textOrEmpty(input.groups),
     instagram: textOrEmpty(input.instagram),
     owner: textOrEmpty(input.owner),
+    description: textOrEmpty(input.description),
+    lost_reason: textOrEmpty(input.lost_reason),
+    phone_number: textOrEmpty(input.phone_number),
+    alternate_contact: textOrEmpty(input.alternate_contact),
+    recent_deal_close_date: textOrEmpty(input.recent_deal_close_date),
+    full_address_2: textOrEmpty(input.full_address_2),
+    street_address: textOrEmpty(input.street_address),
+    recent_deal_amount: textOrEmpty(input.recent_deal_amount),
+    full_contact_name: textOrEmpty(input.full_contact_name),
+    followers_by_k: textOrEmpty(input.followers_by_k),
+    birthday: textOrEmpty(input.birthday),
+    formatted_phone_number: textOrEmpty(input.formatted_phone_number),
   };
 }
 

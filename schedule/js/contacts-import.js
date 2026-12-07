@@ -23,6 +23,18 @@ const COL_ALIASES = {
   groups: ['groups', 'group'],
   instagram: ['instagram'],
   owner: ['contact owner', 'owner', 'hubspot_owner_id'],
+  description: ['description'],
+  lost_reason: ['lost reason', 'lost_reason'],
+  phone_number: ['phone number', 'phone'],
+  alternate_contact: ['alternate contact', 'alternate_contact'],
+  recent_deal_close_date: ['recent deal close date', 'recent_deal_close_date'],
+  full_address_2: ['full address 2', 'full_address_2'],
+  street_address: ['street address', 'street_address'],
+  recent_deal_amount: ['recent deal amount', 'recent_deal_amount'],
+  full_contact_name: ['full contact name', 'full_contact_name'],
+  followers_by_k: ['followers by k', 'followers_by_k'],
+  birthday: ['birthday'],
+  formatted_phone_number: ['formatted phone number', 'formatted_phone_number'],
 };
 
 function normHeader(s) {
@@ -124,6 +136,18 @@ export function rowToContact(row, index) {
     groups: cellAt(row, index.groups),
     instagram: cellAt(row, index.instagram),
     owner: cellAt(row, index.owner),
+    description: cellAt(row, index.description),
+    lost_reason: cellAt(row, index.lost_reason),
+    phone_number: cellAt(row, index.phone_number),
+    alternate_contact: cellAt(row, index.alternate_contact),
+    recent_deal_close_date: cellAt(row, index.recent_deal_close_date),
+    full_address_2: cellAt(row, index.full_address_2),
+    street_address: cellAt(row, index.street_address),
+    recent_deal_amount: cellAt(row, index.recent_deal_amount),
+    full_contact_name: cellAt(row, index.full_contact_name),
+    followers_by_k: cellAt(row, index.followers_by_k),
+    birthday: cellAt(row, index.birthday),
+    formatted_phone_number: cellAt(row, index.formatted_phone_number),
   });
 }
 

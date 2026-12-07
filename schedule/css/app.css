@@ -1702,6 +1702,24 @@ button, input, select, textarea { font-family: inherit; }
   overflow: hidden;
   cursor: grab;
 }
+.job-card.job-card-detailed .time-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.job-card.job-card-detailed .time-strip-seg {
+  flex: 1 1 0;
+  height: 3px;
+  background: transparent;
+}
+.job-card.job-card-detailed .time-strip-seg.is-early-start { background: #157a45; }
+.job-card.job-card-detailed .time-strip-seg.is-early-finish { background: #5eae86; }
+.job-card.job-card-detailed .time-strip-seg.is-late-start { background: #7c6a60; }
+.job-card.job-card-detailed .time-strip-seg.is-late-finish { background: #b7a79c; }
 .job-card.job-card-detailed:hover {
   background: #fff;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);

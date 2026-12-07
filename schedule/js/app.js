@@ -1,15 +1,15 @@
 import { DISTRICTS, JOB_TYPES, TEAMS } from './config.js?v=4';
 import { canPlaceJobOnTeamDay, dateMarkState, findCrewNote, hongKongToday, isCompanyDay, isCrewNote, isTeamDayFull } from './team-day.js?v=5';
 import { addDays, esc, formatDay, formatMoney, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, notePlainText, parseAcs, parseISO, shortTime, weekDays, workWeekDays } from './utils.js?v=4';
-import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore, writeJob } from './store.js?v=15';
+import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore, writeJob } from './store.js?v=16';
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
 import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=40';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { cardMenuHtml, closeBooking, getBookingForm, newBookingPrefill, openBooking } from './booking.js?v=75';
+import { cardMenuHtml, closeBooking, getBookingForm, newBookingPrefill, openBooking, toggleJobTimeFlag } from './booking.js?v=77';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
-import { exportMasterRoster } from './export-roster.js?v=34';
+import { exportMasterRoster } from './export-roster.js?v=35';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
 import { fillContactFilterSelect, importHubspotFile, renderContacts } from './contacts.js?v=7';
 import { uniqueContactValues } from './contacts-query.js?v=2';
@@ -1605,15 +1605,25 @@ function onCardMenuOutside(e) {
 
 function placeCardMenu(menu, x, y) {
   const margin = 4;
+  const gap = 16;
   menu.style.top = '0px';
   menu.style.left = '0px';
   const box = menu.getBoundingClientRect();
-  let left = x;
-  let top = y;
-  if (left + box.width > window.innerWidth - margin) left = window.innerWidth - box.width - margin;
-  if (top + box.height > window.innerHeight - margin) top = window.innerHeight - box.height - margin;
-  if (left < margin) left = margin;
-  if (top < margin) top = margin;
+  const width = box.width;
+  const height = box.height;
+  const maxLeft = Math.max(margin, window.innerWidth - width - margin);
+  const maxTop = Math.max(margin, window.innerHeight - height - margin);
+  let left = x + gap;
+  if (left + width > window.innerWidth - margin) left = x - width - gap;
+  left = Math.min(Math.max(left, margin), maxLeft);
+  let top = Math.min(Math.max(y, margin), maxTop);
+  const covers = (l, t) => x >= l && x <= l + width && y >= t && y <= t + height;
+  if (covers(left, top)) {
+    const below = y + gap;
+    const above = y - height - gap;
+    if (below + height <= window.innerHeight - margin) top = below;
+    else if (above >= margin) top = above;
+  }
   menu.style.top = `${Math.round(top)}px`;
   menu.style.left = `${Math.round(left)}px`;
 }
@@ -1664,6 +1674,10 @@ function openCardMenu(job, x, y) {
     }
     if (act === 'tentative') {
       toggleJobTentative(id);
+      return;
+    }
+    if (act === 'flag') {
+      toggleJobTimeFlag(id, btn.getAttribute('data-flag'));
       return;
     }
     if (act === 'cancel') {

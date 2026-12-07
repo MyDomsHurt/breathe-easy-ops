@@ -4475,7 +4475,7 @@ p.hubspot-id-line {
   margin: 0;
 }
 .drawer .field:not(:has(.acs-table)):has(> .hold-chip) {
-  padding-right: var(--field-gap);
+  padding-right: 0;
 }
 .drawer-body > .form-block:first-child {
   display: grid;
@@ -4492,15 +4492,21 @@ p.hubspot-id-line {
   flex-wrap: nowrap;
   gap: var(--drawer-space);
 }
-.drawer .when-line > .field-clock {
-  grid-template-columns: max-content minmax(0, 1fr) auto;
+.drawer .when-line > .field-clock:has(> .hold-chip) {
+  position: relative;
+  grid-template-columns: max-content minmax(0, 1fr);
+  padding-right: 16px;
 }
 .drawer .field-primary {
   grid-template-columns: max-content minmax(0, 1fr) auto;
 }
 .drawer .when-line > .field.field-date {
   flex: 1 1 auto;
-  min-width: calc(var(--field-label) + var(--field-gap) + 120px + var(--field-gap) + 16px + var(--field-gap));
+  position: relative;
+  min-height: 32px;
+  grid-template-columns: var(--field-label) minmax(0, 1fr);
+  padding-right: 32px;
+  min-width: calc(var(--field-label) + var(--field-gap) + 120px + 32px);
 }
 .drawer .when-line > .field.field-date > input[type="date"] {
   width: 100%;
@@ -4533,7 +4539,7 @@ p.hubspot-id-line {
 }
 .drawer #phoneBlock > .field:has(> .hold-chip),
 .drawer #addressBlock > .field:has(> .hold-chip) {
-  padding-right: var(--field-gap);
+  padding-right: 0;
 }
 .drawer #phoneBlock label,
 .drawer #addressBlock label {
@@ -4549,12 +4555,12 @@ p.hubspot-id-line {
 .drawer #phoneBlock .rail-cc {
   flex: 0 0 auto;
   width: auto;
-  grid-template-columns: var(--field-label) 5.5ch;
+  grid-template-columns: var(--field-label) max-content auto;
 }
 .drawer #phoneBlock .rail-num {
   flex: 1 1 0;
   min-width: 0;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr) auto;
 }
 .drawer #addressBlock .rail-row .field { flex: 1 1 0; min-width: 0; }
 .drawer .field textarea.full-phone,
@@ -4571,9 +4577,9 @@ p.hubspot-id-line {
 }
 .drawer .field:has(.acs-table) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 4px var(--drawer-space);
+  gap: 4px 0;
 }
 .drawer .field:has(.acs-table) > label {
   grid-column: 1;
@@ -4582,15 +4588,23 @@ p.hubspot-id-line {
   max-width: none;
   margin: 0;
 }
-.drawer .field:has(.acs-table) > .hold-chip {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  margin-right: var(--field-gap);
+.drawer .field:has(.acs-table) > .acs-table {
+  grid-column: 1;
+  grid-row: 2;
 }
-.drawer .field:has(.acs-table) > .acs-table,
+.drawer .field:has(.acs-table) > .hold-chip {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: end;
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  z-index: 1;
+}
 .drawer .field:has(.acs-table) > .acs-preview {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  grid-row: 3;
 }
 .drawer .notes-pair > .field {
   display: block;
@@ -4631,7 +4645,7 @@ p.hubspot-id-line {
   margin: 0;
 }
 .drawer .commerce-col > .field:has(> input[type="checkbox"]) {
-  grid-template-columns: max-content auto auto;
+  grid-template-columns: max-content 16px;
   justify-content: start;
 }
 .drawer .commerce-col > .field > input:not([type="checkbox"]),
@@ -4642,14 +4656,21 @@ p.hubspot-id-line {
   width: 100%;
   max-width: none;
 }
+.drawer .commerce-col > .field > .prefix-well {
+  padding-left: 2px;
+  padding-right: 2px;
+  gap: 2px;
+}
 .drawer .commerce-col > .field > .prefix-well input {
   padding: 0;
 }
 .drawer .commerce-col > .field > input[type="checkbox"] {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  max-width: 32px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  min-height: 16px;
+  max-height: 16px;
   margin: 0;
   padding: 0;
   justify-self: start;
@@ -4681,12 +4702,17 @@ p.hubspot-id-line {
 .drawer #amountInput {
   min-width: 8ch;
 }
-.drawer .field > .hold-chip {
+.drawer .field > .hold-chip,
+.drawer .copy-field > .hold-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  min-height: 32px;
+  max-height: 32px;
   margin: 0;
   padding: 0;
   border: 1px solid #f0e2a8;
@@ -4697,22 +4723,67 @@ p.hubspot-id-line {
   line-height: 0;
   letter-spacing: 0;
   box-shadow: none;
+  justify-self: end;
+  align-self: center;
+}
+.drawer .when-line > .field > .hold-chip {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.drawer .when-line > .field-clock > .hold-chip,
+.drawer #phoneBlock .rail-cc > .hold-chip,
+.drawer #phoneBlock .rail-num > .hold-chip,
+.drawer .field:has(.acs-table) > .hold-chip,
+.drawer .copy-field > .hold-chip {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  min-height: 16px;
+  max-height: 16px;
+}
+.drawer .notes-pair .copy-field {
+  position: relative;
+}
+.drawer .notes-pair .copy-field > .hold-chip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+}
+.drawer .notes-pair .note-area {
+  padding-right: 16px;
 }
 .drawer .field > .hold-chip:hover,
 .drawer .field > .hold-chip.on,
-.drawer .field > .hold-chip.on:hover {
+.drawer .field > .hold-chip.on:hover,
+.drawer .copy-field > .hold-chip:hover,
+.drawer .copy-field > .hold-chip.on,
+.drawer .copy-field > .hold-chip.on:hover {
   background: #fffbeb;
   border-color: #e7d48a;
   color: transparent;
 }
-.drawer .field > .hold-chip.on::after {
+.drawer .field > .hold-chip.on::after,
+.drawer .copy-field > .hold-chip.on::after {
   content: "";
-  width: 3px;
-  height: 7px;
-  margin-top: -2px;
+  width: 6px;
+  height: 12px;
+  margin-top: -3px;
   border: solid #713f12;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
+}
+.drawer .when-line > .field-clock > .hold-chip.on::after,
+.drawer #phoneBlock .rail-cc > .hold-chip.on::after,
+.drawer #phoneBlock .rail-num > .hold-chip.on::after,
+.drawer .field:has(.acs-table) > .hold-chip.on::after,
+.drawer .copy-field > .hold-chip.on::after {
+  width: 3px;
+  height: 7px;
+  margin-top: -2px;
 }
 @media (max-width: 560px) {
   .drawer-body > .form-block:first-child {

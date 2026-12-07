@@ -439,8 +439,22 @@ function contactPropRow(label, value, kind) {
   return `<div class="contact-kv contact-prop"><dt>${escapeAttr(label)}</dt><dd><span class="copy-src">${escapeAttr(v)}</span>${copyButton(kind)}</dd></div>`;
 }
 
-function contactPropsHtml(c) {
-  return CONTACT_PROPS.map(([label, key]) => contactPropRow(label, c && c[key], key)).join('');
+function cardPhoneValue(c, form) {
+  const id = String((c && c.hubspot_id) || '').trim();
+  const attached = String((form && form.hubspot_id) || '').trim();
+  const drawer = form && form.mobile != null ? String(form.mobile).trim() : '';
+  if (id && id === attached && drawer) return drawer;
+  const raw = c && c.phone != null ? String(c.phone).trim() : '';
+  if (!raw) return '';
+  const parsed = parsePhone(raw);
+  return parsed.full || raw;
+}
+
+function contactPropsHtml(c, form) {
+  return CONTACT_PROPS.map(([label, key]) => {
+    const value = key === 'phone' ? cardPhoneValue(c, form) : (c && c[key]);
+    return contactPropRow(label, value, key);
+  }).join('');
 }
 
 function noteAreaText(id) {
@@ -682,7 +696,7 @@ function bookingCardHtml(c, opts) {
   const deals = (c.deals != null && c.deals !== '') ? String(c.deals) : '';
   return `<div class="contact-pane-body">
       ${nameHtml}
-      ${contactPropsHtml(c)}
+      ${contactPropsHtml(c, opts && opts.form)}
       ${kvRow('HubSpot deals', deals)}
       ${bookingJobsHtml(c, opts && opts.jobs, opts && opts.today)}
     </div>`;
@@ -724,7 +738,7 @@ function contactRailHtml(opts = {}) {
     ? '<button type="button" class="primary-btn" data-use-contact>Use this contact</button>'
     : '';
   const card = cardContact
-    ? `<div class="contact-pane">${bookingCardHtml(cardContact, { jobs, today: opts.today })}${use}</div>`
+    ? `<div class="contact-pane">${bookingCardHtml(cardContact, { jobs, today: opts.today, form: formState })}${use}</div>`
     : '';
   if (!hitStrip && !card) {
     return '<aside class="contact-rail" id="contactRail" hidden></aside>';

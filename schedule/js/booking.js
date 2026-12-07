@@ -1,7 +1,7 @@
 import { DISTRICTS, JOB_TYPES, PAYMENTS, TEAMS, TEAM_META, UNIT_TYPES } from './config.js?v=4';
 import { overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from './capacity.js';
 import { canPlaceJobOnTeamDay } from './team-day.js?v=5';
-import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=15';
+import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=16';
 import { allContacts } from './contacts-store.js?v=1';
 import { bookingFieldsFromContact, matchesBookingClient } from './contacts-query.js?v=2';
 import {
@@ -36,6 +36,10 @@ let form = {
   date: '',
   time: '',
   time_change: '',
+  earlyStart: false,
+  earlyFinish: false,
+  lateStart: false,
+  lateFinish: false,
   team_lead: 'Josh',
   job_type: 'cleaning',
   amount: '',
@@ -90,6 +94,25 @@ export function getBookingForm() {
   return form;
 }
 
+const TIME_FLAGS = [
+  ['earlyStart', 'Early start', 'earlyStartInput'],
+  ['earlyFinish', 'Early finish', 'earlyFinishInput'],
+  ['lateStart', 'Late start', 'lateStartInput'],
+  ['lateFinish', 'Late finish', 'lateFinishInput'],
+];
+
+export function jobFlagOn(job, key) {
+  const value = job && job[key];
+  return value === true || value === 'true';
+}
+
+function timeFlagButton(job, key, label) {
+  const tick = jobFlagOn(job, key)
+    ? '<span class="card-menu-tick" aria-hidden="true">✓</span>'
+    : '';
+  return '<button type="button" role="menuitem" data-card-act="flag" data-flag="' + key + '"><span class="card-menu-label">' + label + '</span>' + tick + '</button>';
+}
+
 export function cardMenuHtml(job) {
   const tick = jobStatus(job) === 'tentative'
     ? '<span class="card-menu-tick" aria-hidden="true">✓</span>'
@@ -97,7 +120,25 @@ export function cardMenuHtml(job) {
   return '<button type="button" role="menuitem" data-card-act="move">Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="mark">Flag to Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="tentative"><span class="card-menu-label">Tentative</span>' + tick + '</button>'
-    + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>';
+    + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>'
+    + '<div class="card-menu-flags">'
+    + TIME_FLAGS.map(([key, label]) => timeFlagButton(job, key, label)).join('')
+    + '</div>';
+}
+
+export function toggleJobTimeFlag(jobId, key) {
+  if (!TIME_FLAGS.some(([name]) => name === key)) return null;
+  const job = getJob(jobId);
+  if (!job) return null;
+  const nextOn = !jobFlagOn(job, key);
+  const saved = updateJob(jobId, { [key]: nextOn });
+  if (form && form.job_id === jobId) {
+    form[key] = nextOn;
+    const inputId = TIME_FLAGS.find(([name]) => name === key)[2];
+    const box = typeof document !== 'undefined' ? document.getElementById(inputId) : null;
+    if (box) box.checked = nextOn;
+  }
+  return saved;
 }
 
 export function mintJobId(formState) {
@@ -800,6 +841,10 @@ export function openBooking(prefill = {}) {
     date: prefill.date || '',
     time: formatTime24(prefill.time) || prefill.time || '',
     time_change: formatTime24(prefill.time_change) || String(prefill.time_change || '').trim(),
+    earlyStart: jobFlagOn(prefill, 'earlyStart'),
+    earlyFinish: jobFlagOn(prefill, 'earlyFinish'),
+    lateStart: jobFlagOn(prefill, 'lateStart'),
+    lateFinish: jobFlagOn(prefill, 'lateFinish'),
     team_lead: prefill.team_lead || '',
     job_type: jobTypeOf(prefill) === 'influencer' ? 'cleaning' : jobTypeOf(prefill),
     collab: prefill.collab === true || prefill.collab === 'true' || jobTypeOf(prefill) === 'influencer',
@@ -942,6 +987,9 @@ export function renderForm() {
               <button type="button" class="ghost-btn time-change-btn" id="timeChangeSave">Save</button>
               <button type="button" class="ghost-btn time-change-btn" id="timeChangeClear">Clear</button>
             </div>
+          </div>
+          <div class="when-flags">
+            ${TIME_FLAGS.map(([key, label, inputId]) => `<label class="when-flag"><input id="${inputId}" type="checkbox" ${form[key] ? 'checked' : ''} /> ${label}</label>`).join('')}
           </div>
         </section>
 
@@ -1176,6 +1224,11 @@ export function bindForm() {
     e.preventDefault();
     applyTimeChangeClear();
   });
+  for (const [key, , inputId] of TIME_FLAGS) {
+    document.getElementById(inputId)?.addEventListener('change', (e) => {
+      form[key] = !!e.target.checked;
+    });
+  }
   $('#typeInput')?.addEventListener('change', (e) => { form.job_type = e.target.value; renderForm(); });
   $('#collabInput')?.addEventListener('change', (e) => { form.collab = !!e.target.checked; });
   $('#paymentSelect')?.addEventListener('change', (e) => { form.payment = e.target.value; });
@@ -1479,6 +1532,10 @@ export function commitBooking(formState, status = 'confirmed', io = {}) {
       district: addr.district,
       time: formatTime24(formState.time) || String(formState.time || '').trim(),
       time_change: formatTime24(formState.time_change) || String(formState.time_change || '').trim(),
+      earlyStart: jobFlagOn(formState, 'earlyStart'),
+      earlyFinish: jobFlagOn(formState, 'earlyFinish'),
+      lateStart: jobFlagOn(formState, 'lateStart'),
+      lateFinish: jobFlagOn(formState, 'lateFinish'),
       payment: formState.payment == null ? '' : String(formState.payment),
       payment_status: paymentStatusFromLabel(formState.payment),
       team_members: teamMembersOnDay(jobs, formState.date, formState.team_lead),

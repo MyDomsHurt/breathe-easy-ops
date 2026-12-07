@@ -68,9 +68,9 @@ assert(css.indexOf('.log-rail {') !== -1, '4 log rail stays');
 assert(css.indexOf('width: 300px') !== -1, '4 log width stays');
 print('ok 4 three panels unchanged');
 
-assert(html.indexOf('css/app.css?v=128') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=170') !== -1, '5 app cache');
-assert(appSrc.indexOf("from './booking.js?v=78'") !== -1, '5 booking cache');
-print('ok 5 cache app.css?v=128 app.js?v=170');
+assert(html.indexOf('css/app.css?v=129') !== -1, '5 css cache');
+assert(html.indexOf('js/app.js?v=171') !== -1, '5 app cache');
+assert(appSrc.indexOf("from './booking.js?v=79'") !== -1, '5 booking cache');
+print('ok 5 cache app.css?v=129 app.js?v=171');
 
 print('ok drawer-fit cases');

@@ -164,6 +164,19 @@ function weekAddressLine(job) {
   return a;
 }
 
+function timeStripHtml(job) {
+  const on = (key) => !!(job && (job[key] === true || job[key] === 'true'));
+  const bits = [
+    ['earlyStart', 'is-early-start'],
+    ['earlyFinish', 'is-early-finish'],
+    ['lateStart', 'is-late-start'],
+    ['lateFinish', 'is-late-finish'],
+  ];
+  return '<span class="time-strip" aria-hidden="true">'
+    + bits.map(([key, cls]) => '<span class="time-strip-seg' + (on(key) ? ' ' + cls : '') + '"></span>').join('')
+    + '</span>';
+}
+
 export function boardCardHtml(job, conflict, week) {
   const hold = jobStatus(job) === 'tentative';
   const left = districtBarColor(job);
@@ -215,6 +228,7 @@ export function boardCardHtml(job, conflict, week) {
       </div>
       ${metaCol}
     </div>
+    ${timeStripHtml(job)}
   </button>`;
 }
 

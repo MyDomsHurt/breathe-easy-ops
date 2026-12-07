@@ -11,7 +11,7 @@
 import { normalizeJob } from './job.js';
 import { shouldUseFirestore } from './firebase-config.js';
 import { createLocalAdapter, OPS_JOBS_KEY, LEGACY_SCHEDULE_KEY } from './store-local.js';
-import { createFirestoreAdapter } from './store-firestore.js?v=1';
+import { createFirestoreAdapter } from './store-firestore.js?v=2';
 import {
   combineExistingJobs,
   loadExistingCanonicalJobs,
@@ -34,6 +34,12 @@ export {
 export function defaultAdapter(options = {}) {
   if (shouldUseFirestore(options.user)) return createFirestoreAdapter(options);
   return createLocalAdapter(options);
+}
+
+const TIME_FLAGS = ['earlyStart', 'earlyFinish', 'lateStart', 'lateFinish'];
+
+function timeFlagOn(value) {
+  return value === true || value === 'true';
 }
 
 export function createStore(options = {}) {
@@ -65,10 +71,11 @@ export function createStore(options = {}) {
     return result && typeof result.then === 'function' ? result : undefined;
   }
 
-  function persistJob(job) {
+  function persistJob(job, dropKeys) {
     let result;
     if (typeof adapter.upsert === 'function') {
-      result = adapter.upsert(job);
+      const extra = dropKeys && dropKeys.length ? { drop: dropKeys } : undefined;
+      result = adapter.upsert(job, extra);
     } else {
       result = persistAll();
     }
@@ -181,8 +188,17 @@ export function createStore(options = {}) {
         : normalizeJob({ ...incoming, job_id: id });
       merged.job_id = id;
       merged.updated_at = nowFn();
+      const drop = [];
+      for (const key of TIME_FLAGS) {
+        if (!Object.prototype.hasOwnProperty.call(incoming, key)) continue;
+        if (timeFlagOn(incoming[key])) merged[key] = true;
+        else {
+          delete merged[key];
+          if (prev && Object.prototype.hasOwnProperty.call(prev, key)) drop.push(key);
+        }
+      }
       jobs.set(id, merged);
-      const persisted = persistJob(merged);
+      const persisted = persistJob(merged, drop);
       notify({ type: 'upsert', job: merged });
       return persisted.then(() => merged);
     },

@@ -84,9 +84,18 @@ export function createFirestoreAdapter(options = {}) {
       return loadNearbyOrAll(rangeGet, fullGet);
     },
 
-    async upsert(job) {
+    async upsert(job, extra) {
       if (!job || !job.job_id) return;
-      await col().doc(String(job.job_id)).set(toFirestore(job), { merge: true });
+      const body = toFirestore(job);
+      const drop = extra && extra.drop;
+      if (Array.isArray(drop) && drop.length) {
+        const FieldValue = firebase.firestore && firebase.firestore.FieldValue;
+        if (FieldValue && typeof FieldValue.delete === 'function') {
+          const del = FieldValue.delete();
+          for (const key of drop) body[key] = del;
+        }
+      }
+      await col().doc(String(job.job_id)).set(body, { merge: true });
     },
 
     async remove(job, { hard } = {}) {

@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "07 Dec",
+      "description": "Early and late flags sit by the time and on the card menu."
+    },
+    {
+      "date": "07 Dec",
       "description": "Board lines and job cards are a little thinner."
     },
     {

@@ -1,5 +1,5 @@
 import { emptyUnits } from './utils.js';
-import { addJob, allJobs, initStore, isStoreReady, writeJob } from './store.js?v=16';
+import { addJob, allJobs, initStore, isStoreReady, writeJob } from './store.js?v=17';
 import { commitBooking } from './booking.js';
 
 function fail(msg) {

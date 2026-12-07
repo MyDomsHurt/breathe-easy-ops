@@ -36,7 +36,7 @@ export function defaultAdapter(options = {}) {
   return createLocalAdapter(options);
 }
 
-const TIME_FLAGS = ['earlyStart', 'earlyFinish', 'lateStart', 'lateFinish'];
+const TIME_FLAGS = ['earlyStart', 'earlyFinish', 'lateStart', 'lateFinish', 'collab'];
 
 function timeFlagOn(value) {
   return value === true || value === 'true';

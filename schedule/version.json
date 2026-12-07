@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "07 Dec",
+      "description": "Timing flags and Collab are word buttons."
+    },
+    {
+      "date": "07 Dec",
       "description": "Early and late flags sit by the time and on the card menu."
     },
     {

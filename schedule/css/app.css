@@ -4607,11 +4607,52 @@ p.hubspot-id-line {
   margin-top: var(--field-gap);
   margin-bottom: 0;
 }
-.drawer .commerce-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.drawer .commerce-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  align-items: start;
 }
-.drawer .commerce-3 {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) max-content;
+.drawer .commerce-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.drawer .commerce-col > .field {
+  height: 32px;
+  margin: 0;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+.drawer .commerce-col > .field > label {
+  margin: 0;
+}
+.drawer .commerce-col > .field:has(> input[type="checkbox"]) {
+  grid-template-columns: max-content auto auto;
+  justify-content: start;
+}
+.drawer .commerce-col > .field > input:not([type="checkbox"]),
+.drawer .commerce-col > .field > select,
+.drawer .commerce-col > .field > .prefix-well {
+  height: 32px;
+  min-height: 32px;
+  width: 100%;
+  max-width: none;
+}
+.drawer .commerce-col > .field > .prefix-well input {
+  padding: 0;
+}
+.drawer .commerce-col > .field > input[type="checkbox"] {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  margin: 0;
+  padding: 0;
+  justify-self: start;
 }
 .drawer .form-block .notes-pair + .grid-3 {
   margin-top: 12px;
@@ -4694,13 +4735,5 @@ p.hubspot-id-line {
     width: 100%;
     min-width: 0;
     max-width: none;
-  }
-  .drawer .commerce-3 {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  }
-  .drawer .commerce-3 > .field:last-child {
-    grid-column: 1 / -1;
-    width: max-content;
-    max-width: 100%;
   }
 }

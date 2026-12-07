@@ -955,16 +955,14 @@ export function renderForm() {
             <p class="clean-was" id="wasMobile" hidden></p>
           </div>
           <div class="rail-row">
-            <div class="field rail-cc${fieldClass('phone_cc')}">
+            <div class="field rail-cc">
               <label>Country</label>
               <input id="formPhoneCc" class="phone-cc" value="${escapeAttr(form.phone_cc)}" placeholder="852" inputmode="numeric" aria-label="Country code" />
-              ${holdChip('phone_cc', 'country')}
               <p class="clean-was" id="wasPhoneCc" hidden></p>
             </div>
-            <div class="field rail-num${fieldClass('phone_national')}">
+            <div class="field rail-num">
               <label>Number</label>
               <input id="formPhoneNational" class="phone-national" value="${escapeAttr(form.phone_national)}" placeholder="Number" inputmode="numeric" aria-label="National number" />
-              ${holdChip('phone_national', 'number')}
               <p class="clean-was" id="wasPhoneNational" hidden></p>
             </div>
           </div>

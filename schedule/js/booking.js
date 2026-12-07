@@ -1,7 +1,7 @@
 import { DISTRICTS, JOB_TYPES, PAYMENTS, TEAMS, TEAM_META, UNIT_TYPES } from './config.js?v=4';
 import { overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from './capacity.js';
 import { canPlaceJobOnTeamDay } from './team-day.js?v=5';
-import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=16';
+import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=17';
 import { allContacts } from './contacts-store.js?v=1';
 import { bookingFieldsFromContact, matchesBookingClient } from './contacts-query.js?v=2';
 import {
@@ -94,11 +94,12 @@ export function getBookingForm() {
   return form;
 }
 
-const TIME_FLAGS = [
-  ['earlyStart', 'Early start', 'earlyStartInput'],
-  ['earlyFinish', 'Early finish', 'earlyFinishInput'],
-  ['lateStart', 'Late start', 'lateStartInput'],
-  ['lateFinish', 'Late finish', 'lateFinishInput'],
+const WORD_FLAGS = [
+  ['earlyStart', 'Early start', 'is-early'],
+  ['earlyFinish', 'Early finish', 'is-early'],
+  ['lateStart', 'Late start', 'is-late'],
+  ['lateFinish', 'Late finish', 'is-late'],
+  ['collab', 'Collab', 'is-collab'],
 ];
 
 export function jobFlagOn(job, key) {
@@ -106,11 +107,20 @@ export function jobFlagOn(job, key) {
   return value === true || value === 'true';
 }
 
-function timeFlagButton(job, key, label) {
-  const tick = jobFlagOn(job, key)
-    ? '<span class="card-menu-tick" aria-hidden="true">✓</span>'
-    : '';
-  return '<button type="button" role="menuitem" data-card-act="flag" data-flag="' + key + '"><span class="card-menu-label">' + label + '</span>' + tick + '</button>';
+function wordFlagButton(source, key, label, tone, extra) {
+  const on = jobFlagOn(source, key);
+  return '<button type="button" class="word-flag ' + tone + (on ? ' is-on' : '') + '" data-flag="' + key + '"'
+    + (extra || '')
+    + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + label + '</button>';
+}
+
+function paintWordFlag(key, on) {
+  if (typeof document === 'undefined') return;
+  const id = key === 'collab' ? 'collabInput' : key + 'Input';
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  btn.classList.toggle('is-on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
 export function cardMenuHtml(job) {
@@ -122,21 +132,19 @@ export function cardMenuHtml(job) {
     + '<button type="button" role="menuitem" data-card-act="tentative"><span class="card-menu-label">Tentative</span>' + tick + '</button>'
     + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>'
     + '<div class="card-menu-flags">'
-    + TIME_FLAGS.map(([key, label]) => timeFlagButton(job, key, label)).join('')
+    + WORD_FLAGS.map(([key, label, tone]) => wordFlagButton(job, key, label, tone, ' role="menuitem" data-card-act="flag"')).join('')
     + '</div>';
 }
 
 export function toggleJobTimeFlag(jobId, key) {
-  if (!TIME_FLAGS.some(([name]) => name === key)) return null;
+  if (!WORD_FLAGS.some(([name]) => name === key)) return null;
   const job = getJob(jobId);
   if (!job) return null;
   const nextOn = !jobFlagOn(job, key);
   const saved = updateJob(jobId, { [key]: nextOn });
   if (form && form.job_id === jobId) {
     form[key] = nextOn;
-    const inputId = TIME_FLAGS.find(([name]) => name === key)[2];
-    const box = typeof document !== 'undefined' ? document.getElementById(inputId) : null;
-    if (box) box.checked = nextOn;
+    paintWordFlag(key, nextOn);
   }
   return saved;
 }
@@ -989,7 +997,7 @@ export function renderForm() {
             </div>
           </div>
           <div class="when-flags">
-            ${TIME_FLAGS.map(([key, label, inputId]) => `<label class="when-flag"><input id="${inputId}" type="checkbox" ${form[key] ? 'checked' : ''} /> ${label}</label>`).join('')}
+            ${WORD_FLAGS.map(([key, label, tone]) => wordFlagButton(form, key, label, tone, ' id="' + (key === 'collab' ? 'collabInput' : key + 'Input') + '"')).join('')}
           </div>
         </section>
 
@@ -1093,10 +1101,6 @@ export function renderForm() {
                   ${JOB_TYPES.filter((t) => t.id !== 'influencer').map((t) => `<option value="${t.id}" ${form.job_type === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
                 </select>
                 ${holdChip('type', 'type')}
-              </div>
-              <div class="field${fieldClass('collab')}">
-                <label for="collabInput">Collab</label>
-                <input id="collabInput" type="checkbox" ${form.collab ? 'checked' : ''} aria-label="Collab" />
               </div>
             </div>
             <div class="commerce-col">
@@ -1224,13 +1228,15 @@ export function bindForm() {
     e.preventDefault();
     applyTimeChangeClear();
   });
-  for (const [key, , inputId] of TIME_FLAGS) {
-    document.getElementById(inputId)?.addEventListener('change', (e) => {
-      form[key] = !!e.target.checked;
+  for (const [key] of WORD_FLAGS) {
+    const id = key === 'collab' ? 'collabInput' : key + 'Input';
+    document.getElementById(id)?.addEventListener('click', (e) => {
+      e.preventDefault();
+      form[key] = !jobFlagOn(form, key);
+      paintWordFlag(key, form[key]);
     });
   }
   $('#typeInput')?.addEventListener('change', (e) => { form.job_type = e.target.value; renderForm(); });
-  $('#collabInput')?.addEventListener('change', (e) => { form.collab = !!e.target.checked; });
   $('#paymentSelect')?.addEventListener('change', (e) => { form.payment = e.target.value; });
   $('#amountInput')?.addEventListener('input', (e) => {
     form.amount = e.target.value === '' ? '' : Number(e.target.value);

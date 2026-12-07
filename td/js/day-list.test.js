@@ -79,8 +79,8 @@ eval(
   'globalThis.__mon = formatDayHeading("2026-10-12");\n' +
   'globalThis.__fri = formatDayHeading("2026-10-16");\n'
 );
-assert(globalThis.__mon === 'Mon, 12 Oct', '4 Monday heading is Mon, 12 Oct got ' + globalThis.__mon);
-assert(globalThis.__fri === 'Fri, 16 Oct', '4 Friday heading is Fri, 16 Oct got ' + globalThis.__fri);
+assert(globalThis.__mon === 'Mon, 12 Oct', '4 Monday heading helper is Mon, 12 Oct got ' + globalThis.__mon);
+assert(globalThis.__fri === 'Fri, 16 Oct', '4 Friday heading helper is Fri, 16 Oct got ' + globalThis.__fri);
 assert(src.indexOf("'Oct'") !== -1, '4 Oct is not clipped to O');
 assert(css.indexOf('.day-heading-date') !== -1, '4 heading date does not wrap');
 print('ok 4 Friday heading is Fri, 16 Oct');
@@ -90,16 +90,16 @@ assert(headCss.indexOf('position: sticky') === -1, '5 heading is not painted ove
 assert(headCss.indexOf('z-index: 2') === -1, '5 heading is not stacked on the card');
 assert(byDateBody.indexOf('day-header-sticky') < byDateBody.indexOf('cardsWithLunch'), '5 heading first, then cards');
 const cardBody = src.slice(src.indexOf('function jobCard'), src.indexOf('function bindCardClicks'));
-assert(cardBody.indexOf('compact-time') !== -1, '5 jobCard fields stay');
-assert(cardBody.indexOf('liveAcsBadges') !== -1, '5 units');
-assert(cardBody.indexOf('compact-name') !== -1, '5 name');
+assert(cardBody.indexOf('job-time') !== -1, '5 jobCard time stays');
+assert(cardBody.indexOf('acsCellsHtml') !== -1, '5 units');
+assert(cardBody.indexOf('job-client') !== -1, '5 name');
 assert(cardBody.indexOf('day-heading-date') === -1, '5 date is not inside jobCard');
 assert(cardBody.indexOf('day-whos-on') === -1, '5 team line is not inside jobCard');
 assert(src.indexOf('function vanRequestText') !== -1, '5 vanRequestText stays');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '5 auth cache stays');
-assert(html.indexOf('css/app.css?v=57') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=71') !== -1, '5 js cache');
-print('ok 5 heading sits above the card, not inside it; cache v=57/v=71');
+assert(html.indexOf('css/app.css?v=58') !== -1, '5 css cache');
+assert(html.indexOf('js/app.js?v=72') !== -1, '5 js cache');
+print('ok 5 heading sits above the card, not inside it; cache v=58/v=72');
 
 const renderDateFn = fnBody(src, 'renderByDate');
 assert(renderDateFn.indexOf('pendingDayScroll') !== -1, '6 render only scrolls when the day or week changed');

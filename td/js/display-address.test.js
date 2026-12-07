@@ -49,8 +49,8 @@ assert(dispAt !== -1, '1 displayAddress');
 const dispBody = src.slice(dispAt, src.indexOf('function mapsHref'));
 assert(dispBody.indexOf('stripDistrictTag') === -1, '1 does not strip the area tag');
 assert(dispBody.indexOf('shortDistrictCode') !== -1, '1 appends from district');
-const cardBody = src.slice(src.indexOf('function jobCard'), src.indexOf('function bindCardClicks'));
-assert(cardBody.indexOf('displayAddress(j.address, j.district)') !== -1, '1 card uses district');
+const sheetBody = src.slice(src.indexOf('function modalBodyHtml'), src.indexOf('function openModal'));
+assert(sheetBody.indexOf('displayAddress(j && j.address, j && j.district)') !== -1, '1 sheet uses district');
 print('ok 1 displayAddress keeps the area tag');
 
 const colorsAt = src.indexOf('const DISTRICT_COLORS');
@@ -81,8 +81,8 @@ assert(globalThis.__disp(full, 'N-T').indexOf('Flat E') !== -1, '2 keeps the uni
 assert(globalThis.__disp(full, 'N-T').indexOf('Pak Shek Kok') !== -1, '2 keeps the place');
 print('ok 2 cleaned card is unit, street, place, (N-T)');
 
-assert(html.indexOf('js/app.js?v=71') !== -1, '3 js cache');
-assert(html.indexOf('css/app.css?v=57') !== -1, '3 css cache');
-print('ok 3 cache js/app.js?v=71');
+assert(html.indexOf('js/app.js?v=72') !== -1, '3 js cache');
+assert(html.indexOf('css/app.css?v=58') !== -1, '3 css cache');
+print('ok 3 cache js/app.js?v=72');
 
 print('ok display-address cases');

@@ -4474,8 +4474,10 @@ p.hubspot-id-line {
   grid-column: 1 / -1;
   margin: 0;
 }
-.drawer .field:not(:has(.acs-table)):has(> .hold-chip) {
-  padding-right: 0;
+.drawer .field:not(.field-primary):not(.field-clock):not(:has(.acs-table)):not(.commerce-col > .field):has(> .hold-chip) {
+  position: relative;
+  grid-template-columns: var(--field-label) minmax(0, 1fr);
+  padding-right: 16px;
 }
 .drawer-body > .form-block:first-child {
   display: grid;
@@ -4497,16 +4499,18 @@ p.hubspot-id-line {
   grid-template-columns: max-content minmax(0, 1fr);
   padding-right: 16px;
 }
-.drawer .field-primary {
-  grid-template-columns: max-content minmax(0, 1fr) auto;
+.drawer .field-primary:has(> .hold-chip) {
+  position: relative;
+  grid-template-columns: max-content minmax(0, 1fr);
+  padding-right: 16px;
 }
 .drawer .when-line > .field.field-date {
   flex: 1 1 auto;
   position: relative;
   min-height: 32px;
   grid-template-columns: var(--field-label) minmax(0, 1fr);
-  padding-right: 32px;
-  min-width: calc(var(--field-label) + var(--field-gap) + 120px + 32px);
+  padding-right: 16px;
+  min-width: calc(var(--field-label) + var(--field-gap) + 120px + 16px);
 }
 .drawer .when-line > .field.field-date > input[type="date"] {
   width: 100%;
@@ -4539,7 +4543,9 @@ p.hubspot-id-line {
 }
 .drawer #phoneBlock > .field:has(> .hold-chip),
 .drawer #addressBlock > .field:has(> .hold-chip) {
-  padding-right: 0;
+  position: relative;
+  grid-template-columns: var(--field-label) minmax(0, 1fr);
+  padding-right: 16px;
 }
 .drawer #phoneBlock label,
 .drawer #addressBlock label {
@@ -4555,14 +4561,19 @@ p.hubspot-id-line {
 .drawer #phoneBlock .rail-cc {
   flex: 0 0 auto;
   width: auto;
-  grid-template-columns: var(--field-label) max-content auto;
+  grid-template-columns: var(--field-label) max-content;
 }
 .drawer #phoneBlock .rail-num {
   flex: 1 1 0;
   min-width: 0;
-  grid-template-columns: max-content minmax(0, 1fr) auto;
+  grid-template-columns: max-content minmax(0, 1fr);
 }
 .drawer #addressBlock .rail-row .field { flex: 1 1 0; min-width: 0; }
+.drawer #addressBlock .rail-row .field:has(> .hold-chip) {
+  position: relative;
+  grid-template-columns: var(--field-label) minmax(0, 1fr);
+  padding-right: 16px;
+}
 .drawer .field textarea.full-phone,
 .drawer .field textarea.full-address {
   min-height: 28px;
@@ -4593,6 +4604,10 @@ p.hubspot-id-line {
   grid-row: 2;
 }
 .drawer .field:has(.acs-table) > .hold-chip {
+  position: static;
+  top: auto;
+  right: auto;
+  transform: none;
   grid-column: 1;
   grid-row: 2;
   justify-self: end;
@@ -4638,8 +4653,12 @@ p.hubspot-id-line {
 .drawer .commerce-col > .field {
   height: 32px;
   margin: 0;
-  grid-template-columns: max-content minmax(0, 1fr) auto;
+  grid-template-columns: max-content minmax(0, 1fr);
   column-gap: 8px;
+}
+.drawer .commerce-col > .field:has(> .hold-chip) {
+  position: relative;
+  padding-right: 16px;
 }
 .drawer .commerce-col > .field > label {
   margin: 0;
@@ -4707,12 +4726,12 @@ p.hubspot-id-line {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  max-width: 32px;
-  min-height: 32px;
-  max-height: 32px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  min-height: 16px;
+  max-height: 16px;
   margin: 0;
   padding: 0;
   border: 1px solid #f0e2a8;
@@ -4726,23 +4745,12 @@ p.hubspot-id-line {
   justify-self: end;
   align-self: center;
 }
-.drawer .when-line > .field > .hold-chip {
+.drawer .field:not(:has(.acs-table)) > .hold-chip {
   position: absolute;
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-}
-.drawer .when-line > .field-clock > .hold-chip,
-.drawer #phoneBlock .rail-cc > .hold-chip,
-.drawer #phoneBlock .rail-num > .hold-chip,
-.drawer .field:has(.acs-table) > .hold-chip,
-.drawer .copy-field > .hold-chip {
-  width: 16px;
-  height: 16px;
-  min-width: 16px;
-  max-width: 16px;
-  min-height: 16px;
-  max-height: 16px;
+  z-index: 2;
 }
 .drawer .notes-pair .copy-field {
   position: relative;
@@ -4769,21 +4777,12 @@ p.hubspot-id-line {
 .drawer .field > .hold-chip.on::after,
 .drawer .copy-field > .hold-chip.on::after {
   content: "";
-  width: 6px;
-  height: 12px;
-  margin-top: -3px;
-  border: solid #713f12;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-.drawer .when-line > .field-clock > .hold-chip.on::after,
-.drawer #phoneBlock .rail-cc > .hold-chip.on::after,
-.drawer #phoneBlock .rail-num > .hold-chip.on::after,
-.drawer .field:has(.acs-table) > .hold-chip.on::after,
-.drawer .copy-field > .hold-chip.on::after {
   width: 3px;
   height: 7px;
   margin-top: -2px;
+  border: solid #713f12;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 @media (max-width: 560px) {
   .drawer-body > .form-block:first-child {

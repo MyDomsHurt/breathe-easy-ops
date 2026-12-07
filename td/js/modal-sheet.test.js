@@ -74,8 +74,8 @@ assert(openBody.indexOf('<dt') === -1, '2 not a form');
 assert(openBody.indexOf('bindTechNotes') !== -1, '2 technician notes load on open');
 assert(src.indexOf('function vanRequestText') !== -1, '2 vanRequestText stays');
 const cardBody = src.slice(src.indexOf('function jobCard'), src.indexOf('function bindCardClicks'));
-assert(cardBody.indexOf('compact-time') !== -1, '2 week card time stays');
-assert(cardBody.indexOf('compact-name') !== -1, '2 week card name stays');
+assert(cardBody.indexOf('job-time') !== -1, '2 row time stays');
+assert(cardBody.indexOf('job-client') !== -1, '2 row name stays');
 print('ok 2 sheet is a card; vanRequestText and week card stay');
 
 eval(
@@ -94,6 +94,7 @@ eval(
   fnBody(src, 'modalPhoneHtml') + '\n' +
   fnBody(src, 'modalNotesHtml') + '\n' +
   fnBody(src, 'techNotesBoxHtml') + '\n' +
+  fnBody(src, 'acsPlain') + '\n' +
   fnBody(src, 'modalBodyHtml') + '\n' +
   'globalThis.__modalDayLabel = modalDayLabel;\n' +
   'globalThis.__modalSubText = modalSubText;\n' +
@@ -279,20 +280,20 @@ assert(poonBody.indexOf('sheet-notes') < poonBody.indexOf('call first'), '5 offi
 assert(poonBody.indexOf('sheet-notes') < poonBody.indexOf('techNotesSave'), '5 Save on the box');
 assert(poonBody.indexOf('sheet-action') < poonBody.indexOf('copyVanBtn'), '5 van in action');
 assert(poonBody.indexOf('sheet-action') < poonBody.indexOf('copyVanPinBtn'), '5 pin in action');
-assert(css.indexOf('border-radius: 8px') !== -1, '5 8px radius');
-assert(css.indexOf("Libre Franklin") !== -1, '5 Libre Franklin');
-assert(css.indexOf('#075985') !== -1, '5 primary blue');
-assert(css.indexOf('rgba(7, 89, 133, 0.08)') !== -1, '5 quiet wash');
+assert(css.indexOf('border-radius: 2px') !== -1, '5 2px radius');
+assert(css.indexOf('border-radius: 8px') === -1, '5 no 8px radius');
+assert(css.indexOf('#075985') === -1, '5 no brand blue');
 assert(css.indexOf('.sheet-identity-time') !== -1 && css.indexOf('font-size: 32px') !== -1, '5 time is large');
-assert(css.indexOf('.sheet-action') !== -1 && css.indexOf('flex-direction: row') !== -1, '5 van and pin side by side');
+assert(css.indexOf('.sheet-acs') !== -1, '5 acs are large with the time');
+assert(css.indexOf('.sheet-action') !== -1 && css.indexOf('flex-direction: column') !== -1, '5 van buttons stack');
 assert(css.indexOf('.van-copy-btn') !== -1, '5 van button');
-assert(css.indexOf('width: auto') !== -1, '5 van not full width');
+assert(css.indexOf('width: 100%') !== -1, '5 van is full width');
 assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
-assert(html.indexOf('css/app.css?v=57') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=71') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=58') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=72') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
-print('ok 4 cache css/app.css?v=57 js/app.js?v=71');
+print('ok 4 cache css/app.css?v=58 js/app.js?v=72');
 
 print('ok modal-sheet cases');

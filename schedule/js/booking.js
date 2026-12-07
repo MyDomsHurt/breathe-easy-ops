@@ -338,7 +338,7 @@ function noteColorControlHtml() {
     return '<button type="button" class="note-shade" role="menuitem" data-note-color="' + shade.hex + '" aria-label="' + escapeAttr(shade.name) + '" title="' + escapeAttr(shade.name) + '" style="background:' + shade.hex + '"></button>';
   }).join('');
   return '<span class="note-color-wrap">'
-    + '<button type="button" class="note-color-btn" data-note-color-open aria-label="Colour" aria-haspopup="menu" aria-expanded="false" style="background:#FFFF00"></button>'
+    + '<button type="button" class="note-color-btn" data-note-color-open aria-label="Colour" aria-haspopup="menu" aria-expanded="false" style="background:#ffffff"></button>'
     + '<span class="note-color-menu" role="menu" hidden>' + shades + '</span>'
     + '</span>';
 }
@@ -1026,7 +1026,7 @@ export function renderForm() {
               ${noteBoxHtml('notesLongInput', 'Extra detail — drawer only', 'notes2', 'Notes 2 format', true, '<label>Notes 2</label>')}
             </div>
           </div>
-          <div class="grid-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          <div class="grid-3 commerce-2">
             <div class="field${fieldClass('type')}">
               <label>Type</label>
               <select id="typeInput" style="max-width:100%">
@@ -1042,6 +1042,8 @@ export function renderForm() {
               </select>
               ${holdChip('payment', 'payment')}
             </div>
+          </div>
+          <div class="grid-3 commerce-2">
             <div class="field${fieldClass('amount')}">
               <label>Amount</label>
               <input id="amountInput" type="number" min="0" step="10" value="${form.amount === '' || form.amount == null ? '' : form.amount}" placeholder="HKD" style="max-width:100%" />
@@ -1049,7 +1051,7 @@ export function renderForm() {
             </div>
             ${prefixFieldHtml('invoice', 'Invoice', 'Inv', 'invoiceInput', form.invoice || '')}
           </div>
-          <div class="grid-3" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="grid-3 commerce-3">
             ${prefixFieldHtml('receipt', 'Receipt', 'R', 'receiptInput', form.receipt || '')}
             ${prefixFieldHtml('credit_note', 'Credit note', 'CN', 'creditNoteInput', form.credit_note || '')}
             <div class="field">

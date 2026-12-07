@@ -4067,6 +4067,9 @@ p.hubspot-id-line {
 .card-menu-flags {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px;
   border-top: 1px solid #d1d5db;
 }
 .card-menu button {
@@ -4105,6 +4108,74 @@ p.hubspot-id-line {
 .card-menu button[data-card-act="cancel"]:hover {
   background: #f3f4f6;
   color: #b91c1c;
+}
+.word-flag {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  margin: 0;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.word-flag.is-early {
+  color: #5eae86;
+  background: #f3faf6;
+  border-color: #d5efe3;
+}
+.word-flag.is-early:hover {
+  background: #e7f6ee;
+}
+.word-flag.is-early.is-on {
+  color: #157a45;
+  background: #d8f3e4;
+  border-color: #8fcdb0;
+}
+.word-flag.is-early.is-on:hover {
+  background: #c9edd9;
+}
+.word-flag.is-late {
+  color: #b7a79c;
+  background: #f7f5f3;
+  border-color: #ebe4de;
+}
+.word-flag.is-late:hover {
+  background: #f1ece8;
+}
+.word-flag.is-late.is-on {
+  color: #7c6a60;
+  background: #efe8e3;
+  border-color: #d4c8bf;
+}
+.word-flag.is-late.is-on:hover {
+  background: #e6ddd6;
+}
+.word-flag.is-collab {
+  color: #b7a6f3;
+  background: #f5f3ff;
+  border-color: #ebe5ff;
+}
+.word-flag.is-collab:hover {
+  background: #efeaff;
+}
+.word-flag.is-collab.is-on {
+  color: #6d28d9;
+  background: #ede9fe;
+  border-color: #c4b5fd;
+}
+.word-flag.is-collab.is-on:hover {
+  background: #e4defc;
+}
+.card-menu .word-flag {
+  gap: 0;
+  justify-content: flex-start;
 }
 #viewBoard.is-reschedule #boardMount .job-card.job-card-detailed.is-reschedule {
   outline: 3px solid #c2410c;
@@ -4549,26 +4620,8 @@ p.hubspot-id-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: 6px 8px;
   min-height: 32px;
-}
-.drawer .when-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.drawer .when-flag input {
-  width: 16px;
-  height: 16px;
-  min-width: 16px;
-  margin: 0;
-  padding: 0;
 }
 .drawer .when-line > .field-clock:has(> .hold-chip) {
   position: relative;

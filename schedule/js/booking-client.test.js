@@ -265,13 +265,81 @@ assert(kayHtml.indexOf('id="contactRail" hidden') === -1, 'card stays open with 
 assert(kayHtml.indexOf('id="changeLog" hidden') === -1, 'change log stays open with the card');
 assert(kayHtml.indexOf('Kay Lo') !== -1, 'kay name');
 assert(kayHtml.indexOf('468000000001') !== -1, 'kay hubspot id');
-assert(kayHtml.indexOf('88 Foo Road, Tai Po, New Territories') !== -1, 'one address block');
+assert(kayHtml.indexOf('>Full Address 1<') !== -1, 'full address 1');
+assert(kayHtml.indexOf('88 Foo Road, Tai Po') !== -1, 'full address 1 value');
+assert(kayHtml.indexOf('>Billing Street<') !== -1, 'billing street');
+assert(kayHtml.indexOf('>Billing City<') !== -1, 'billing city');
+assert(kayHtml.indexOf('>Billing State<') !== -1, 'billing state');
+assert(kayHtml.indexOf('>Profile Phone Number<') !== -1, 'profile phone');
+assert(kayHtml.indexOf('>Record ID<') !== -1, 'record id');
+assert(kayHtml.indexOf('data-copy="address"') !== -1, 'full address copy');
+assert(kayHtml.indexOf('data-copy="address_street"') !== -1, 'billing street copy');
+assert(kayHtml.indexOf('data-copy="hubspot_id"') !== -1, 'record id copy');
+assert(kayHtml.indexOf('>Description<') === -1, 'empty description hidden');
+assert(kayHtml.indexOf('>Lost Reason<') === -1, 'empty lost reason hidden');
+assert(kayHtml.indexOf('>Phone Number<') === -1, 'empty phone number hidden');
+assert(kayHtml.indexOf('88 Foo Road, Tai Po, New Territories') === -1, 'address is not one composed block');
 assert(kayHtml.indexOf('Full address') === -1, 'full address is not its own row');
 assert(kayHtml.indexOf('>Street<') === -1, 'street is not its own row');
 assert(kayHtml.indexOf('Billing split') === -1, 'billing split is not its own row');
 assert(kayHtml.indexOf('>Place<') === -1, 'place is not its own row');
 assert(kayHtml.indexOf('>Territory<') === -1, 'territory is not its own row');
 assert(kayHtml.indexOf('HubSpot deals') !== -1, 'deals labelled HubSpot deals');
+const propContact = {
+  first_name: 'Crystal',
+  last_name: '',
+  hubspot_id: '612592312001',
+  phone: '+85256348581',
+  description: 'Giveaway',
+  stream: 'Instagram',
+  language: 'English',
+  phone_number: '+85256348581',
+  recent_deal_close_date: '2026-03-05T03:06:46.537Z',
+  recent_deal_amount: '0.0',
+  full_contact_name: 'Crystal',
+  address: 'Kennedy Town',
+  birthday: '1997-05-06',
+  followers_by_k: '53.6',
+  deals: 1,
+};
+const propJob = {
+  job_id: '2026-03-01-josh-1',
+  date: '2026-03-01',
+  time: '10:00',
+  team_lead: 'Josh',
+  acs: '1S',
+  amount: 900,
+  hubspot_id: '612592312001',
+};
+const propHtml = sidePanelHtml({
+  form: { job_id: propJob.job_id, hubspot_id: propContact.hubspot_id, changes: [] },
+  contacts: [propContact],
+  jobs: [propJob],
+  hits: [],
+  picked: null,
+  editing: true,
+  today: '2026-10-06',
+});
+assert(propHtml.indexOf('>Description<') !== -1 && propHtml.indexOf('Giveaway') !== -1, 'description shows');
+assert(propHtml.indexOf('data-copy="description"') !== -1, 'description copy');
+assert(propHtml.indexOf('>Stream<') !== -1 && propHtml.indexOf('Instagram') !== -1, 'stream shows');
+assert(propHtml.indexOf('data-copy="stream"') !== -1, 'stream copy');
+assert(propHtml.indexOf('>Lost Reason<') === -1, 'empty lost reason stays hidden');
+assert(propHtml.indexOf('>CRM Tag<') === -1, 'empty crm tag stays hidden');
+assert(propHtml.indexOf('>Phone Number<') !== -1, 'phone number shows');
+assert(propHtml.indexOf('data-copy="phone_number"') !== -1, 'phone number copy');
+assert(propHtml.indexOf('>Recent Deal Close Date<') !== -1, 'close date shows');
+assert(propHtml.indexOf('03:06:46') === -1, 'close date drops the clock time');
+assert(propHtml.indexOf('2026') !== -1, 'close date keeps the year');
+assert(propHtml.indexOf('data-copy="recent_deal_close_date"') !== -1, 'close date copy');
+assert(propHtml.indexOf('>Recent Deal Amount<') !== -1 && propHtml.indexOf('0.0') !== -1, 'zero amount shows');
+assert(propHtml.indexOf('>Full Contact Name<') !== -1, 'full contact name shows');
+assert(propHtml.indexOf('data-copy="full_contact_name"') !== -1, 'full name copy');
+assert(propHtml.indexOf('>Birthday<') !== -1 && propHtml.indexOf('1997-05-06') !== -1, 'birthday shows as stored');
+assert(propHtml.indexOf('>Followers by K<') !== -1 && propHtml.indexOf('53.6') !== -1, 'followers show');
+assert(propHtml.indexOf('HubSpot deals') !== -1, 'deal row stays');
+assert(propHtml.indexOf('contact-jobs') !== -1 && propHtml.indexOf('Past') !== -1, 'past jobs stay');
+assert(propHtml.indexOf('contact-job-line') !== -1, 'job line stays');
 assert(kayHtml.indexOf('contact-job-line') !== -1, 'job row is one line');
 assert(kayHtml.indexOf('compact-row') === -1, 'job row is not a compact card');
 const lineAt = kayHtml.indexOf('contact-job-line');
@@ -417,10 +485,10 @@ assert(bookingSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'booking conta
 assert(bookingSrc.indexOf("from './contacts.js") === -1, 'booking does not import contacts pane');
 assert(bookingSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'booking contacts-query cache');
 assert(bookingSrc.indexOf('no changes yet') !== -1, 'empty log copy');
-assert(appSrc.indexOf("from './booking.js?v=78'") !== -1, 'app booking cache');
+assert(appSrc.indexOf("from './booking.js?v=79'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=170') !== -1, 'index app cache');
-assert(html.indexOf('css/app.css?v=128') !== -1, 'index css cache');
+assert(html.indexOf('js/app.js?v=171') !== -1, 'index app cache');
+assert(html.indexOf('css/app.css?v=129') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');
 assert(cssSrc.indexOf('.contact-job-line') !== -1, 'job line class');

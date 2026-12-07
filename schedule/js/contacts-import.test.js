@@ -69,4 +69,22 @@ assert(mapped.first_name === 'Ada', 'map first');
 assert(mapped.last_name === '', 'map last');
 assert(mapped.phone === '+85261105262', 'map phone');
 assert(mapped.email == null, 'no extra hubspot props');
-console.log('ok');
+assert(mapHubSpotValue('description', ' Giveaway ') === 'Giveaway', 'description text');
+assert(mapHubSpotValue('phone', '+85256348581') === '+85256348581', 'phone number stays as sent');
+assert(mapHubSpotValue('address', '18 Chong San Road') === '18 Chong San Road', 'street address');
+const extra = mappedFieldsFromHubSpotProperties({
+  description: 'Giveaway',
+  phone: '97233892',
+  address: '18 Chong San Road',
+  recent_deal_amount: '0.0',
+  birthday: '1997-05-06',
+  recent_deal_close_date: '2026-03-05T03:06:46.537Z',
+});
+assert(extra.description === 'Giveaway', 'map description');
+assert(extra.phone_number === '97233892', 'map phone number');
+assert(extra.street_address === '18 Chong San Road', 'map street');
+assert(extra.recent_deal_amount === '0.0', 'map amount');
+assert(extra.birthday === '1997-05-06', 'map birthday');
+assert(extra.address == null, 'street does not replace full address');
+assert(extra.recent_deal_close_date === '2026-03-05T03:06:46.537Z', 'map close date');
+print('ok');

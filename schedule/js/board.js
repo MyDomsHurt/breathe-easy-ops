@@ -1,4 +1,4 @@
-import { DISTRICTS, TEAM_META } from './config.js?v=3';
+import { DISTRICTS, TEAM_META } from './config.js?v=4';
 import { conflictingJobIds, daySlotsOf, firstEmptySlotIndex, jobsForTeamDay, layoutSlots, slotFloor } from './capacity.js';
 import { allDayMeeting, cellTeamMembers, findCrewNote, holidayNameOnDate, hongKongToday, isTeamDayFull, timedDayMark } from './team-day.js?v=5';
 import { acsLabel, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, noteCardHtml, notePlainText, parseAcs, parseISO, shortTime, startMinutes } from './utils.js?v=4';

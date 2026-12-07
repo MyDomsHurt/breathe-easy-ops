@@ -64,6 +64,7 @@ export const DISTRICTS = {
 
 export const UNIT_TYPES = [
   { id: 'S', label: 'Split' },
+  { id: 'SwG', label: 'SwG' },
   { id: 'W', label: 'Window' },
   { id: 'WP', label: 'Pull-out' },
   { id: 'B', label: 'Built-in' },
@@ -71,7 +72,6 @@ export const UNIT_TYPES = [
   { id: 'C', label: 'Cassette' },
   { id: 'UC', label: 'Under-ceiling' },
   { id: 'OU', label: 'Outdoor' },
-  { id: 'SwG', label: 'SwG' },
 ];
 
 export const JOB_TYPES = [

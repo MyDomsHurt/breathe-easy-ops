@@ -1,5 +1,5 @@
 /* Booking update notice. Does not cache the board. Bump VERSION on every deploy so an open board sees a new worker. */
-const VERSION = '2026-12-04-25';
+const VERSION = '2026-12-07-01';
 const SEEN = 'booking-sw-seen';
 const NOTE = 'booking-sw-note';
 

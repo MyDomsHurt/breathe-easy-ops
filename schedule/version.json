@@ -1,6 +1,10 @@
 {
   "changes": [
     {
+      "date": "07 Dec",
+      "description": "Note colours are red, blue, green, purple, pink, and black. ACs order is S, SwG, W, WP, B, B½, C, UC, OU."
+    },
+    {
       "date": "04 Dec",
       "description": "ACs code and count rows are 21px."
     },

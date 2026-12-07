@@ -1,4 +1,4 @@
-import { DISTRICTS, TEAM_META, jobTypeLabel } from './config.js?v=2';
+import { DISTRICTS, TEAM_META, jobTypeLabel } from './config.js?v=4';
 import { esc, formatDay, formatMoney, jobTypeOf, notePlainText, shortAddress, shortNotes, shortTime } from './utils.js?v=4';
 
 function displayMobile(mobile) {

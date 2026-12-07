@@ -1,4 +1,4 @@
-import { DISTRICTS, TODAY, UNIT_TYPES } from './config.js?v=3';
+import { DISTRICTS, TODAY, UNIT_TYPES } from './config.js?v=4';
 
 export function pad(n) {
   return String(n).padStart(2, '0');

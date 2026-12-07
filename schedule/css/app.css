@@ -1046,11 +1046,11 @@ button, input, select, textarea { font-family: inherit; }
 }
 .roster > .day-col-head,
 .roster > .roster-cell.week-cell {
-  border-right: 2px solid #9ca3af;
+  border-right: 3px solid #9ca3af;
 }
 .roster > .team-row-label,
 .roster > .roster-cell.week-cell {
-  border-bottom: 2px solid #9ca3af;
+  border-bottom: 3px solid #9ca3af;
 }
 
 .roster-cell.empty { background: white; }
@@ -1626,13 +1626,13 @@ button, input, select, textarea { font-family: inherit; }
   min-width: 1280px;
 }
 
-.day-col { border-right: 1px solid var(--line); min-height: 70vh; }
+.day-col { border-right: 2px solid var(--line); min-height: 70vh; }
 .day-col-team {
   display: flex;
   gap: 8px;
   align-items: center;
   padding: 10px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--line);
   border-left: 3px solid var(--team);
   background: #fcfdfe;
 }
@@ -1912,7 +1912,7 @@ button, input, select, textarea { font-family: inherit; }
 .week-cell .job-card.tentative.influencer,
 .week-cell .job-card.tentative.influencer:hover {
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 2px solid #e2e8f0;
   box-shadow: none;
 }
 .week-cell .job-card.job-card-detailed {
@@ -1935,6 +1935,11 @@ button, input, select, textarea { font-family: inherit; }
 .week-cell .job-card.job-card-detailed.is-tentative.is-collab:hover {
   background: #FFFF00;
   border: 3px solid #7c3aed !important;
+}
+#boardMount .job-card.job-card-detailed {
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
 }
 .week-cell .job-card-detailed .compact-name.is-hold,
 .week-cell .job-card-detailed .compact-time.is-hold,

@@ -373,6 +373,7 @@ function noteBoxHtml(id, placeholder, copyKind, label, long, labelHtml, countHtm
     </div>
     <div class="copy-field">
       <div id="${id}" class="note-area${long ? ' notes-long' : ''}" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="${escapeAttr(placeholder)}"></div>
+      ${holdChip(long ? 'notes_long' : 'notes', long ? 'notes 2' : 'notes 1')}
     </div>
     ${countHtml || ''}
   </div>`;
@@ -931,9 +932,10 @@ export function renderForm() {
               <input id="timeInput" class="clock-input" value="${escapeAttr(form.time)}" placeholder="13:00" autocomplete="off" />
               ${holdChip('time', 'time')}
             </div>
-            <div class="field field-clock">
+            <div class="field field-clock${fieldClass('time_change')}">
               <label>Time Change</label>
               <input id="timeChangeInput" class="clock-input" value="${escapeAttr(form.time_change || '')}" placeholder="13:00" autocomplete="off" />
+              ${holdChip('time_change', 'time change')}
             </div>
             <div class="time-change-actions" id="timeChangeActions"${clockValue(form.time_change) ? '' : ' hidden'}>
               <button type="button" class="ghost-btn time-change-btn" id="timeChangeTentative">Tentative</button>
@@ -953,14 +955,16 @@ export function renderForm() {
             <p class="clean-was" id="wasMobile" hidden></p>
           </div>
           <div class="rail-row">
-            <div class="field rail-cc">
+            <div class="field rail-cc${fieldClass('phone_cc')}">
               <label>Country</label>
               <input id="formPhoneCc" class="phone-cc" value="${escapeAttr(form.phone_cc)}" placeholder="852" inputmode="numeric" aria-label="Country code" />
+              ${holdChip('phone_cc', 'country')}
               <p class="clean-was" id="wasPhoneCc" hidden></p>
             </div>
-            <div class="field rail-num">
+            <div class="field rail-num${fieldClass('phone_national')}">
               <label>Number</label>
               <input id="formPhoneNational" class="phone-national" value="${escapeAttr(form.phone_national)}" placeholder="Number" inputmode="numeric" aria-label="National number" />
+              ${holdChip('phone_national', 'number')}
               <p class="clean-was" id="wasPhoneNational" hidden></p>
             </div>
           </div>
@@ -976,23 +980,26 @@ export function renderForm() {
             ${holdChip('address', 'address')}
             <p class="clean-was" id="wasAddress" hidden></p>
           </div>
-          <div class="field">
+          <div class="field${fieldClass('address_street')}">
             <label>Billing Street</label>
             <input id="formAddrStreet" value="${escapeAttr(billingStreetOf(form))}" />
+            ${holdChip('address_street', 'billing street')}
             <p class="clean-was" id="wasAddrStreet" hidden></p>
           </div>
           <div class="rail-row">
-            <div class="field">
+            <div class="field${fieldClass('address_place')}">
               <label>Billing City</label>
               <input id="formAddrPlace" value="${escapeAttr(form.address_place)}" placeholder="Mid-Levels" />
+              ${holdChip('address_place', 'billing city')}
               <p class="clean-was" id="wasAddrPlace" hidden></p>
             </div>
-            <div class="field">
+            <div class="field${fieldClass('district')}">
               <label>Billing State</label>
               <select id="districtInput" aria-label="Billing State">
                 <option value="">Select</option>
                 ${TERRITORIES.map((t) => `<option value="${t.code}" ${form.district === t.code ? 'selected' : ''}>${escapeAttr(t.label + ' (' + t.code + ')')}</option>`).join('')}
               </select>
+              ${holdChip('district', 'billing state')}
               <p class="clean-was" id="wasAddrDistrict" hidden></p>
             </div>
           </div>
@@ -1044,7 +1051,6 @@ export function renderForm() {
               <div class="field${fieldClass('collab')}">
                 <label for="collabInput">Collab</label>
                 <input id="collabInput" type="checkbox" ${form.collab ? 'checked' : ''} aria-label="Collab" />
-                ${holdChip('collab', 'collab')}
               </div>
             </div>
             <div class="commerce-col">

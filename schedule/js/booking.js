@@ -398,6 +398,51 @@ function kvCopyRow(label, value) {
   return `<div class="contact-kv"><dt>${escapeAttr(label)}</dt><dd><span class="copy-src">${escapeAttr(v)}</span>${copyButton('address')}</dd></div>`;
 }
 
+const CONTACT_PROPS = [
+  ['Description', 'description'],
+  ['Stream', 'stream'],
+  ['CRM Tag', 'tag'],
+  ['Groups', 'groups'],
+  ['Language', 'language'],
+  ['Lost Reason', 'lost_reason'],
+  ['Profile Phone Number', 'phone'],
+  ['Phone Number', 'phone_number'],
+  ['Alternate Contact', 'alternate_contact'],
+  ['Recent Deal Close Date', 'recent_deal_close_date'],
+  ['Full Address 1', 'address'],
+  ['Full Address 2', 'full_address_2'],
+  ['Street Address', 'street_address'],
+  ['Recent Deal Amount', 'recent_deal_amount'],
+  ['Full Contact Name', 'full_contact_name'],
+  ['Billing Street', 'address_street'],
+  ['Billing City', 'address_place'],
+  ['Billing State', 'address_territory'],
+  ['Instagram', 'instagram'],
+  ['Followers by K', 'followers_by_k'],
+  ['Birthday', 'birthday'],
+  ['Formatted Phone Number', 'formatted_phone_number'],
+  ['Record ID', 'hubspot_id'],
+];
+
+function propDisplay(value) {
+  if (value == null) return '';
+  const v = String(value).trim();
+  if (!v) return '';
+  const iso = /^(\d{4}-\d{2}-\d{2})T/.exec(v);
+  if (!iso) return v;
+  return formatContactJobDate(iso[1]) || iso[1];
+}
+
+function contactPropRow(label, value, kind) {
+  const v = fieldText(propDisplay(value));
+  if (!v) return '';
+  return `<div class="contact-kv contact-prop"><dt>${escapeAttr(label)}</dt><dd><span class="copy-src">${escapeAttr(v)}</span>${copyButton(kind)}</dd></div>`;
+}
+
+function contactPropsHtml(c) {
+  return CONTACT_PROPS.map(([label, key]) => contactPropRow(label, c && c[key], key)).join('');
+}
+
 function noteAreaText(id) {
   const el = document.getElementById(id);
   if (!el) return '';
@@ -634,21 +679,10 @@ function bookingCardHtml(c, opts) {
   const nameHtml = name && name !== '—'
     ? `<h2><span class="copy-src">${escapeAttr(name)}</span>${copyButton('name')}</h2>`
     : '';
-  const phone = fieldText(c.phone);
-  const phoneDd = phone
-    ? `<span class="copy-src">${escapeAttr(phone)}</span>${copyButton('phone')}`
-    : '';
   const deals = (c.deals != null && c.deals !== '') ? String(c.deals) : '';
   return `<div class="contact-pane-body">
       ${nameHtml}
-      ${phoneDd ? `<div class="contact-kv"><dt>Phone</dt><dd>${phoneDd}</dd></div>` : ''}
-      ${kvRow('HubSpot id', c.hubspot_id)}
-      ${kvRow('Owner', c.owner)}
-      ${kvCopyRow('Address', addressBlock(c))}
-      ${kvRow('Stream', c.stream)}
-      ${kvRow('Tag', c.tag)}
-      ${kvRow('Language', c.language)}
-      ${kvRow('Groups', c.groups)}
+      ${contactPropsHtml(c)}
       ${kvRow('HubSpot deals', deals)}
       ${bookingJobsHtml(c, opts && opts.jobs, opts && opts.today)}
     </div>`;

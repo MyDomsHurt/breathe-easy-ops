@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "07 Dec",
+      "description": "The contact card lists HubSpot properties that have a value."
+    },
+    {
+      "date": "07 Dec",
       "description": "Start flags are brighter and finish flags are quieter."
     },
     {

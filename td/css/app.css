@@ -6,7 +6,8 @@
   --ink-dim: #b7bec6;
   --line: #2e343c;
   --ok: #4ade80;
-  --note: #fbbf24;
+  --note: #c9a227;
+  --banner-ink: #c9a227;
   --unit-blue: #7eb6e6;
   --army-green: #4a5d23;
   --army-blue: #2e4a6e;
@@ -15,6 +16,18 @@
   --sans: system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: dark;
+}
+:root.light {
+  --bg: #f4f5f7;
+  --ink: #1c2127;
+  --muted: #5c6570;
+  --ink-dim: #5c6570;
+  --line: #d0d5db;
+  --ok: #2d6a4f;
+  --note: #8a6d1b;
+  --banner-ink: #fff;
+  --unit-blue: #1d4e89;
+  color-scheme: light;
 }
 
 html, body {
@@ -69,6 +82,7 @@ main {
 .be-switch {
   border-radius: 2px !important;
   box-shadow: none !important;
+  transition: none !important;
 }
 
 #loginScreen {
@@ -208,6 +222,10 @@ main {
   outline: 1px solid var(--muted);
   outline-offset: 1px;
 }
+:root.light .tech-select,
+:root.light .range-select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%235c6570' d='M1 1.4h10L6 6.8z'/></svg>");
+}
 .day-step {
   flex: 0 0 auto;
   width: 28px;
@@ -303,7 +321,7 @@ main {
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--note);
+  color: var(--banner-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -820,11 +838,11 @@ body.jobs-week-view {
   background: var(--line);
 }
 .tech-notes-history-btn.has-notes {
-  color: var(--note);
+  color: var(--ink);
 }
 .tech-notes-history-btn.has-notes[aria-pressed="true"] {
   background: var(--line);
-  color: var(--note);
+  color: var(--ink);
 }
 .tech-notes-history-icon { display: block; }
 .tech-notes-file {
@@ -919,8 +937,8 @@ body.jobs-week-view {
   font-weight: 400;
   line-height: 1.4;
 }
-.tech-note-return { color: var(--note); }
-.modal-chip-paid { color: var(--ok); }
+.tech-note-return { color: var(--ink); }
+.modal-chip-paid { color: var(--ink); }
 .modal-chip-unpaid { color: var(--bad); }
 .tech-note-text { font-size: 13px; }
 .tech-note-files {
@@ -973,13 +991,13 @@ body.jobs-week-view {
   box-shadow: none;
 }
 .van-copy-btn:active { background: var(--line); }
-.van-copy-btn.is-copied { color: var(--ok); }
+.van-copy-btn.is-copied { color: var(--ink); }
 .van-copy-btn-quiet {
   background: var(--bg);
   color: var(--muted);
   border: 1px solid var(--line);
 }
-.van-copy-btn-quiet.is-copied { color: var(--ok); }
+.van-copy-btn-quiet.is-copied { color: var(--ink); }
 
 #emptyState { color: var(--muted); }
 #emptyMessage { color: var(--muted) !important; font-size: 13px; }
@@ -1021,23 +1039,40 @@ body.jobs-week-view {
 .be-shell #logoutBtn,
 .be-shell #userChip,
 .be-shell .be-user-chip {
-  background: #1c2127 !important;
-  color: #e8e6e3 !important;
-  border-color: #2e343c !important;
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
   border-radius: 2px !important;
   box-shadow: none !important;
 }
-.be-shell .be-brand { color: #e8e6e3 !important; }
+.be-shell .be-brand { color: var(--ink) !important; }
 .be-shell .be-switch span,
 .be-shell .be-switch .active,
 .be-shell #logoutBtn,
 .be-shell .be-acct-name,
 .be-shell #userChip {
-  color: #8b939e !important;
-  background: #1c2127 !important;
+  color: var(--muted) !important;
+  background: var(--bg) !important;
 }
 .be-shell #logoutBtn:hover,
 .be-shell .be-acct-btn[aria-expanded="true"] {
-  background: #2e343c !important;
-  color: #e8e6e3 !important;
+  background: var(--line) !important;
+  color: var(--ink) !important;
+}
+.theme-toggle {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
 }

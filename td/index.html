@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>TD</title>
   <meta name="theme-color" content="#1c2127" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('td-theme') === 'light') {
+          document.documentElement.classList.add('light');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#f4f5f7');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -34,7 +45,7 @@
     }
   </script>
   <link rel="stylesheet" href="css/be-shell.css?v=5" />
-  <link rel="stylesheet" href="css/app.css?v=66" />
+  <link rel="stylesheet" href="css/app.css?v=68" />
 </head>
 <body class="min-h-screen">
 
@@ -71,6 +82,7 @@
         <span class="active">Live Schedule</span>
       </nav>
       <div class="be-user">
+        <button type="button" id="themeToggle" class="theme-toggle" aria-pressed="false" aria-label="Switch to light mode">Light</button>
         <button type="button" id="userMenuBtn" class="be-acct-btn" aria-label="Account" aria-haspopup="true" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="8" r="3.25" stroke="currentColor" stroke-width="1.8"/>
@@ -132,7 +144,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-storage-compat.js"></script>
   <script src="js/auth.js?v=4"></script>
   <script type="module" src="js/live-jobs.js"></script>
-  <script src="js/app.js?v=78"></script>
+  <script src="js/app.js?v=79"></script>
   <script src="js/shell-ui.js?v=4"></script>
   <script src="js/unit-stats.js"></script>
   <script src="js/app-nav.js"></script>

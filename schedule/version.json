@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "08 Dec",
+      "description": "The drawer search opens without freezing."
+    },
+    {
+      "date": "08 Dec",
       "description": "The contact card shows the stored phone prefix."
     },
     {

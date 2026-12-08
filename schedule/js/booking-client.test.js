@@ -606,9 +606,15 @@ assert(bookingSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'booking conta
 assert(bookingSrc.indexOf("from './contacts.js") === -1, 'booking does not import contacts pane');
 assert(bookingSrc.indexOf("from './contacts-query.js?v=3'") !== -1, 'booking contacts-query cache');
 assert(bookingSrc.indexOf('no changes yet') !== -1, 'empty log copy');
-assert(appSrc.indexOf("from './booking.js?v=82'") !== -1, 'app booking cache');
+const hitAt = bookingSrc.indexOf('function hitButtonsHtml');
+const hitBody = bookingSrc.slice(hitAt, bookingSrc.indexOf('function contactProfile'));
+assert(hitBody.indexOf('contactPanelPhone(c, { form })') !== -1, 'hit list uses the open booking only');
+assert(hitBody.indexOf('contactPanelPhone(c, { form, jobs })') === -1, 'hit list does not scan every job');
+assert(bookingSrc.indexOf('contactPropsHtml(c, opts && opts.form, opts && opts.jobs)') !== -1, 'card still uses form and jobs');
+assert(bookingSrc.indexOf('return contactPanelPhone(c, { form, jobs })') !== -1, 'card phone still reads jobs');
+assert(appSrc.indexOf("from './booking.js?v=83'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=3'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=174') !== -1, 'index app cache');
+assert(html.indexOf('js/app.js?v=175') !== -1, 'index app cache');
 assert(html.indexOf('css/app.css?v=129') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');

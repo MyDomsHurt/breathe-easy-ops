@@ -107,9 +107,9 @@ assert(cardBody.indexOf('day-heading-date') === -1, '5 date is not inside jobCar
 assert(cardBody.indexOf('day-whos-on') === -1, '5 team line is not inside jobCard');
 assert(src.indexOf('function vanRequestText') !== -1, '5 vanRequestText stays');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '5 auth cache stays');
-assert(html.indexOf('css/app.css?v=66') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=78') !== -1, '5 js cache');
-print('ok 5 heading sits above the card, not inside it; cache v=66/v=78');
+assert(html.indexOf('css/app.css?v=68') !== -1, '5 css cache');
+assert(html.indexOf('js/app.js?v=79') !== -1, '5 js cache');
+print('ok 5 heading sits above the card, not inside it; cache v=68/v=79');
 
 const renderDateFn = fnBody(src, 'renderByDate');
 assert(renderDateFn.indexOf('currentFilters.day || todayISO()') !== -1, '6 opens on today');

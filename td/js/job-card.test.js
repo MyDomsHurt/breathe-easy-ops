@@ -92,11 +92,11 @@ assert(css.indexOf('#86efac') === -1, '3 today is not a green box');
 assert(css.indexOf('day-flag-tomorrow') === -1, '3 no tomorrow badge style');
 print('ok 3 one background, no white panel, today is not a green box');
 
-assert(html.indexOf('css/app.css?v=60') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=73') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=61') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=74') !== -1, '4 js cache');
 assert(html.indexOf('Performance') === -1, '4 Performance stays gone');
 assert(html.indexOf('id="be-app-switch"') !== -1, '4 Live Schedule header');
-print('ok 4 cache css/app.css?v=60 js/app.js?v=73; no Performance');
+print('ok 4 cache css/app.css?v=61 js/app.js?v=74; no Performance');
 
 function fnBody(src, name) {
   const start = src.indexOf('function ' + name);
@@ -136,9 +136,18 @@ assert(globalThis.__compactTypeMark({ job_type: 'other' }).label === 'Other', '5
 assert(globalThis.__compactTypeMark({ job_type: 'cleaning' }) == null, '5 cleaning has no type badge');
 assert(css.indexOf('#7c3aed') === -1, '5 no collab purple on the list');
 assert(css.indexOf('#075985') === -1, '5 no brand blue');
-assert(css.indexOf('#4ade80') !== -1, '5 paid green');
-assert(css.indexOf('#fbbf24') !== -1, '5 note amber');
+assert(css.indexOf('#4a5d23') !== -1, '5 paid green');
+assert(css.indexOf('#c9a227') !== -1, '5 note yellow');
+assert(css.indexOf('#2e4a6e') !== -1, '5 date blue');
 assert(css.indexOf('#f87171') !== -1, '5 unpaid red');
+const clearCss = css.slice(css.indexOf('.job-pip.is-clear'), css.indexOf('.job-pip.is-note'));
+assert(clearCss.indexOf('#4a5d23') !== -1 || clearCss.indexOf('var(--army-green)') !== -1, '5 clear pip is army green');
+const noteCss = css.slice(css.indexOf('.job-pip.is-note'), css.indexOf('.job-pip.is-problem'));
+assert(noteCss.indexOf('#c9a227') !== -1 || noteCss.indexOf('var(--army-yellow)') !== -1, '5 note pip is army yellow');
+const dateCss = css.slice(css.indexOf('.day-heading-date {'), css.indexOf('.day-whos-on'));
+assert(dateCss.indexOf('font-size: 16px') !== -1, '5 date header is larger');
+const dateBar = css.slice(css.indexOf('.day-header-sticky {'), css.indexOf('.day-section > .grid'));
+assert(dateBar.indexOf('#2e4a6e') !== -1 || dateBar.indexOf('var(--army-blue)') !== -1, '5 date bar is blue');
 assert(css.indexOf('.job-pip') !== -1, '5 status pip');
 assert(css.indexOf('height: 36px') !== -1, '5 lunch row stays 36px');
 assert(css.indexOf('font-size: 13px') !== -1, '5 body 13px');

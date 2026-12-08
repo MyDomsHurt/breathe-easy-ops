@@ -143,7 +143,7 @@ assert(body.indexOf('12 Foo Road, Tai Po (N-T)') === -1, '3 does not use the mai
 assert(body.indexOf('Open Location') !== -1, '3 Open Location on the address');
 assert(body.indexOf('Directions') === -1, '3 no Directions');
 assert(body.indexOf('To next') !== -1, '3 keep To next');
-assert(body.indexOf('WED \u00b7 14 OCT \u00b7 13:00') !== -1, '3 military date and time');
+assert(body.indexOf('WED \u00b7 14 OCT') !== -1 && body.indexOf('sheet-clock') !== -1 && body.indexOf('>13:00<') !== -1, '3 military date and time');
 assert(body.indexOf('sheet-client') !== -1 && body.indexOf('Jenny Ho') !== -1, '3 client name under the time');
 assert(body.indexOf('sheet-identity-time') < body.indexOf('sheet-client'), '3 name sits under the time');
 assert(body.indexOf('side gate') !== -1, '3 notes under the address');
@@ -289,14 +289,14 @@ assert(poonBody.indexOf('sheet-action') !== -1, '5 action block');
 assert(poonBody.indexOf('sheet-identity') < poonBody.indexOf('sheet-place'), '5 identity then place');
 assert(poonBody.indexOf('sheet-place') < poonBody.indexOf('sheet-notes'), '5 place then notes');
 assert(poonBody.indexOf('sheet-notes') < poonBody.indexOf('sheet-action'), '5 notes then action');
-assert(poonBody.indexOf('sheet-identity-time') !== -1 && poonBody.indexOf('WED \u00b7 14 OCT \u00b7 13:00') !== -1, '5 military date and time');
+assert(poonBody.indexOf('sheet-identity-time') !== -1 && poonBody.indexOf('WED \u00b7 14 OCT') !== -1 && poonBody.indexOf('>13:00<') !== -1, '5 military date and time');
 const tueBody = globalThis.__modalBodyHtml({
   client_name: 'Derek Kalinauskas',
   date: '2026-12-08',
   time: '07:00',
   acs: '1B',
 }, maps);
-assert(tueBody.indexOf('TUE \u00b7 08 DEC \u00b7 07:00') !== -1, '5 TUE · 08 DEC · 07:00');
+assert(tueBody.indexOf('TUE \u00b7 08 DEC') !== -1 && tueBody.indexOf('>07:00<') !== -1, '5 TUE · 08 DEC · 07:00');
 assert(poonBody.indexOf('sheet-acs') !== -1 && poonBody.indexOf('1B') !== -1, '5 units on the top line');
 assert(poonBody.indexOf('sheet-client') !== -1 && poonBody.indexOf('Poon Kit Tung') !== -1, '5 client name under the time');
 assert(poonBody.indexOf('sheet-place') < poonBody.indexOf('modal-phone'), '5 phone in place');
@@ -314,7 +314,9 @@ const identityCss = css.slice(css.indexOf('.sheet-identity {'), css.indexOf('.td
 assert(identityCss.indexOf('font-size: 32px') !== -1, '5 time and units stay large');
 assert(identityCss.indexOf('column-gap: 32px') !== -1, '5 space between time and units');
 assert(identityCss.indexOf('font-weight: 600') !== -1, '5 units stay heavier');
-assert(identityCss.indexOf('var(--note)') !== -1, '5 date and time are yellow');
+assert(identityCss.indexOf('var(--note)') !== -1, '5 date stays yellow');
+assert(identityCss.indexOf('.sheet-clock') !== -1 && identityCss.indexOf('font-size: 20px') !== -1, '5 detail time is 20px');
+assert(identityCss.indexOf('var(--time)') !== -1, '5 detail time uses the time colour');
 assert(identityCss.indexOf('var(--unit-blue)') !== -1, '5 units are blue');
 assert(identityCss.indexOf('var(--ok)') !== -1, '5 client is green');
 assert(identityCss.indexOf('font-size: 14px') !== -1, '5 client is smaller than the units');
@@ -327,9 +329,9 @@ assert(css.indexOf('width: 100%') !== -1, '5 van is full width');
 assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
-assert(html.indexOf('css/app.css?v=69') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=80') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=70') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=81') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
-print('ok 4 cache css/app.css?v=69 js/app.js?v=80');
+print('ok 4 cache css/app.css?v=70 js/app.js?v=81');
 
 print('ok modal-sheet cases');

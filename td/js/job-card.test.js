@@ -95,11 +95,11 @@ assert(css.indexOf('#86efac') === -1, '3 today is not a green box');
 assert(css.indexOf('day-flag-tomorrow') === -1, '3 no tomorrow badge style');
 print('ok 3 one background, no white panel, today is not a green box');
 
-assert(html.indexOf('css/app.css?v=69') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=80') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=70') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=81') !== -1, '4 js cache');
 assert(html.indexOf('Performance') === -1, '4 Performance stays gone');
 assert(html.indexOf('id="be-app-switch"') !== -1, '4 Live Schedule header');
-print('ok 4 cache css/app.css?v=69 js/app.js?v=80; no Performance');
+print('ok 4 cache css/app.css?v=70 js/app.js?v=81; no Performance');
 
 function fnBody(src, name) {
   const start = src.indexOf('function ' + name);
@@ -157,7 +157,9 @@ assert(css.indexOf('height: 36px') !== -1, '5 lunch row stays 36px');
 assert(css.indexOf('font-size: 13px') !== -1, '5 body 13px');
 assert(css.indexOf('font-size: 11px') !== -1, '5 label 11px');
 const timeCss = css.slice(css.indexOf('.job-time {'), css.indexOf('.job-client {'));
-assert(timeCss.indexOf('var(--note)') !== -1, '5 time is yellow');
+assert(timeCss.indexOf('var(--time)') !== -1, '5 time is yellow');
+assert(timeCss.indexOf('font-size: 16px') !== -1, '5 row time is 16px');
+assert(css.indexOf('#f5d76e') !== -1, '5 dark time is brighter yellow');
 const clientCss = css.slice(css.indexOf('.job-client {'), css.indexOf('.job-acs {'));
 assert(clientCss.indexOf('font-size: 14px') !== -1, '5 client is smaller than the units');
 assert(clientCss.indexOf('font-size: 20px') === -1, '5 client is not the unit size');
@@ -191,6 +193,7 @@ assert(lightCss.indexOf('#1c2127') !== -1, '5 light text');
 assert(lightCss.indexOf('#5c6570') !== -1, '5 light muted');
 assert(lightCss.indexOf('#d0d5db') !== -1, '5 light borders');
 assert(lightCss.indexOf('#8a6d1b') !== -1, '5 light times');
+assert(lightCss.indexOf('#f5d76e') === -1, '5 brighter yellow stays out of light mode');
 assert(lightCss.indexOf('#1d4e89') !== -1, '5 light units');
 assert(lightCss.indexOf('#2d6a4f') !== -1, '5 light names');
 assert(lightCss.indexOf('#fff') !== -1, '5 light date banner is white');

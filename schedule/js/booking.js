@@ -1983,8 +1983,8 @@ function addressPayload(src = form) {
   const place = collapseAddr(src.address_place);
   const extra = collapseAddr(src.address_extra);
   const code = src.district || '';
-  const composed = composeFullAddress({ line1, street, district: place, code }) || collapseAddr(src.address);
-  if (!line1 && !street && !place && !composed && !code) {
+  const address = collapseAddr(src.address);
+  if (!line1 && !street && !place && !address && !code) {
     return {
       address: '',
       address_line1: '',
@@ -1995,7 +1995,7 @@ function addressPayload(src = form) {
     };
   }
   return {
-    address: composed,
+    address,
     address_line1: line1,
     address_street: street,
     address_place: place,

@@ -695,11 +695,11 @@ function bookingCardHtml(c, opts) {
     </div>`;
 }
 
-function hitButtonsHtml(hits, picked, form, jobs) {
+function hitButtonsHtml(hits, picked, form) {
   return (hits || []).map((c, i) => {
     const on = picked && String(picked.hubspot_id || '') === String(c.hubspot_id || '') && String(c.hubspot_id || '') !== '';
     const same = picked === c || on;
-    const phone = contactPanelPhone(c, { form, jobs });
+    const phone = contactPanelPhone(c, { form });
     return `<button type="button" class="client-flyout-hit${same ? ' on' : ''}" data-pick-i="${i}">
       <strong>${escapeAttr(contactDisplayName(c))}</strong>
       <span class="sub">${escapeAttr(phone)}</span>
@@ -725,7 +725,7 @@ function contactRailHtml(opts = {}) {
     || (!searching && attachedId ? findContactByHubspotId(contacts, attachedId) : null);
   const showHitList = !picked && hits.length > 0;
   const hitStrip = showHitList
-    ? `<div class="client-flyout-hits">${hitButtonsHtml(hits, picked, formState, jobs)}</div>`
+    ? `<div class="client-flyout-hits">${hitButtonsHtml(hits, picked, formState)}</div>`
     : (hits.length > 1 ? '' : '');
   const pickedId = String((cardContact && cardContact.hubspot_id) || '').trim();
   const use = contactProfile(cardContact) && pickedId && pickedId !== attachedId

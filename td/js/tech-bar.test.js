@@ -71,8 +71,8 @@ assert(cardBody.indexOf('job-pip') !== -1, '3 status pip');
 assert(cardBody.indexOf('compact-pay') === -1, '3 no pay stamp');
 assert(src.indexOf('function modalPhoneHtml') !== -1, '3 phone stays on the sheet');
 assert(html.indexOf('Performance') === -1, '3 Performance stays gone');
-assert(html.indexOf('css/app.css?v=61') !== -1, '3 css cache');
-assert(html.indexOf('js/app.js?v=74') !== -1, '3 js cache');
-print('ok 3 job row time/name/acs/pip; cache css/app.css?v=61 js/app.js?v=74; no Performance');
+assert(html.indexOf('css/app.css?v=62') !== -1, '3 css cache');
+assert(html.indexOf('js/app.js?v=75') !== -1, '3 js cache');
+print('ok 3 job row time/name/acs/pip; cache css/app.css?v=62 js/app.js?v=75; no Performance');
 
 print('ok tech-bar cases');

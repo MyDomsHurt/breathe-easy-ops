@@ -60,9 +60,9 @@ assert(cardBody.indexOf('job-client') !== -1, 'jobCard name');
 assert(cardBody.indexOf('job-pip') !== -1, 'jobCard pip');
 assert(cardBody.indexOf('compact-pay') === -1, 'jobCard no pay stamp');
 assert(src.indexOf('function modalPhoneHtml') !== -1, 'phone stays on the sheet');
-assert(html.indexOf('js/app.js?v=74') !== -1, 'js cache');
-assert(html.indexOf('css/app.css?v=61') !== -1, 'css cache');
-print('ok 1 job row time/name/acs; js/app.js?v=74');
+assert(html.indexOf('js/app.js?v=75') !== -1, 'js cache');
+assert(html.indexOf('css/app.css?v=62') !== -1, 'css cache');
+print('ok 1 job row time/name/acs; js/app.js?v=75');
 
 const jobsJson = JSON.stringify([
   { job_id: '2026-10-08-matthew-1', date: '2026-10-08', team_lead: 'Matthew', time: '08:30', client_name: 'First' },

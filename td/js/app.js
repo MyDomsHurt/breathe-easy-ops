@@ -2060,6 +2060,34 @@ function esc(str) {
     .replace(/"/g, '\u0026quot;');
 }
 
+function syncThemeToggle() {
+  const light = document.documentElement.classList.contains('light');
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.setAttribute('aria-pressed', light ? 'true' : 'false');
+    btn.textContent = light ? 'Dark' : 'Light';
+    btn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', light ? '#f4f5f7' : '#1c2127');
+}
+
+function bindThemeToggle() {
+  const btn = document.getElementById('themeToggle');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  syncThemeToggle();
+  btn.addEventListener('click', function () {
+    document.documentElement.classList.toggle('light');
+    try {
+      localStorage.setItem('td-theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
+    } catch (e) {}
+    syncThemeToggle();
+  });
+}
+
+bindThemeToggle();
+
 window.onAuthReady = function(user) {
   viewMode = 'date';
   if (user && user.email) window.BE_AUTH_EMAIL = String(user.email).toLowerCase().trim();

@@ -51,7 +51,7 @@ const btnTag = html.slice(html.lastIndexOf('<button', btnAt), html.indexOf('>', 
 assert(btnTag.indexOf('hidden') !== -1, '2 Google button starts hidden');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '2 auth cache');
 assert(html.indexOf('js/app.js?v=77') !== -1, '2 app.js cache');
-assert(html.indexOf('css/app.css?v=63') !== -1, '2 css cache');
+assert(html.indexOf('css/app.css?v=64') !== -1, '2 css cache');
 print('ok 2 auth.js?v=4; Google button hidden in HTML');
 
 assert(sw.indexOf("path === '/js/auth.js'") !== -1, '3 auth.js network-only');

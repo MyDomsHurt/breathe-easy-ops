@@ -61,7 +61,7 @@ assert(cardBody.indexOf('job-pip') !== -1, 'jobCard pip');
 assert(cardBody.indexOf('compact-pay') === -1, 'jobCard no pay stamp');
 assert(src.indexOf('function modalPhoneHtml') !== -1, 'phone stays on the sheet');
 assert(html.indexOf('js/app.js?v=77') !== -1, 'js cache');
-assert(html.indexOf('css/app.css?v=63') !== -1, 'css cache');
+assert(html.indexOf('css/app.css?v=64') !== -1, 'css cache');
 print('ok 1 job row time/name/acs; js/app.js?v=77');
 
 const jobsJson = JSON.stringify([

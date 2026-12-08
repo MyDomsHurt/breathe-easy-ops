@@ -513,6 +513,9 @@ body.jobs-week-view {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.job-address + .job-notes {
+  margin-top: calc(13px * 1.35);
+}
 .job-pip.is-clear { background: var(--army-green); }
 .job-pip.is-note { background: var(--army-yellow); }
 .job-pip.is-problem { background: var(--bad); }

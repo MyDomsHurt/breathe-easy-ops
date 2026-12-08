@@ -94,6 +94,11 @@ eval(
   fnBody(src, 'modalPhoneHtml') + '\n' +
   fnBody(src, 'modalNotesHtml') + '\n' +
   fnBody(src, 'techNotesBoxHtml') + '\n' +
+  fnBody(src, 'billingField') + '\n' +
+  fnBody(src, 'billingDistrict') + '\n' +
+  fnBody(src, 'billingPlaceLine') + '\n' +
+  fnBody(src, 'billingAddressText') + '\n' +
+  fnBody(src, 'billingAddressHtml') + '\n' +
   fnBody(src, 'acsPlain') + '\n' +
   fnBody(src, 'modalBodyHtml') + '\n' +
   'globalThis.__modalDayLabel = modalDayLabel;\n' +
@@ -111,6 +116,9 @@ const jenny = {
   payment_status: 'UNPAID',
   mobile: '+85261234567',
   address: '12 Foo Road, Tai Po (N-T)',
+  address_street: '12 Foo Road',
+  address_place: 'Tai Po',
+  address_territory: 'N-T',
   district: 'N-T',
   notes: 'side gate',
   notes_long: 'do not show as technician notes',
@@ -126,7 +134,10 @@ const maps = '<div class="job-map-actions"><a>Open Location</a><a>To next</a></d
 const body = globalThis.__modalBodyHtml(jenny, maps);
 assert(body.indexOf('href="tel:+85261234567"') !== -1, '3 phone taps');
 assert(body.indexOf('class="modal-phone"') !== -1, '3 phone is a row');
-assert(body.indexOf('12 Foo Road, Tai Po (N-T)') !== -1, '3 address is the body');
+assert(body.indexOf('12 Foo Road') !== -1, '3 billing street');
+assert(body.indexOf('Tai Po, (N-T)') !== -1, '3 city and district under the street');
+assert(body.indexOf('class="address-street"') < body.indexOf('class="address-place"'), '3 city sits under the street');
+assert(body.indexOf('12 Foo Road, Tai Po (N-T)') === -1, '3 does not use the main address');
 assert(body.indexOf('Open Location') !== -1, '3 Open Location on the address');
 assert(body.indexOf('Directions') === -1, '3 no Directions');
 assert(body.indexOf('To next') !== -1, '3 keep To next');
@@ -291,9 +302,9 @@ assert(css.indexOf('width: 100%') !== -1, '5 van is full width');
 assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
-assert(html.indexOf('css/app.css?v=61') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=74') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=62') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=75') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
-print('ok 4 cache css/app.css?v=61 js/app.js?v=74');
+print('ok 4 cache css/app.css?v=62 js/app.js?v=75');
 
 print('ok modal-sheet cases');

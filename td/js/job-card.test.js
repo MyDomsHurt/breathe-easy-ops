@@ -44,7 +44,9 @@ assert(cardBody.indexOf('acsCellsHtml') < cardBody.indexOf('job-pip'), '1 acs th
 assert(cardBody.indexOf('Back to office') !== -1, '1 back to office row');
 assert(cardBody.indexOf('detailed-phone') === -1, '1 phone stays off the row');
 assert(cardBody.indexOf('job-address') !== -1, '1 full address on the row');
-assert(cardBody.indexOf('displayAddress(j && j.address, j && j.district)') !== -1, '1 address is the full line');
+assert(cardBody.indexOf('billingAddressHtml') !== -1, '1 billing street, city, and district');
+assert(cardBody.indexOf('displayAddress(') === -1, '1 row does not use the main address');
+assert(cardBody.indexOf('j.address') === -1, '1 row does not read address');
 assert(cardBody.indexOf('jobNotesLine') !== -1, '1 notes line under the address');
 assert(cardBody.indexOf('compact-addr') === -1, '1 no booking address class');
 const notesFn = src.slice(src.indexOf('function jobNotesLine'), cardAt);
@@ -92,11 +94,11 @@ assert(css.indexOf('#86efac') === -1, '3 today is not a green box');
 assert(css.indexOf('day-flag-tomorrow') === -1, '3 no tomorrow badge style');
 print('ok 3 one background, no white panel, today is not a green box');
 
-assert(html.indexOf('css/app.css?v=61') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=74') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=62') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=75') !== -1, '4 js cache');
 assert(html.indexOf('Performance') === -1, '4 Performance stays gone');
 assert(html.indexOf('id="be-app-switch"') !== -1, '4 Live Schedule header');
-print('ok 4 cache css/app.css?v=61 js/app.js?v=74; no Performance');
+print('ok 4 cache css/app.css?v=62 js/app.js?v=75; no Performance');
 
 function fnBody(src, name) {
   const start = src.indexOf('function ' + name);
@@ -160,6 +162,9 @@ const addrCss = css.slice(css.indexOf('.job-address {'), css.indexOf('.job-notes
 assert(addrCss.indexOf('font-size: 13px') !== -1, '5 address is smaller than the client');
 assert(addrCss.indexOf('color: var(--ink-dim)') !== -1, '5 address is slightly muted');
 assert(addrCss.indexOf('white-space: nowrap') === -1, '5 address is shown in full');
+assert(addrCss.indexOf('.address-place') !== -1, '5 city line');
+assert(addrCss.indexOf('display: block') !== -1, '5 city sits under the street');
+assert(addrCss.indexOf('font-weight: 600') !== -1, '5 city and district are bold');
 const notesCss = css.slice(css.indexOf('.job-notes {'), css.indexOf('.lunch-row'));
 assert(notesCss.indexOf('font-size: 11px') !== -1, '5 notes are the smallest');
 assert(notesCss.indexOf('color: var(--muted)') !== -1, '5 notes are the most muted');

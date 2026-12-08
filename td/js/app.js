@@ -1914,7 +1914,8 @@ function modalBodyHtml(j, mapsRow) {
   const acsHtml = acsLine ? '<p class="sheet-acs">' + esc(acsLine) + '</p>' : '';
   const day = modalDayLabel(j && j.date);
   const time = displayTime(j);
-  const when = day ? day + ' ' + time : time;
+  const dated = day ? day.replace(' ', ' \u00b7 ') : '';
+  const when = dated ? dated + ' \u00b7 ' + time : time;
   const client = String(j && j.client_name || '').trim();
   const clientHtml = client ? '<p class="sheet-client">' + esc(client) + '</p>' : '';
   return '<div class="sheet-block sheet-identity">' +

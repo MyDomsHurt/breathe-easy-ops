@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "08 Dec",
+      "description": "Right-click a job to place a ghost hold."
+    },
+    {
+      "date": "08 Dec",
       "description": "The drawer search waits for 3 characters."
     },
     {

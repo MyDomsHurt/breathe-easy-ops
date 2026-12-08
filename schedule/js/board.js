@@ -188,6 +188,7 @@ export function boardCardHtml(job, conflict, week) {
   const notes1 = noteCardHtml(job && job.notes);
   const notes2 = week ? '' : notePlainText(job && job.notes_long).trim();
   const collab = !!(job && (job.collab === true || job.collab === 'true'));
+  const ghost = !!(job && (job.ghost === true || job.ghost === 'true'));
   const needsReschedule = !!(job && (job.needs_reschedule === true || job.needs_reschedule === 'true'));
   const typeMark = compactTypeMark(job);
   const payMark = compactPayMark(job);
@@ -202,7 +203,7 @@ export function boardCardHtml(job, conflict, week) {
   const timeCls = [conflict ? 'time-conflict' : '', isHi(hi.time) ? 'is-hold' : '', proposed ? 'is-time-change' : ''].filter(Boolean).join(' ');
   const timeText = proposed ? `${shortTime(job)} → ${proposed}` : shortTime(job);
   const name = clientCardName(job.client_name);
-  const nameSpan = `<span class="compact-name${isHi(hi.client) ? ' is-hold' : ''}">${esc(name)}</span>`;
+  const nameSpan = `<span class="compact-name${isHi(hi.client) ? ' is-hold' : ''}">${esc(name)}</span>${ghost ? '<span class="ghost-hold">HOLD</span>' : ''}`;
   const pills = `${typeBit}${payBit}`;
   const nameRow = week && pills
     ? `<div class="compact-name-row">${nameSpan}<span class="compact-pills">${pills}</span></div>`
@@ -213,7 +214,7 @@ export function boardCardHtml(job, conflict, week) {
         ${typeBit}
         ${payBit}
       </div>`;
-  return `<button type="button" class="job-card job-card-detailed${hold ? ' is-tentative' : ''}${collab ? ' is-collab' : ''}${needsReschedule ? ' is-needs-reschedule' : ''}${proposed ? ' has-time-change' : ''}${pulse}" data-job="${esc(job.job_id)}" style="border-left:4px solid ${left};--district-bar:${left}" title="${esc(hoverTitle(job))}">
+  return `<button type="button" class="job-card job-card-detailed${hold ? ' is-tentative' : ''}${ghost ? ' is-ghost' : ''}${collab ? ' is-collab' : ''}${needsReschedule ? ' is-needs-reschedule' : ''}${proposed ? ' has-time-change' : ''}${pulse}" data-job="${esc(job.job_id)}" style="border-left:4px solid ${left};--district-bar:${left}" title="${esc(hoverTitle(job))}">
     <div class="compact-row">
       <div class="compact-col compact-col-time">
         <span class="compact-time${timeCls ? ` ${timeCls}` : ''}">${esc(timeText)}</span>

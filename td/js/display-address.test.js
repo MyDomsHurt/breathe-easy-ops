@@ -88,7 +88,7 @@ assert(globalThis.__disp(full, 'N-T').indexOf('Pak Shek Kok') !== -1, '2 keeps t
 print('ok 2 cleaned card is unit, street, place, (N-T)');
 
 assert(html.indexOf('js/app.js?v=77') !== -1, '3 js cache');
-assert(html.indexOf('css/app.css?v=64') !== -1, '3 css cache');
+assert(html.indexOf('css/app.css?v=65') !== -1, '3 css cache');
 print('ok 3 cache js/app.js?v=77');
 
 eval(

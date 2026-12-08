@@ -5,9 +5,9 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
-import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=41';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=42';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { cardMenuHtml, closeBooking, getBookingForm, newBookingPrefill, openBooking, toggleJobTimeFlag } from './booking.js?v=84';
+import { cardMenuHtml, closeBooking, createGhostJob, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, toggleJobTimeFlag } from './booking.js?v=85';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=36';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
@@ -873,6 +873,7 @@ function paint() {
   syncSundayUi();
   focusJobOnBoard();
   syncRescheduleChrome();
+  syncGhostChrome();
   schedulePulseClear();
   consumePendingJobLink();
 }
@@ -1273,6 +1274,9 @@ function openDayMarkMenu(head) {
 
 let rescheduleMode = null;
 let rescheduleDest = null;
+let ghostMode = null;
+let ghostDest = null;
+let keepTargetId = null;
 
 function rescheduleDateLabel(iso) {
   const parts = String(iso || '').split('-');
@@ -1543,6 +1547,7 @@ function leaveReschedule(restore) {
 function startReschedule(jobId) {
   const job = getJob(jobId);
   if (!job || isCrewNote(job) || isCompanyDay(job)) return;
+  if (ghostMode) leaveGhost();
   rescheduleDest = null;
   closeReschedulePopup();
   rescheduleMode = {
@@ -1581,6 +1586,256 @@ function finishRescheduleMove() {
   showRescheduleWeek(next.date, next.job_id);
   paint();
   openBooking(next);
+}
+
+function closeGhostPopup() {
+  const pop = $('ghostPop');
+  if (pop) pop.hidden = true;
+}
+
+function closeKeepPopup() {
+  const pop = $('keepPop');
+  if (pop) pop.hidden = true;
+}
+
+function ensureGhostPopup() {
+  let pop = $('ghostPop');
+  if (pop) return pop;
+  pop = document.createElement('div');
+  pop.id = 'ghostPop';
+  pop.className = 'reschedule-pop';
+  pop.hidden = true;
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-modal', 'true');
+  pop.innerHTML = `<div class="reschedule-pop-card">
+      <p id="ghostPopText"></p>
+      <div class="reschedule-pop-actions">
+        <button type="button" class="ghost-btn" id="ghostPopCancel">Cancel</button>
+        <button type="button" class="primary-btn" id="ghostPopConfirm">Confirm</button>
+      </div>
+    </div>`;
+  document.body.appendChild(pop);
+  pop.addEventListener('click', (e) => {
+    if (e.target !== pop) return;
+    e.preventDefault();
+    ghostDest = null;
+    closeGhostPopup();
+  });
+  pop.querySelector('#ghostPopCancel').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    ghostDest = null;
+    closeGhostPopup();
+  });
+  pop.querySelector('#ghostPopConfirm').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    finishGhostPlace();
+  });
+  return pop;
+}
+
+function ensureKeepPopup() {
+  let pop = $('keepPop');
+  if (pop) return pop;
+  pop = document.createElement('div');
+  pop.id = 'keepPop';
+  pop.className = 'reschedule-pop';
+  pop.hidden = true;
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-modal', 'true');
+  pop.innerHTML = `<div class="reschedule-pop-card">
+      <p id="keepPopText"></p>
+      <div class="reschedule-pop-actions">
+        <button type="button" class="ghost-btn" id="keepPopCancel">Cancel</button>
+        <button type="button" class="primary-btn" id="keepPopConfirm">Confirm</button>
+      </div>
+    </div>`;
+  document.body.appendChild(pop);
+  pop.addEventListener('click', (e) => {
+    if (e.target !== pop) return;
+    e.preventDefault();
+    keepTargetId = null;
+    closeKeepPopup();
+  });
+  pop.querySelector('#keepPopCancel').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    keepTargetId = null;
+    closeKeepPopup();
+  });
+  pop.querySelector('#keepPopConfirm').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    finishKeep();
+  });
+  return pop;
+}
+
+function openGhostConfirm(target) {
+  if (!ghostMode || !target) return;
+  ghostDest = target;
+  const pop = ensureGhostPopup();
+  const text = pop.querySelector('#ghostPopText');
+  const client = ghostMode.client || '—';
+  const date = rescheduleDateLabel(target.date);
+  const team = target.team;
+  const time = shortTime({ time: ghostMode.time });
+  if (text) text.textContent = `Hold ${client} on ${date} with ${team}? Time stays ${time}.`;
+  pop.hidden = false;
+}
+
+function sourceGhostCard(id) {
+  let list = [];
+  try {
+    list = document.querySelectorAll(`#boardMount [data-job="${CSS.escape(id)}"]`);
+  } catch (err) {
+    list = document.querySelectorAll(`#boardMount [data-job="${id}"]`);
+  }
+  for (const el of list) {
+    if (!el.closest('#ghostSticky')) return el;
+  }
+  return null;
+}
+
+function syncGhostSticky(mount) {
+  const existing = $('ghostSticky');
+  if (!mount) {
+    if (existing) existing.remove();
+    return;
+  }
+  const job = ghostMode ? getJob(ghostMode.jobId) : null;
+  if (!job) {
+    if (existing) existing.remove();
+    return;
+  }
+  const sticky = existing || document.createElement('div');
+  sticky.id = 'ghostSticky';
+  sticky.className = 'ghost-sticky week-cell';
+  sticky.setAttribute('aria-hidden', 'true');
+  sticky.innerHTML = boardCardHtml(job, hasTimeConflict(job, allJobs()), true);
+  const button = sticky.querySelector('button');
+  if (button) button.tabIndex = -1;
+  mount.appendChild(sticky);
+}
+
+function syncGhostChrome() {
+  const view = $('viewBoard');
+  const mount = $('boardMount');
+  const on = !!ghostMode;
+  if (view) view.classList.toggle('is-ghost-place', on);
+  if (mount) mount.classList.toggle('is-ghost-place', on);
+  let banner = $('ghostBanner');
+  if (!on) {
+    if (banner) banner.remove();
+    const sticky = $('ghostSticky');
+    if (sticky) sticky.remove();
+    document.querySelectorAll('#boardMount .is-ghost-place').forEach((el) => el.classList.remove('is-ghost-place'));
+    return;
+  }
+  if (!banner && view && mount) {
+    banner = document.createElement('div');
+    banner.id = 'ghostBanner';
+    banner.className = 'ghost-banner';
+    banner.innerHTML = '<p>Ghost hold — click a cell to place this appointment. Time stays the same.</p><button type="button" id="ghostExit">Exit</button>';
+    view.insertBefore(banner, mount);
+    const exitBtn = banner.querySelector('#ghostExit');
+    if (exitBtn) {
+      exitBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        leaveGhost();
+      });
+    }
+  }
+  syncGhostSticky(mount);
+  document.querySelectorAll('#boardMount .is-ghost-place').forEach((el) => el.classList.remove('is-ghost-place'));
+  const card = sourceGhostCard(ghostMode.jobId);
+  if (!card) return;
+  card.classList.add('is-ghost-place');
+  const cell = card.closest('[data-date][data-team]');
+  if (cell) cell.classList.add('is-ghost-place');
+}
+
+function leaveGhost() {
+  ghostMode = null;
+  ghostDest = null;
+  closeGhostPopup();
+  syncGhostChrome();
+}
+
+function startGhost(jobId) {
+  const job = getJob(jobId);
+  if (!job || isCrewNote(job) || isCompanyDay(job)) return;
+  if (rescheduleMode) leaveReschedule(false);
+  ghostDest = null;
+  closeGhostPopup();
+  ghostMode = {
+    jobId: job.job_id,
+    date: job.date,
+    team: job.team_lead,
+    time: job.time || '',
+    client: clientCardName(job.client_name),
+  };
+  showRescheduleWeek(job.date, job.job_id);
+  paint();
+}
+
+function finishGhostPlace() {
+  const snap = ghostMode;
+  const dest = ghostDest;
+  if (!snap || !dest) return;
+  closeGhostPopup();
+  ghostDest = null;
+  const result = createGhostJob(snap.jobId, dest);
+  if (!result || !result.job) {
+    if (result && result.error === 'That day is closed') toast('That day is closed');
+    else if (result && result.error === 'missing') leaveGhost();
+    else toast('Could not save');
+    return;
+  }
+  ghostMode = null;
+  syncGhostChrome();
+  const job = result.job;
+  showRescheduleWeek(job.date, job.job_id);
+  paint();
+  openBooking(job);
+}
+
+function openKeepConfirm(jobId) {
+  const job = getJob(jobId);
+  const other = job ? linkedGhostPartner(job, allJobs()) : null;
+  if (!job || !other) return;
+  keepTargetId = job.job_id;
+  const pop = ensureKeepPopup();
+  const text = pop.querySelector('#keepPopText');
+  const name = clientCardName(other.client_name);
+  const day = other.date ? formatDay(other.date) : '';
+  const clock = shortTime(other);
+  const when = [day, clock && clock !== '—' ? clock : ''].filter(Boolean).join(' ') || '—';
+  const team = other.team_lead ? ' with ' + other.team_lead : '';
+  if (text) text.textContent = `Keep this one? ${name} on ${when}${team} will be deleted.`;
+  pop.hidden = false;
+}
+
+function finishKeep() {
+  const id = keepTargetId;
+  closeKeepPopup();
+  if (!id) return;
+  const result = keepLinkedJob(id);
+  keepTargetId = null;
+  if (!result || result.error || !result.kept) return;
+  const form = getBookingForm();
+  const root = $('bookingRoot');
+  const open = root && root.classList.contains('open');
+  if (open && form && form.job_id === result.removedId) closeBooking();
+  else if (open && form && form.job_id === id) {
+    const next = getJob(id);
+    if (next) openBooking(next);
+  }
+  if (ghostMode && (ghostMode.jobId === id || ghostMode.jobId === result.removedId)) leaveGhost();
+  if (rescheduleMode && (rescheduleMode.jobId === id || rescheduleMode.jobId === result.removedId)) leaveReschedule(false);
+  paint();
 }
 
 function closeCardMenu() {
@@ -1676,6 +1931,15 @@ function openCardMenu(job, x, y) {
       toggleJobTentative(id);
       return;
     }
+    if (act === 'ghost') {
+      closeBooking();
+      startGhost(id);
+      return;
+    }
+    if (act === 'keep') {
+      openKeepConfirm(id);
+      return;
+    }
     if (act === 'flag') {
       toggleJobTimeFlag(id, btn.getAttribute('data-flag'));
       return;
@@ -1684,6 +1948,7 @@ function openCardMenu(job, x, y) {
       const current = getJob(id);
       if (!current) return;
       if (rescheduleMode && rescheduleMode.jobId === current.job_id) leaveReschedule(false);
+      if (ghostMode && ghostMode.jobId === current.job_id) leaveGhost();
       const form = getBookingForm();
       if (form && form.job_id === current.job_id) closeBooking();
       cancelJobForArchive(current);
@@ -1723,6 +1988,13 @@ function bindBoardClicks() {
       e.stopPropagation();
       const target = rescheduleTarget(e);
       if (target) openRescheduleConfirm(target);
+      return;
+    }
+    if (ghostMode) {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = rescheduleTarget(e);
+      if (target) openGhostConfirm(target);
       return;
     }
     const markVan = e.target.closest('[data-mark-van]');
@@ -1927,7 +2199,7 @@ function bindBoardDrag() {
   const blank = $('blankAppt');
   if (blank) {
     blank.addEventListener('dragstart', (e) => {
-      if (rescheduleMode) {
+      if (rescheduleMode || ghostMode) {
         e.preventDefault();
         return;
       }
@@ -1947,7 +2219,7 @@ function bindBoardDrag() {
     });
   }
   mount.addEventListener('dragstart', (e) => {
-    if (rescheduleMode) {
+    if (rescheduleMode || ghostMode) {
       e.preventDefault();
       return;
     }
@@ -1975,7 +2247,7 @@ function bindBoardDrag() {
     scheduleClearCapture();
   });
   mount.addEventListener('dragover', (e) => {
-    if (rescheduleMode) return;
+    if (rescheduleMode || ghostMode) return;
     const cell = e.target.closest('[data-date][data-team]');
     if (!cell || !dragJobId) return;
     e.preventDefault();
@@ -1998,7 +2270,7 @@ function bindBoardDrag() {
     dropHint = { slot: slotFromPoint(e, cell.dataset.date, cell.dataset.team, sameStack ? dragJobId : null) };
   });
   mount.addEventListener('drop', (e) => {
-    if (rescheduleMode) {
+    if (rescheduleMode || ghostMode) {
       e.preventDefault();
       return;
     }
@@ -2095,7 +2367,7 @@ function bindBoardPointer() {
   }
 
   mount.addEventListener('pointerdown', (e) => {
-    if (rescheduleMode) return;
+    if (rescheduleMode || ghostMode) return;
     if (e.button != null && e.button !== 0) return;
     if (e.target.closest('[data-lunch-card], [data-lunch-bar], [data-day-mark-bar]')) return;
     const chip = e.target.closest('[data-job]');

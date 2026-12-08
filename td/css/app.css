@@ -646,10 +646,11 @@ body.jobs-week-view {
   padding: 0;
 }
 .sheet-identity {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  column-gap: 8px;
+  row-gap: 4px;
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -660,10 +661,31 @@ body.jobs-week-view {
   font-weight: 400;
   line-height: 1.1;
   letter-spacing: 0;
-  color: var(--ink);
+}
+.sheet-identity-time {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--note);
 }
 .sheet-acs {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--unit-blue);
+  font-weight: 600;
   text-align: right;
+}
+.sheet-client {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ok);
 }
 .td-label,
 .tech-notes-box-label {
@@ -693,7 +715,8 @@ body.jobs-week-view {
   font-size: 13px;
   text-decoration: none;
 }
-.modal-address { color: var(--ink); }
+.modal-address,
+.modal-address-text { color: var(--ink-dim); }
 .modal-address-text {
   min-width: 0;
   font-size: 13px;
@@ -758,7 +781,12 @@ body.jobs-week-view {
   text-decoration: none;
   box-shadow: none;
 }
-.sheet-notes { display: flex; flex-direction: column; gap: 8px; }
+.sheet-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: calc(13px * 1.35);
+}
 .sheet-action {
   display: flex;
   flex-direction: column;

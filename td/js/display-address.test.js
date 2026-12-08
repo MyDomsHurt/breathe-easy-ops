@@ -87,13 +87,14 @@ assert(globalThis.__disp(full, 'N-T').indexOf('Flat E') !== -1, '2 keeps the uni
 assert(globalThis.__disp(full, 'N-T').indexOf('Pak Shek Kok') !== -1, '2 keeps the place');
 print('ok 2 cleaned card is unit, street, place, (N-T)');
 
-assert(html.indexOf('js/app.js?v=76') !== -1, '3 js cache');
+assert(html.indexOf('js/app.js?v=77') !== -1, '3 js cache');
 assert(html.indexOf('css/app.css?v=63') !== -1, '3 css cache');
-print('ok 3 cache js/app.js?v=76');
+print('ok 3 cache js/app.js?v=77');
 
 eval(
   fnBody(src, 'esc') + '\n' +
   fnBody(src, 'billingField') + '\n' +
+  fnBody(src, 'billingStreet') + '\n' +
   fnBody(src, 'billingDistrict') + '\n' +
   fnBody(src, 'billingPlaceLine') + '\n' +
   fnBody(src, 'billingAddressText') + '\n' +
@@ -108,15 +109,15 @@ const billed = {
   address_territory: 'N-T',
   district: 'HKN',
 };
-assert(globalThis.__billText(billed) === '18 Chong San Road\nPak Shek Kok, (N-T)', '4 street then city, (district)');
+assert(globalThis.__billText(billed) === '18 Chong San Road\nPak Shek Kok, (HKN)', '4 street then city, (district)');
 const billedHtml = globalThis.__billHtml(billed);
 assert(billedHtml.indexOf('class="address-street"') !== -1, '4 street element');
 assert(billedHtml.indexOf('class="address-place"') !== -1, '4 city element');
 assert(billedHtml.indexOf('address-street') < billedHtml.indexOf('address-place'), '4 city sits under the street');
 assert(billedHtml.indexOf('18 Chong San Road') !== -1, '4 street');
-assert(billedHtml.indexOf('Pak Shek Kok, (N-T)') !== -1, '4 city and district');
+assert(billedHtml.indexOf('Pak Shek Kok, (HKN)') !== -1, '4 city and district');
 assert(billedHtml.indexOf('Flat E') === -1, '4 does not use the main address');
-assert(billedHtml.indexOf('HKN') === -1, '4 address_territory wins');
+assert(billedHtml.indexOf('(N-T)') === -1, '4 does not use address_territory');
 const fromDistrict = {
   address: 'Full Address 1 should stay off the row',
   address_street: '18 Chong San Road',
@@ -126,7 +127,10 @@ const fromDistrict = {
 assert(globalThis.__billText(fromDistrict) === '18 Chong San Road\nPak Shek Kok, (N-T)', '4 district fills an empty territory');
 assert(globalThis.__billText({ address: 'Full only', district: 'N-T' }) === '', '4 empty billing street and city stay off');
 assert(globalThis.__billText({ address_street: '18 Chong San Road' }) === '18 Chong San Road', '4 street only');
-assert(globalThis.__billText({ address_place: 'Pak Shek Kok', address_territory: 'N-T' }) === 'Pak Shek Kok, (N-T)', '4 city line without a street');
+assert(globalThis.__billText({ address_place: 'Pak Shek Kok', district: 'N-T' }) === 'Pak Shek Kok, (N-T)', '4 city line without a street');
+assert(globalThis.__billText({ address_place: 'Pak Shek Kok', address_territory: 'N-T' }) === 'Pak Shek Kok', '4 territory is not the district');
+assert(globalThis.__billText({ address_line1: 'Flat E, 11/F', address_place: 'Mid-Levels', district: 'HK' }) === 'Flat E, 11/F\nMid-Levels, (HK)', '4 line 1 fills an empty street');
+assert(globalThis.__billText({ address_street: '18 Chong San Road', address_line1: 'Flat E', address_place: 'Pak Shek Kok', district: 'N-T' }) === '18 Chong San Road\nPak Shek Kok, (N-T)', '4 street wins over line 1');
 print('ok 4 billing street, then bold city and district');
 
 print('ok display-address cases');

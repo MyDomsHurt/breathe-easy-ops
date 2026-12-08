@@ -95,6 +95,7 @@ eval(
   fnBody(src, 'modalNotesHtml') + '\n' +
   fnBody(src, 'techNotesBoxHtml') + '\n' +
   fnBody(src, 'billingField') + '\n' +
+  fnBody(src, 'billingStreet') + '\n' +
   fnBody(src, 'billingDistrict') + '\n' +
   fnBody(src, 'billingPlaceLine') + '\n' +
   fnBody(src, 'billingAddressText') + '\n' +
@@ -303,8 +304,8 @@ assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
 assert(html.indexOf('css/app.css?v=63') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=76') !== -1, '4 js cache');
+assert(html.indexOf('js/app.js?v=77') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
-print('ok 4 cache css/app.css?v=63 js/app.js?v=76');
+print('ok 4 cache css/app.css?v=63 js/app.js?v=77');
 
 print('ok modal-sheet cases');

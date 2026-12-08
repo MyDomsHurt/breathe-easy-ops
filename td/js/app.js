@@ -389,6 +389,8 @@ function todayISO() {
   return toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
 }
 
+if (!currentFilters.day) currentFilters.day = todayISO();
+
 function tomorrowISO() {
   const now = new Date();
   return toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
@@ -1126,6 +1128,15 @@ function renderByDate(container) {
   bindWeekStripScroll(container);
   const shouldScroll = pendingDayScroll;
   pendingDayScroll = false;
+  if (shouldScroll && container.classList.contains('jobs-week-strip')) {
+    const iso = currentFilters.day || todayISO();
+    const target = container.querySelector('.day-section[data-date="' + iso + '"]');
+    if (target) {
+      const delta = target.getBoundingClientRect().left - container.getBoundingClientRect().left;
+      container.scrollLeft += delta;
+      weekStripScrollLeft = container.scrollLeft;
+    }
+  }
   const left = weekStripScrollLeft;
   requestAnimationFrame(function () {
     syncHeaderHeight();

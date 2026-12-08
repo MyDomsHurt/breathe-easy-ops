@@ -7,6 +7,7 @@
   --line: #2e343c;
   --ok: #4ade80;
   --note: #c9a227;
+  --time: #f5d76e;
   --banner-ink: #c9a227;
   --unit-blue: #7eb6e6;
   --army-green: #4a5d23;
@@ -25,6 +26,7 @@
   --line: #d0d5db;
   --ok: #2d6a4f;
   --note: #8a6d1b;
+  --time: #8a6d1b;
   --banner-ink: #fff;
   --unit-blue: #1d4e89;
   color-scheme: light;
@@ -446,9 +448,9 @@ body.jobs-week-view {
   font-feature-settings: "tnum" 1;
 }
 .job-time {
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.2;
-  color: var(--note);
+  color: var(--time);
   white-space: nowrap;
 }
 .job-card.job-row > .job-time {
@@ -560,8 +562,8 @@ body.jobs-week-view {
 }
 .lunch-row .job-time,
 .lunch-row .lunch-time {
-  color: var(--note);
-  font-size: 13px;
+  color: var(--time);
+  font-size: 16px;
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -684,6 +686,11 @@ body.jobs-week-view {
   grid-column: 1;
   grid-row: 1;
   color: var(--note);
+}
+.sheet-clock {
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--time);
 }
 .sheet-acs {
   grid-column: 2;

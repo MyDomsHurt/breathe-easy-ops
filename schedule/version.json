@@ -1,6 +1,10 @@
 {
   "changes": [
     {
+      "date": "08 Dec",
+      "description": "Save leaves the Address field as it is."
+    },
+    {
       "date": "07 Dec",
       "description": "The contact card phone matches the drawer Phone field."
     },

@@ -188,6 +188,26 @@ const savedPhone = commitBooking(blankForm({
 assert(savedPhone.job.hubspot_id === '201', '4 phone rematch keeps the same id');
 print('ok 4 save keeps the picked HubSpot id');
 
+const fullAddress = 'Flat F, 16/F, Tower 1, Park Central, 9 Tong Tak Street, Tseung Kwan O (TKO)';
+const ioAddr = memoryIo([]);
+const savedAddr = commitBooking(blankForm({
+  client_name: 'Mandy Choi',
+  address: fullAddress,
+  address_line1: '',
+  address_street: '9 Tong Tak Street',
+  address_place: 'Tseung Kwan O',
+  address_extra: 'walk-up',
+  district: 'N-T',
+}), 'confirmed', ioAddr);
+assert(!savedAddr.error, '4b save ' + (savedAddr && savedAddr.error));
+assert(savedAddr.job.address === fullAddress, '4b save keeps Address ' + savedAddr.job.address);
+assert(savedAddr.job.address_line1 === '', '4b line1 stays');
+assert(savedAddr.job.address_street === '9 Tong Tak Street', '4b street stays');
+assert(savedAddr.job.address_place === 'Tseung Kwan O', '4b city stays');
+assert(savedAddr.job.address_extra === 'walk-up', '4b extra stays');
+assert(savedAddr.job.district === 'N-T', '4b state stays');
+print('ok 4b save keeps Address when billing fields are filled');
+
 const jeff = {
   hubspot_id: '6110',
   first_name: 'Jeff',
@@ -547,9 +567,9 @@ assert(bookingSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'booking conta
 assert(bookingSrc.indexOf("from './contacts.js") === -1, 'booking does not import contacts pane');
 assert(bookingSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'booking contacts-query cache');
 assert(bookingSrc.indexOf('no changes yet') !== -1, 'empty log copy');
-assert(appSrc.indexOf("from './booking.js?v=80'") !== -1, 'app booking cache');
+assert(appSrc.indexOf("from './booking.js?v=81'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=172') !== -1, 'index app cache');
+assert(html.indexOf('js/app.js?v=173') !== -1, 'index app cache');
 assert(html.indexOf('css/app.css?v=129') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');

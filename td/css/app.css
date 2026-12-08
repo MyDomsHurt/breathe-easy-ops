@@ -450,6 +450,9 @@ body.jobs-week-view {
 .job-card.job-row > .job-client {
   grid-column: 3;
   grid-row: 1;
+  justify-self: end;
+  text-align: right;
+  max-width: 100%;
 }
 .job-acs {
   display: flex;

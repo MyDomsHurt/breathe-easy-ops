@@ -486,6 +486,13 @@ body.jobs-week-view {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.address-street,
+.address-place {
+  display: block;
+}
+.address-place {
+  font-weight: 600;
+}
 .job-notes {
   grid-column: 1 / -1;
   grid-row: 3;

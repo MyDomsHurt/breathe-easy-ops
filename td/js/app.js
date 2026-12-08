@@ -1915,11 +1915,12 @@ function modalBodyHtml(j, mapsRow) {
   const day = modalDayLabel(j && j.date);
   const time = displayTime(j);
   const dated = day ? day.replace(' ', ' \u00b7 ') : '';
-  const when = dated ? dated + ' \u00b7 ' + time : time;
+  const clock = '<span class="sheet-clock">' + esc(time) + '</span>';
+  const when = dated ? esc(dated) + ' \u00b7 ' + clock : clock;
   const client = String(j && j.client_name || '').trim();
   const clientHtml = client ? '<p class="sheet-client">' + esc(client) + '</p>' : '';
   return '<div class="sheet-block sheet-identity">' +
-      '<p class="sheet-identity-time">' + esc(when) + '</p>' +
+      '<p class="sheet-identity-time">' + when + '</p>' +
       acsHtml +
       clientHtml +
     '</div>' +

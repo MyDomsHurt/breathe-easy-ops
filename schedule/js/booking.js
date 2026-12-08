@@ -1,5 +1,5 @@
 import { DISTRICTS, JOB_TYPES, PAYMENTS, TEAMS, TEAM_META, UNIT_TYPES } from './config.js?v=4';
-import { overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from './capacity.js';
+import { firstEmptySlotIndex, overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from './capacity.js';
 import { canPlaceJobOnTeamDay } from './team-day.js?v=5';
 import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=17';
 import { allContacts } from './contacts-store.js?v=1';
@@ -123,17 +123,202 @@ function paintWordFlag(key, on) {
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
-export function cardMenuHtml(job) {
+export function cardMenuHtml(job, jobs) {
   const tick = jobStatus(job) === 'tentative'
     ? '<span class="card-menu-tick" aria-hidden="true">✓</span>'
+    : '';
+  const list = Array.isArray(jobs) ? jobs : allJobs();
+  const partner = linkedGhostPartner(job, list);
+  const keep = partner
+    ? '<button type="button" role="menuitem" data-card-act="keep">Keep this one</button>'
     : '';
   return '<button type="button" role="menuitem" data-card-act="move">Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="mark">Flag to Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="tentative"><span class="card-menu-label">Tentative</span>' + tick + '</button>'
+    + '<button type="button" role="menuitem" data-card-act="ghost">create ghost appointment</button>'
+    + keep
     + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>'
     + '<div class="card-menu-flags">'
     + WORD_FLAGS.map(([key, label, tone]) => wordFlagButton(job, key, label, tone, ' role="menuitem" data-card-act="flag"')).join('')
     + '</div>';
+}
+
+const GHOST_SKIP_KEYS = new Set([
+  'job_id',
+  'invoice',
+  'receipt',
+  'payment',
+  'payment_status',
+  'hubspot_deal_id',
+  'deal_id',
+  'hs_deal_id',
+  'hubspot_deal',
+  'created_by',
+  'created_at',
+  'updated_by',
+  'updated_at',
+  'changes',
+  'deleted',
+  'cancelled',
+  'ghost',
+  'ghost_of',
+  'audit_diffs',
+  'stack_order',
+  'source',
+  'week',
+  'month',
+  'team_members',
+  'is_return',
+  'lunch',
+  'day_slots',
+  'day_full',
+  'day_locked',
+  'day_unlocked',
+  'day_mark',
+  'highlight_members',
+  'slot',
+  'units',
+]);
+
+const GHOST_COMMERCIAL_KEYS = [
+  'invoice',
+  'receipt',
+  'payment',
+  'payment_status',
+  'credit_note',
+  'amount',
+  'job_type',
+];
+
+function ghostFieldMissing(value) {
+  if (value == null) return true;
+  return String(value).trim() === '';
+}
+
+function ghostDealKey(key) {
+  return /deal/i.test(String(key || ''));
+}
+
+function ghostSlot(dest) {
+  if (!dest || dest.slot == null || dest.slot === '') return null;
+  const n = Number(dest.slot);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.floor(n);
+}
+
+export function jobIsGhost(job) {
+  return !!(job && (job.ghost === true || job.ghost === 'true'));
+}
+
+export function linkedGhostPartner(job, jobs) {
+  if (!job || !job.job_id) return null;
+  const list = Array.isArray(jobs) ? jobs : [];
+  const alive = (row) => row
+    && row.job_id
+    && row.job_id !== job.job_id
+    && row.deleted !== true
+    && row.deleted !== 'true'
+    && row.cancelled !== true
+    && row.cancelled !== 'true';
+  if (!ghostFieldMissing(job.ghost_of)) {
+    const partner = list.find((row) => alive(row) && row.job_id === job.ghost_of);
+    if (partner) return partner;
+  }
+  return list.find((row) => alive(row) && jobIsGhost(row) && row.ghost_of === job.job_id) || null;
+}
+
+export function ghostJobInput(src, dest) {
+  const source = src && typeof src === 'object' ? src : {};
+  const input = {};
+  Object.keys(source).forEach((key) => {
+    if (GHOST_SKIP_KEYS.has(key) || ghostDealKey(key)) return;
+    input[key] = source[key];
+  });
+  const date = dest && dest.date ? dest.date : (source.date || '');
+  const team = dest && (dest.team || dest.team_lead) ? (dest.team || dest.team_lead) : (source.team_lead || '');
+  input.date = date;
+  input.team_lead = team;
+  input.time = source.time || '';
+  input.status = 'tentative';
+  input.ghost = true;
+  input.ghost_of = source.job_id || '';
+  input.job_id = mintJobId({ date, team_lead: team });
+  input.invoice = '';
+  input.receipt = '';
+  input.payment = '';
+  input.payment_status = '';
+  const slot = ghostSlot(dest);
+  if (slot != null) input.stack_order = slot;
+  return input;
+}
+
+export function ghostHoldLine(job, original) {
+  if (!jobIsGhost(job)) return '';
+  const client = storedClientName(job.client_name) || '—';
+  let when = '—';
+  if (original) {
+    const day = original.date ? formatDay(original.date) : '';
+    const clock = shortTime(original);
+    const time = clock && clock !== '—' ? clock : '';
+    when = [day, time].filter(Boolean).join(' ') || '—';
+  }
+  return 'Hold for ' + client + '. Original is ' + when + '.';
+}
+
+function ghostHoldHtml() {
+  if (!jobIsGhost(form)) return '';
+  const original = form.ghost_of ? getJob(form.ghost_of) : null;
+  const text = ghostHoldLine(form, original);
+  if (!text) return '';
+  return '<p class="ghost-hold-line">' + escapeAttr(text) + '</p>';
+}
+
+export function createGhostJob(srcId, dest, io = {}) {
+  const get = io.getJob || getJob;
+  const list = io.allJobs || allJobs;
+  const add = io.addJob || addJob;
+  const canPlace = io.canPlaceJobOnTeamDay || canPlaceJobOnTeamDay;
+  const emptySlot = io.firstEmptySlotIndex || firstEmptySlotIndex;
+  const src = get(srcId);
+  if (!src || !dest || !dest.date || !dest.team) return { error: 'missing' };
+  const jobs = list();
+  if (!canPlace(jobs, dest.date, dest.team, null)) return { error: 'That day is closed' };
+  const chosen = ghostSlot(dest);
+  const slot = chosen != null ? chosen : emptySlot(jobs, dest.date, dest.team, null);
+  const input = ghostJobInput(src, { date: dest.date, team: dest.team, slot });
+  const created = add(input);
+  if (!created) return { error: 'Could not save' };
+  return { job: created };
+}
+
+export function keepPatch(job, other) {
+  const patch = { ghost: false, ghost_of: '' };
+  const target = job && typeof job === 'object' ? job : {};
+  const source = other && typeof other === 'object' ? other : {};
+  GHOST_COMMERCIAL_KEYS.forEach((key) => {
+    if (ghostFieldMissing(target[key]) && !ghostFieldMissing(source[key])) patch[key] = source[key];
+  });
+  Object.keys(source).forEach((key) => {
+    if (!ghostDealKey(key)) return;
+    if (ghostFieldMissing(target[key]) && !ghostFieldMissing(source[key])) patch[key] = source[key];
+  });
+  return patch;
+}
+
+export function keepLinkedJob(jobId, io = {}) {
+  const get = io.getJob || getJob;
+  const list = io.allJobs || allJobs;
+  const update = io.updateJob || updateJob;
+  const remove = io.removeJob || removeJob;
+  const job = get(jobId);
+  if (!job) return { error: 'missing' };
+  const other = linkedGhostPartner(job, list());
+  if (!other) return { error: 'unlinked' };
+  const patch = keepPatch(job, other);
+  const saved = update(job.job_id, patch);
+  if (!saved) return { error: 'Could not save' };
+  remove(other.job_id);
+  return { kept: saved, removedId: other.job_id };
 }
 
 export function toggleJobTimeFlag(jobId, key) {
@@ -916,6 +1101,8 @@ export function openBooking(prefill = {}) {
     credit_note: stripDocRef('credit_note', prefill.credit_note),
     source: prefill.source,
   };
+  if (prefill.ghost === true || prefill.ghost === 'true') form.ghost = true;
+  if (prefill.ghost_of) form.ghost_of = prefill.ghost_of;
   if (!form.date) form.date = new Date().toISOString().slice(0, 10);
   if (form.job_type !== 'cleaning') form.units = emptyUnits();
   if (!form.team_lead) {
@@ -986,6 +1173,7 @@ export function renderForm() {
           <div>
             <h2>${editing ? 'Edit booking' : 'New booking'}</h2>
             <p>${headWhen}${form.status === 'tentative' ? ' · Tentative' : ''}</p>
+            ${ghostHoldHtml()}
           </div>
           <div class="head-btns">
             ${editing ? logButtonHtml() : ''}

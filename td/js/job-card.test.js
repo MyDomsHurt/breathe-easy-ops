@@ -95,11 +95,11 @@ assert(css.indexOf('#86efac') === -1, '3 today is not a green box');
 assert(css.indexOf('day-flag-tomorrow') === -1, '3 no tomorrow badge style');
 print('ok 3 one background, no white panel, today is not a green box');
 
-assert(html.indexOf('css/app.css?v=63') !== -1, '4 css cache');
+assert(html.indexOf('css/app.css?v=64') !== -1, '4 css cache');
 assert(html.indexOf('js/app.js?v=77') !== -1, '4 js cache');
 assert(html.indexOf('Performance') === -1, '4 Performance stays gone');
 assert(html.indexOf('id="be-app-switch"') !== -1, '4 Live Schedule header');
-print('ok 4 cache css/app.css?v=63 js/app.js?v=77; no Performance');
+print('ok 4 cache css/app.css?v=64 js/app.js?v=77; no Performance');
 
 function fnBody(src, name) {
   const start = src.indexOf('function ' + name);
@@ -162,6 +162,8 @@ const clientCss = css.slice(css.indexOf('.job-client {'), css.indexOf('.job-acs 
 assert(clientCss.indexOf('font-size: 14px') !== -1, '5 client is smaller than the units');
 assert(clientCss.indexOf('font-size: 20px') === -1, '5 client is not the unit size');
 assert(clientCss.indexOf('color: var(--ok)') !== -1, '5 client is green');
+assert(clientCss.indexOf('justify-self: end') !== -1, '5 client name is pinned to the right');
+assert(clientCss.indexOf('text-align: right') !== -1, '5 client name is right-aligned');
 const acsCss = css.slice(css.indexOf('.job-acs {'), css.indexOf('.job-ac {'));
 assert(acsCss.indexOf('font-size: 20px') !== -1, '5 units are larger');
 assert(acsCss.indexOf('grid-column: 2') !== -1, '5 units sit in front of the name');

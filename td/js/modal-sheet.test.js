@@ -303,9 +303,9 @@ assert(css.indexOf('width: 100%') !== -1, '5 van is full width');
 assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
-assert(html.indexOf('css/app.css?v=63') !== -1, '4 css cache');
+assert(html.indexOf('css/app.css?v=64') !== -1, '4 css cache');
 assert(html.indexOf('js/app.js?v=77') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
-print('ok 4 cache css/app.css?v=63 js/app.js?v=77');
+print('ok 4 cache css/app.css?v=64 js/app.js?v=77');
 
 print('ok modal-sheet cases');

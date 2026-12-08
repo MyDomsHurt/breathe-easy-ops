@@ -1228,6 +1228,12 @@ function isBackToOffice(j) {
   return /back to office/i.test(String(j && j.client_name || ''));
 }
 
+function jobNotesLine(j) {
+  const notes = String(j && j.notes || '').replace(/\s+/g, ' ').trim();
+  if (!notes) return '';
+  return '<p class="job-notes">' + esc(notes) + '</p>';
+}
+
 function jobCard(j) {
   const time = esc(displayTime(j));
   if (isBackToOffice(j)) {
@@ -1236,11 +1242,14 @@ function jobCard(j) {
       '<span class="job-client">Back to office</span>' +
     '</article>';
   }
+  const address = displayAddress(j && j.address, j && j.district);
   return '<article class="job-card job-row" data-id="' + esc(j.job_id) + '">' +
     '<span class="job-time">' + time + '</span>' +
     '<span class="job-client">' + esc(j.client_name) + '</span>' +
     acsCellsHtml(j.acs) +
     '<span class="job-pip is-' + listStatusKind(j) + '"></span>' +
+    (address ? '<p class="job-address">' + esc(address) + '</p>' : '') +
+    jobNotesLine(j) +
   '</article>';
 }
 

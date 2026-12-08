@@ -95,11 +95,11 @@ assert(css.indexOf('#86efac') === -1, '3 today is not a green box');
 assert(css.indexOf('day-flag-tomorrow') === -1, '3 no tomorrow badge style');
 print('ok 3 one background, no white panel, today is not a green box');
 
-assert(html.indexOf('css/app.css?v=66') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=78') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=68') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=79') !== -1, '4 js cache');
 assert(html.indexOf('Performance') === -1, '4 Performance stays gone');
 assert(html.indexOf('id="be-app-switch"') !== -1, '4 Live Schedule header');
-print('ok 4 cache css/app.css?v=66 js/app.js?v=78; no Performance');
+print('ok 4 cache css/app.css?v=68 js/app.js?v=79; no Performance');
 
 function fnBody(src, name) {
   const start = src.indexOf('function ' + name);
@@ -149,7 +149,7 @@ const noteCss = css.slice(css.indexOf('.job-pip.is-note'), css.indexOf('.job-pip
 assert(noteCss.indexOf('#c9a227') !== -1 || noteCss.indexOf('var(--army-yellow)') !== -1, '5 note pip is army yellow');
 const dateCss = css.slice(css.indexOf('.day-heading-date {'), css.indexOf('.day-whos-on'));
 assert(dateCss.indexOf('font-size: 16px') !== -1, '5 date header is larger');
-assert(dateCss.indexOf('var(--note)') !== -1, '5 date is yellow');
+assert(dateCss.indexOf('var(--banner-ink)') !== -1, '5 date banner uses its own ink');
 const dateBar = css.slice(css.indexOf('.day-header-sticky {'), css.indexOf('.day-section > .grid'));
 assert(dateBar.indexOf('#2e4a6e') !== -1 || dateBar.indexOf('var(--army-blue)') !== -1, '5 date bar is blue');
 assert(css.indexOf('.job-pip') !== -1, '5 status pip');
@@ -184,6 +184,20 @@ assert(notesCss.indexOf('white-space: nowrap') !== -1, '5 notes stay one line');
 assert(notesCss.indexOf('.job-address + .job-notes') !== -1, '5 a line of space between address and notes');
 assert(notesCss.indexOf('margin-top: calc(13px * 1.35)') !== -1, '5 the space is one address line');
 assert(css.indexOf('min-height: calc(100dvh - var(--day-sticky-top, 104px) - 16px)') !== -1, '5 list fills the screen');
+assert(css.indexOf(':root.light') !== -1, '5 light mode');
+const lightCss = css.slice(css.indexOf(':root.light'), css.indexOf('html, body'));
+assert(lightCss.indexOf('#f4f5f7') !== -1, '5 light background');
+assert(lightCss.indexOf('#1c2127') !== -1, '5 light text');
+assert(lightCss.indexOf('#5c6570') !== -1, '5 light muted');
+assert(lightCss.indexOf('#d0d5db') !== -1, '5 light borders');
+assert(lightCss.indexOf('#8a6d1b') !== -1, '5 light times');
+assert(lightCss.indexOf('#1d4e89') !== -1, '5 light units');
+assert(lightCss.indexOf('#2d6a4f') !== -1, '5 light names');
+assert(lightCss.indexOf('#fff') !== -1, '5 light date banner is white');
+assert(lightCss.indexOf('#4a5d23') === -1, '5 clear pip stays out of light mode');
+assert(lightCss.indexOf('#f87171') === -1, '5 problem pip stays out of light mode');
+assert(html.indexOf('id="themeToggle"') !== -1, '5 theme toggle');
+assert(src.indexOf("classList.toggle('light')") !== -1, '5 one class on the root');
 assert(css.indexOf('.job-card.job-row') !== -1, '5 job row');
 const rowCss = css.slice(css.indexOf('.job-card.job-row {'), css.indexOf('.job-card.job-row:hover'));
 assert(rowCss.indexOf('max-height: 36px') === -1, '5 job row is not a single 36px line');

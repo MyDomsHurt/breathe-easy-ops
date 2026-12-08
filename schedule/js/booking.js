@@ -695,11 +695,11 @@ function bookingCardHtml(c, opts) {
     </div>`;
 }
 
-function hitButtonsHtml(hits, picked, form) {
+function hitButtonsHtml(hits, picked) {
   return (hits || []).map((c, i) => {
     const on = picked && String(picked.hubspot_id || '') === String(c.hubspot_id || '') && String(c.hubspot_id || '') !== '';
     const same = picked === c || on;
-    const phone = contactPanelPhone(c, { form });
+    const phone = String(c && c.phone || '').trim();
     return `<button type="button" class="client-flyout-hit${same ? ' on' : ''}" data-pick-i="${i}">
       <strong>${escapeAttr(contactDisplayName(c))}</strong>
       <span class="sub">${escapeAttr(phone)}</span>
@@ -725,7 +725,7 @@ function contactRailHtml(opts = {}) {
     || (!searching && attachedId ? findContactByHubspotId(contacts, attachedId) : null);
   const showHitList = !picked && hits.length > 0;
   const hitStrip = showHitList
-    ? `<div class="client-flyout-hits">${hitButtonsHtml(hits, picked, formState)}</div>`
+    ? `<div class="client-flyout-hits">${hitButtonsHtml(hits, picked)}</div>`
     : (hits.length > 1 ? '' : '');
   const pickedId = String((cardContact && cardContact.hubspot_id) || '').trim();
   const use = contactProfile(cardContact) && pickedId && pickedId !== attachedId
@@ -761,27 +761,29 @@ function changeRailHtml() {
 }
 
 function bindSidePanel(el) {
-  if (!el) return;
-  el.querySelectorAll('[data-pick-i]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
+  if (!el || el._railBound) return;
+  el._railBound = true;
+  el.addEventListener('click', (e) => {
+    const t = e.target;
+    const pick = t && t.closest ? t.closest('[data-pick-i]') : null;
+    if (pick) {
       e.preventDefault();
       e.stopPropagation();
-      showClientHit(clientHitRows[Number(btn.dataset.pickI)]);
-    });
-  });
-  const useBtn = el.querySelector('[data-use-contact]');
-  if (useBtn) {
-    useBtn.addEventListener('click', (e) => {
+      showClientHit(clientHitRows[Number(pick.dataset.pickI)]);
+      return;
+    }
+    const useBtn = t && t.closest ? t.closest('[data-use-contact]') : null;
+    if (useBtn) {
       e.preventDefault();
       e.stopPropagation();
       useClientHit();
-    });
-  }
-  el.querySelectorAll('a.contact-job').forEach((a) => {
-    a.addEventListener('click', (e) => {
+      return;
+    }
+    const job = t && t.closest ? t.closest('a.contact-job') : null;
+    if (job) {
       e.preventDefault();
       e.stopPropagation();
-    });
+    }
   });
 }
 
@@ -813,7 +815,6 @@ function paintSidePanel() {
   };
   paintOneRail('contactRail', contactRailHtml(opts));
   paintOneRail('changeLog', logRailHtml(opts));
-  bindSidePanel($('#contactRail'));
   const logBtn = $('#toggleLog');
   if (logBtn) logBtn.setAttribute('aria-expanded', 'true');
 }
@@ -1219,11 +1220,22 @@ export function bindForm() {
     restoreAddrIfPending();
   });
   ensureClientFlyoutEsc();
+  bindSidePanel($('#contactRail'));
   $('#clientSearch')?.addEventListener('focus', (e) => {
     renderHits(e.target.value);
   });
   $('#clientSearch')?.addEventListener('input', (e) => {
-    renderHits(e.target.value);
+    const value = e.target.value;
+    if (String(value || '').trim().length < 3) {
+      clearClientHitTimer();
+      renderHits(value);
+      return;
+    }
+    clearClientHitTimer();
+    clientSearchTimer = setTimeout(() => {
+      clientSearchTimer = 0;
+      renderHits(value);
+    }, CLIENT_SEARCH_WAIT);
   });
   $('#clientName')?.addEventListener('input', (e) => {
     form.client_name = e.target.value;
@@ -1379,15 +1391,37 @@ let clientHitRows = [];
 let clientHitPicked = null;
 let clientHitQuery = '';
 let clientEscBound = false;
+let clientSearchTimer = 0;
+const CLIENT_SEARCH_WAIT = 180;
+
+function clearClientHitTimer() {
+  if (!clientSearchTimer) return;
+  clearTimeout(clientSearchTimer);
+  clientSearchTimer = 0;
+}
 
 function clientSearchOpen() {
   return clientHitRows.length > 0 || !!clientHitPicked;
 }
 
 function closeClientSearch() {
+  clearClientHitTimer();
   clientHitRows = [];
   clientHitPicked = null;
   clientHitQuery = '';
+}
+
+function dropHitList() {
+  const rail = $('#contactRail');
+  if (!rail || !rail.querySelector) return;
+  const box = rail.querySelector('.client-flyout-hits');
+  if (box && box.remove) box.remove();
+  const body = rail.querySelector('.contact-rail-body');
+  const text = body ? String(body.textContent || '').trim() : String(rail.textContent || '').trim();
+  if (text) return;
+  rail.hidden = true;
+  if (rail.setAttribute) rail.setAttribute('hidden', '');
+  rail.innerHTML = '';
 }
 
 function ensureClientFlyoutEsc() {
@@ -1426,17 +1460,25 @@ function useClientHit() {
 }
 
 function bookingClientHits(q) {
+  const s = String(q || '').trim();
+  if (s.length < 3) return [];
   const list = allContacts();
   const rows = Array.isArray(list) ? list : [];
-  const s = String(q || '').trim();
-  const hits = s ? rows.filter((c) => matchesBookingClient(c, s)) : rows.slice();
+  const hits = rows.filter((c) => matchesBookingClient(c, s));
   hits.sort((a, b) => contactDisplayName(a).localeCompare(contactDisplayName(b)));
   return hits;
 }
 
 function renderHits(q) {
   clientHitQuery = String(q || '');
-  const hits = bookingClientHits(q);
+  const s = clientHitQuery.trim();
+  if (s.length < 3) {
+    const had = clientHitRows.length > 0;
+    clientHitRows = [];
+    if (had) dropHitList();
+    return;
+  }
+  const hits = bookingClientHits(s);
   clientHitRows = hits;
   if (clientHitPicked) {
     const id = String(clientHitPicked.hubspot_id || '');

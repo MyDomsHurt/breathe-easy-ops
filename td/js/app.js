@@ -422,10 +422,9 @@ function dayStripLabel(iso, count, team) {
   const d = new Date(String(iso || '') + 'T00:00:00');
   if (isNaN(d.getTime())) return '';
   const dd = String(d.getDate()).padStart(2, '0');
-  const n = Number(count) || 0;
-  const jobs = n + (n === 1 ? ' JOB' : ' JOBS');
+  const wd = DAY_HEAD_WD[d.getDay()].toUpperCase();
   const who = String(team || '').trim().toUpperCase();
-  const head = dd + ' ' + DAY_HEAD_MO_UP[d.getMonth()] + ' \u00b7 ' + jobs;
+  const head = wd + ' ' + dd + ' ' + DAY_HEAD_MO_UP[d.getMonth()];
   return who ? head + ' \u00b7 ' + who : head;
 }
 
@@ -1290,8 +1289,8 @@ function jobCard(j) {
   const address = billingAddressHtml(j);
   return '<article class="job-card job-row" data-id="' + esc(j.job_id) + '">' +
     '<span class="job-time">' + time + '</span>' +
-    '<span class="job-client">' + esc(j.client_name) + '</span>' +
     acsCellsHtml(j.acs) +
+    '<span class="job-client">' + esc(j.client_name) + '</span>' +
     '<span class="job-pip is-' + listStatusKind(j) + '"></span>' +
     (address ? '<p class="job-address">' + address + '</p>' : '') +
     jobNotesLine(j) +

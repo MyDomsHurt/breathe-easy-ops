@@ -7,6 +7,7 @@
   --line: #2e343c;
   --ok: #4ade80;
   --note: #fbbf24;
+  --unit-blue: #7eb6e6;
   --army-green: #4a5d23;
   --army-blue: #2e4a6e;
   --army-yellow: #c9a227;
@@ -276,9 +277,6 @@ main {
 .day-section.is-closed {
   background: var(--bg);
 }
-.day-section.is-closed .day-heading-date {
-  color: var(--muted);
-}
 .day-header-sticky {
   position: relative;
   top: auto;
@@ -305,7 +303,7 @@ main {
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--ink);
+  color: var(--note);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -397,7 +395,7 @@ body.jobs-week-view {
 }
 .job-card.job-row {
   display: grid;
-  grid-template-columns: 7ch minmax(0, 1fr) 14ch 6px;
+  grid-template-columns: 7ch minmax(0, max-content) minmax(0, 1fr) 6px;
   column-gap: 8px;
   row-gap: 4px;
   align-items: center;
@@ -430,42 +428,48 @@ body.jobs-week-view {
   font-feature-settings: "tnum" 1;
 }
 .job-time {
-  grid-column: 1;
-  grid-row: 1;
   font-size: 13px;
   line-height: 1.2;
-  color: var(--ink);
+  color: var(--note);
   white-space: nowrap;
 }
-.job-client {
-  grid-column: 2;
+.job-card.job-row > .job-time {
+  grid-column: 1;
   grid-row: 1;
+}
+.job-client {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
-  color: var(--ink);
+  color: var(--ok);
 }
-.job-acs {
+.job-card.job-row > .job-client {
   grid-column: 3;
   grid-row: 1;
-  display: block;
-  width: 14ch;
+}
+.job-acs {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  max-width: 18ch;
   overflow: hidden;
   white-space: nowrap;
-  text-align: right;
-  font-size: 13px;
-  line-height: 1.2;
-  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--unit-blue);
+}
+.job-card.job-row > .job-acs {
+  grid-column: 2;
+  grid-row: 1;
 }
 .job-ac {
   display: inline-block;
-  min-width: 4ch;
-  margin-left: 4px;
-  text-align: right;
+  text-align: left;
 }
 .job-pip {
   grid-column: 4;
@@ -501,7 +505,7 @@ body.jobs-week-view {
   font-size: 11px;
   font-weight: 400;
   line-height: 1.3;
-  color: var(--muted);
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -531,7 +535,14 @@ body.jobs-week-view {
   user-select: none;
 }
 .lunch-row .job-time,
-.lunch-row .lunch-time,
+.lunch-row .lunch-time {
+  color: var(--note);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 36px;
+}
 .lunch-row .job-client,
 .lunch-row .lunch-label {
   color: var(--muted);

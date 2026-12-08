@@ -160,6 +160,29 @@ assert(jeffHtml.indexOf('2026-10-20') === -1, 'name-matched job stays out');
 assert(jeffHtml.indexOf('Stream') === -1 && jeffHtml.indexOf('Deals') === -1, 'empty fields omitted');
 print('ok 5b Jeff Lamb record: HubSpot id, New Territories, no job, no dashes');
 
+const hank = {
+  first_name: 'Ming Han Hank Huang',
+  last_name: '',
+  hubspot_id: '553205351145',
+  phone: '+85221519098',
+};
+const hankHtml = paneHtml(hank, {
+  today,
+  jobs: [
+    job({
+      job_id: 'hank-job',
+      client_name: 'Ming Han Hank Huang',
+      mobile: '+6421519098',
+      phone_cc: '64',
+      phone_national: '21519098',
+      hubspot_id: '',
+    }),
+  ],
+});
+assert(hankHtml.indexOf('+6421519098') !== -1, 'hank pane shows +64');
+assert(hankHtml.indexOf('+85221519098') === -1, 'hank pane does not force +852');
+print('ok 5c Ming Han Hank Huang pane shows +64');
+
 assert(formatContactJobDate('2026-03-25') === '25 Mar 2026', 'kwan last date ' + formatContactJobDate('2026-03-25'));
 const kwan = {
   first_name: 'Jeff',
@@ -225,9 +248,9 @@ print('ok 6 boot URL reader; job row opens an in-app tab');
 
 const html = readSrc('../index.html');
 assert(html.indexOf('id="viewContacts"') !== -1, 'same contacts page');
-assert(html.indexOf('js/app.js?v=173') !== -1, 'app cache');
+assert(html.indexOf('js/app.js?v=174') !== -1, 'app cache');
 assert(html.indexOf('css/app.css?v=129') !== -1, 'css cache');
-assert(appSrc.indexOf("from './contacts.js?v=8'") !== -1, 'contacts cache');
+assert(appSrc.indexOf("from './contacts.js?v=9'") !== -1, 'contacts cache');
 assert(appSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'contact-jobs cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('minmax(200px, 280px) minmax(0, 1fr)') !== -1, 'table narrows; card fills');

@@ -506,6 +506,45 @@ assert(rawHtml.indexOf('+6592399288') !== -1, 'hubspot phone starting 65 shows +
 assert(rawHtml.indexOf('+85292399288') === -1, 'phone starting 65 is not forced to +852');
 print('ok 6b card phone matches the drawer and keeps 65');
 
+const hank = {
+  first_name: 'Ming Han Hank Huang',
+  last_name: '',
+  hubspot_id: '553205351145',
+  phone: '+85221519098',
+};
+const hankForm = {
+  job_id: 'hank-job',
+  client_name: 'Ming Han Hank Huang',
+  hubspot_id: '',
+  mobile: '+6421519098',
+  phone_cc: '64',
+  phone_national: '21519098',
+  changes: [],
+};
+const hankHtml = sidePanelHtml({
+  form: hankForm,
+  contacts: [hank],
+  jobs: [],
+  hits: [hank],
+  picked: hank,
+  editing: true,
+});
+const hankPhoneAt = hankHtml.indexOf('>Profile Phone Number<');
+const hankRow = hankPhoneAt === -1 ? '' : hankHtml.slice(hankPhoneAt, hankHtml.indexOf('</div>', hankPhoneAt));
+assert(hankRow.indexOf('+6421519098') !== -1, 'hank card shows +64 ' + hankRow);
+assert(hankHtml.indexOf('+85221519098') === -1, 'hank card does not force +852');
+const hankHits = sidePanelHtml({
+  form: hankForm,
+  contacts: [hank],
+  jobs: [],
+  hits: [hank],
+  picked: null,
+  editing: true,
+});
+assert(hankHits.indexOf('+6421519098') !== -1, 'hank list shows +64');
+assert(hankHits.indexOf('+85221519098') === -1, 'hank list does not force +852');
+print('ok 6c Ming Han Hank Huang shows +64');
+
 const bookingSrc = readSrc('booking.js');
 const appSrc = readSrc('app.js');
 const html = readSrc('../index.html');
@@ -565,11 +604,11 @@ assert(applyBody.indexOf('form.address = picked.address') !== -1, 'address comes
 assert(applyBody.indexOf('parsed.composed') === -1, 'Address box stays the full line');
 assert(bookingSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'booking contact-jobs cache');
 assert(bookingSrc.indexOf("from './contacts.js") === -1, 'booking does not import contacts pane');
-assert(bookingSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'booking contacts-query cache');
+assert(bookingSrc.indexOf("from './contacts-query.js?v=3'") !== -1, 'booking contacts-query cache');
 assert(bookingSrc.indexOf('no changes yet') !== -1, 'empty log copy');
-assert(appSrc.indexOf("from './booking.js?v=81'") !== -1, 'app booking cache');
-assert(appSrc.indexOf("from './contacts-query.js?v=2'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=173') !== -1, 'index app cache');
+assert(appSrc.indexOf("from './booking.js?v=82'") !== -1, 'app booking cache');
+assert(appSrc.indexOf("from './contacts-query.js?v=3'") !== -1, 'app contacts-query cache');
+assert(html.indexOf('js/app.js?v=174') !== -1, 'index app cache');
 assert(html.indexOf('css/app.css?v=129') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');

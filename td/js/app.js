@@ -1245,6 +1245,40 @@ function jobNotesLine(j) {
   return '<p class="job-notes">' + esc(notes) + '</p>';
 }
 
+function billingField(value) {
+  return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+}
+
+function billingDistrict(j) {
+  return billingField(j && j.address_territory) || billingField(j && j.district);
+}
+
+function billingPlaceLine(j) {
+  const city = billingField(j && j.address_place);
+  const district = billingDistrict(j);
+  const street = billingField(j && j.address_street);
+  if (city && district) return city + ', (' + district + ')';
+  if (city) return city;
+  if (district && street) return '(' + district + ')';
+  return '';
+}
+
+function billingAddressText(j) {
+  const street = billingField(j && j.address_street);
+  const place = billingPlaceLine(j);
+  if (street && place) return street + '\n' + place;
+  return street || place;
+}
+
+function billingAddressHtml(j) {
+  const street = billingField(j && j.address_street);
+  const place = billingPlaceLine(j);
+  if (!street && !place) return '';
+  const streetHtml = street ? '<span class="address-street">' + esc(street) + '</span>' : '';
+  const placeHtml = place ? '<span class="address-place">' + esc(place) + '</span>' : '';
+  return streetHtml + placeHtml;
+}
+
 function jobCard(j) {
   const time = esc(displayTime(j));
   if (isBackToOffice(j)) {
@@ -1253,13 +1287,13 @@ function jobCard(j) {
       '<span class="job-client">Back to office</span>' +
     '</article>';
   }
-  const address = displayAddress(j && j.address, j && j.district);
+  const address = billingAddressHtml(j);
   return '<article class="job-card job-row" data-id="' + esc(j.job_id) + '">' +
     '<span class="job-time">' + time + '</span>' +
     '<span class="job-client">' + esc(j.client_name) + '</span>' +
     acsCellsHtml(j.acs) +
     '<span class="job-pip is-' + listStatusKind(j) + '"></span>' +
-    (address ? '<p class="job-address">' + esc(address) + '</p>' : '') +
+    (address ? '<p class="job-address">' + address + '</p>' : '') +
     jobNotesLine(j) +
   '</article>';
 }
@@ -1867,9 +1901,9 @@ function bindTechNotes(job) {
 }
 
 function modalBodyHtml(j, mapsRow) {
-  const shownAddr = displayAddress(j && j.address, j && j.district);
+  const shownAddr = billingAddressHtml(j);
   const addr = shownAddr
-    ? '<div class="modal-address copy-line"><div class="modal-address-text">' + esc(shownAddr) + '</div>' +
+    ? '<div class="modal-address copy-line"><div class="modal-address-text">' + shownAddr + '</div>' +
       '<button type="button" class="copy-btn" data-copy="address">Copy</button></div>'
     : '';
   const acsLine = acsPlain(j && j.acs).join(' ');
@@ -1929,7 +1963,7 @@ function openModal(j) {
         const kind = btn.getAttribute('data-copy');
         const text = kind === 'phone'
           ? (formatMobile(j.mobile) || String(j.mobile || '').trim())
-          : displayAddress(j.address, j.district);
+          : billingAddressText(j);
         const restore = btn.getAttribute('data-copy-label') || 'Copy';
         copyText(text).then(function () {
           flashVanBtn(btn, 'Copied', restore);

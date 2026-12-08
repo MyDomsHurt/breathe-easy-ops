@@ -3,6 +3,7 @@
   --bg: #1c2127;
   --ink: #e8e6e3;
   --muted: #8b939e;
+  --ink-dim: #b7bec6;
   --line: #2e343c;
   --ok: #4ade80;
   --note: #fbbf24;
@@ -17,6 +18,23 @@ html, body {
   color: var(--ink);
   font-family: var(--sans);
   font-size: 13px;
+}
+#appRoot {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+#appRoot > .max-w-7xl {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .hidden { display: none !important; }
@@ -216,6 +234,10 @@ main > .flex.items-center.justify-between { display: none !important; }
 main {
   width: 100% !important;
   max-width: 100% !important;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 #jobsContainer,
@@ -225,6 +247,10 @@ main {
   min-width: 0;
 }
 #jobsContainer {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -232,6 +258,10 @@ main {
   position: relative;
   isolation: isolate;
   overflow: visible;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: calc(100dvh - var(--day-sticky-top, 104px) - 16px);
   margin: 0 0 8px;
   padding: 0;
   border: 0;
@@ -249,6 +279,7 @@ main {
 .day-header-sticky {
   position: relative;
   top: auto;
+  flex: 0 0 auto;
   background: var(--bg);
   padding: 8px;
   margin: 0;
@@ -259,6 +290,9 @@ main {
 .day-section > .grid,
 .day-section > .job-list {
   position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
   padding: 0;
 }
 .day-heading-date {
@@ -294,6 +328,7 @@ body.jobs-week-view {
 }
 #jobsContainer.jobs-week-strip {
   display: flex;
+  flex-direction: row;
   flex-wrap: nowrap;
   align-items: flex-start;
   gap: 8px;
@@ -345,6 +380,7 @@ body.jobs-week-view {
 .job-list {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   gap: 0;
 }
 .job-card {
@@ -360,11 +396,13 @@ body.jobs-week-view {
   display: grid;
   grid-template-columns: 7ch minmax(0, 1fr) 14ch 6px;
   column-gap: 8px;
+  row-gap: 4px;
   align-items: center;
-  height: 36px;
+  align-content: start;
+  flex: 1 0 auto;
+  height: auto;
   min-height: 36px;
-  max-height: 36px;
-  padding: 0 8px;
+  padding: 8px;
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
@@ -389,28 +427,35 @@ body.jobs-week-view {
   font-feature-settings: "tnum" 1;
 }
 .job-time {
+  grid-column: 1;
+  grid-row: 1;
   font-size: 13px;
-  line-height: 36px;
+  line-height: 1.2;
   color: var(--ink);
   white-space: nowrap;
 }
 .job-client {
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  line-height: 36px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
   color: var(--ink);
 }
 .job-acs {
+  grid-column: 3;
+  grid-row: 1;
   display: block;
   width: 14ch;
   overflow: hidden;
   white-space: nowrap;
   text-align: right;
   font-size: 13px;
-  line-height: 36px;
+  line-height: 1.2;
   color: var(--ink);
 }
 .job-ac {
@@ -420,10 +465,36 @@ body.jobs-week-view {
   text-align: right;
 }
 .job-pip {
+  grid-column: 4;
+  grid-row: 1;
   width: 6px;
   height: 6px;
   border-radius: 2px;
   justify-self: end;
+}
+.job-address {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ink-dim);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.job-notes {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin: 0;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .job-pip.is-clear { background: var(--ok); }
 .job-pip.is-note { background: var(--note); }
@@ -434,6 +505,7 @@ body.jobs-week-view {
   grid-template-columns: 7ch minmax(0, 1fr);
   column-gap: 8px;
   align-items: center;
+  flex: 0 0 auto;
   height: 36px;
   min-height: 36px;
   max-height: 36px;

@@ -135,7 +135,7 @@ export function cardMenuHtml(job, jobs) {
   return '<button type="button" role="menuitem" data-card-act="move">Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="mark">Flag to Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="tentative"><span class="card-menu-label">Tentative</span>' + tick + '</button>'
-    + '<button type="button" role="menuitem" data-card-act="ghost">create ghost appointment</button>'
+    + '<button type="button" role="menuitem" data-card-act="ghost">Create ghost appointment</button>'
     + keep
     + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>'
     + '<div class="card-menu-flags">'
@@ -208,6 +208,13 @@ function ghostSlot(dest) {
 
 export function jobIsGhost(job) {
   return !!(job && (job.ghost === true || job.ghost === 'true'));
+}
+
+export function jobShowsGhostHold(job, jobs) {
+  if (!job || !job.job_id) return false;
+  if (jobIsGhost(job)) return true;
+  const list = Array.isArray(jobs) ? jobs : allJobs();
+  return !!linkedGhostPartner(job, list);
 }
 
 export function linkedGhostPartner(job, jobs) {

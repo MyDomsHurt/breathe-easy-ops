@@ -5,6 +5,7 @@ import {
   createGhostJob,
   ghostHoldLine,
   ghostJobInput,
+  jobShowsGhostHold,
   keepLinkedJob,
   keepPatch,
   linkedGhostPartner,
@@ -251,7 +252,7 @@ assert(removed2.length === 1 && removed2[0] === ghost.job_id, '6 keeping the ori
 print('ok 6 keep deletes the other linked job only');
 
 const plainMenu = cardMenuHtml(otherJob, jobs);
-assert(plainMenu.indexOf('create ghost appointment') !== -1, '7 menu offers a ghost');
+assert(plainMenu.indexOf('Create ghost appointment') !== -1, '7 menu offers a ghost');
 assert(plainMenu.indexOf('Keep this one') === -1, '7 unlinked menu has no keep');
 assert(plainMenu.indexOf('Reschedule') !== -1, '7 reschedule stays');
 const linkedMenu = cardMenuHtml(ghost, jobs);
@@ -270,7 +271,13 @@ const card = boardCardHtml(ghost, false, true);
 assert(card.indexOf('is-ghost') !== -1, '9 ghost class');
 assert(card.indexOf('>HOLD<') !== -1, '9 HOLD mark');
 assert(card.indexOf('is-tentative') !== -1, '9 ghost is also tentative');
-const plainCard = boardCardHtml(Object.assign({}, src, { status: 'tentative' }), false, true);
+const pair = [src, ghost];
+assert(jobShowsGhostHold(src, pair) === true, '9 original is linked');
+assert(jobShowsGhostHold(ghost, pair) === true, '9 ghost is linked');
+assert(jobShowsGhostHold(otherJob, pair) === false, '9 a third job is not a hold');
+const originalCard = boardCardHtml(src, false, true, pair);
+assert(originalCard.indexOf('is-ghost') !== -1 && originalCard.indexOf('>HOLD<') !== -1, '9 original card shows the hold');
+const plainCard = boardCardHtml(Object.assign({}, src, { status: 'tentative' }), false, true, [src]);
 assert(plainCard.indexOf('is-ghost') === -1 && plainCard.indexOf('HOLD') === -1, '9 a tentative card is not a hold');
 print('ok 9 ghost card');
 
@@ -310,9 +317,10 @@ assert(cellBody.indexOf('#dbeafe') !== -1 && cellBody.indexOf('#2563eb') !== -1,
 assert(css.indexOf('#viewBoard.is-ghost-place #boardMount .roster-cell.is-full:not(.is-ghost-place)') !== -1, '10 closed days stay grey');
 assert(css.indexOf('background: #e8eef3') !== -1, '10 grey stays');
 assert(boardSrc.indexOf('is-ghost') !== -1 && boardSrc.indexOf('>HOLD<') !== -1, '10 card source');
-assert(appSrc.indexOf("from './booking.js?v=85'") !== -1, '10 booking cache');
-assert(appSrc.indexOf("from './board.js?v=42'") !== -1, '10 board cache');
-assert(html.indexOf('js/app.js?v=177') !== -1, '10 app cache');
+assert(appSrc.indexOf("from './booking.js?v=86'") !== -1, '10 booking cache');
+assert(appSrc.indexOf("from './board.js?v=43'") !== -1, '10 board cache');
+assert(boardSrc.indexOf("from './booking.js?v=86'") !== -1, '10 board uses the same booking module');
+assert(html.indexOf('js/app.js?v=178') !== -1, '10 app cache');
 assert(html.indexOf('css/app.css?v=130') !== -1, '10 css cache');
 print('ok 10 reschedule tint, save, and cache stay apart from the hold');
 

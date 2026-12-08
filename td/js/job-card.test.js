@@ -95,11 +95,11 @@ assert(css.indexOf('#86efac') === -1, '3 today is not a green box');
 assert(css.indexOf('day-flag-tomorrow') === -1, '3 no tomorrow badge style');
 print('ok 3 one background, no white panel, today is not a green box');
 
-assert(html.indexOf('css/app.css?v=64') !== -1, '4 css cache');
+assert(html.indexOf('css/app.css?v=65') !== -1, '4 css cache');
 assert(html.indexOf('js/app.js?v=77') !== -1, '4 js cache');
 assert(html.indexOf('Performance') === -1, '4 Performance stays gone');
 assert(html.indexOf('id="be-app-switch"') !== -1, '4 Live Schedule header');
-print('ok 4 cache css/app.css?v=64 js/app.js?v=77; no Performance');
+print('ok 4 cache css/app.css?v=65 js/app.js?v=77; no Performance');
 
 function fnBody(src, name) {
   const start = src.indexOf('function ' + name);
@@ -181,6 +181,8 @@ assert(notesCss.indexOf('color: var(--ink)') !== -1, '5 notes stay light');
 assert(notesCss.indexOf('color: var(--muted)') === -1, '5 notes are not muted');
 assert(notesCss.indexOf('text-overflow: ellipsis') !== -1, '5 notes truncate to one line');
 assert(notesCss.indexOf('white-space: nowrap') !== -1, '5 notes stay one line');
+assert(notesCss.indexOf('.job-address + .job-notes') !== -1, '5 a line of space between address and notes');
+assert(notesCss.indexOf('margin-top: calc(13px * 1.35)') !== -1, '5 the space is one address line');
 assert(css.indexOf('min-height: calc(100dvh - var(--day-sticky-top, 104px) - 16px)') !== -1, '5 list fills the screen');
 assert(css.indexOf('.job-card.job-row') !== -1, '5 job row');
 const rowCss = css.slice(css.indexOf('.job-card.job-row {'), css.indexOf('.job-card.job-row:hover'));

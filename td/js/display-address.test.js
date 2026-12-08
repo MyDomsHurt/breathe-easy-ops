@@ -87,9 +87,9 @@ assert(globalThis.__disp(full, 'N-T').indexOf('Flat E') !== -1, '2 keeps the uni
 assert(globalThis.__disp(full, 'N-T').indexOf('Pak Shek Kok') !== -1, '2 keeps the place');
 print('ok 2 cleaned card is unit, street, place, (N-T)');
 
-assert(html.indexOf('js/app.js?v=75') !== -1, '3 js cache');
-assert(html.indexOf('css/app.css?v=62') !== -1, '3 css cache');
-print('ok 3 cache js/app.js?v=75');
+assert(html.indexOf('js/app.js?v=76') !== -1, '3 js cache');
+assert(html.indexOf('css/app.css?v=63') !== -1, '3 css cache');
+print('ok 3 cache js/app.js?v=76');
 
 eval(
   fnBody(src, 'esc') + '\n' +

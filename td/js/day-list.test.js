@@ -83,6 +83,16 @@ assert(globalThis.__mon === 'Mon, 12 Oct', '4 Monday heading helper is Mon, 12 O
 assert(globalThis.__fri === 'Fri, 16 Oct', '4 Friday heading helper is Fri, 16 Oct got ' + globalThis.__fri);
 assert(src.indexOf("'Oct'") !== -1, '4 Oct is not clipped to O');
 assert(css.indexOf('.day-heading-date') !== -1, '4 heading date does not wrap');
+eval(
+  'var DAY_HEAD_WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];\n' +
+  'var DAY_HEAD_MO_UP = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];\n' +
+  fnBody(src, 'dayStripLabel') + '\n' +
+  'globalThis.__strip = dayStripLabel("2026-12-07", 4, "Matthew");\n' +
+  'globalThis.__stripBare = dayStripLabel("2026-12-07", 0, "");\n'
+);
+assert(globalThis.__strip === 'MON 07 DEC · MATTHEW', '4 day header is the day got ' + globalThis.__strip);
+assert(globalThis.__strip.indexOf('JOB') === -1, '4 job count is gone');
+assert(globalThis.__stripBare === 'MON 07 DEC', '4 day without a team got ' + globalThis.__stripBare);
 print('ok 4 Friday heading is Fri, 16 Oct');
 
 const headCss = css.slice(css.indexOf('.day-header-sticky {'), css.indexOf('.day-section > .grid'));
@@ -97,9 +107,9 @@ assert(cardBody.indexOf('day-heading-date') === -1, '5 date is not inside jobCar
 assert(cardBody.indexOf('day-whos-on') === -1, '5 team line is not inside jobCard');
 assert(src.indexOf('function vanRequestText') !== -1, '5 vanRequestText stays');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '5 auth cache stays');
-assert(html.indexOf('css/app.css?v=62') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=75') !== -1, '5 js cache');
-print('ok 5 heading sits above the card, not inside it; cache v=62/v=75');
+assert(html.indexOf('css/app.css?v=63') !== -1, '5 css cache');
+assert(html.indexOf('js/app.js?v=76') !== -1, '5 js cache');
+print('ok 5 heading sits above the card, not inside it; cache v=63/v=76');
 
 const renderDateFn = fnBody(src, 'renderByDate');
 assert(renderDateFn.indexOf('currentFilters.day || todayISO()') !== -1, '6 opens on today');

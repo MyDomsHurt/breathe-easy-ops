@@ -1248,14 +1248,18 @@ function billingField(value) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
 }
 
+function billingStreet(j) {
+  return billingField(j && j.address_street) || billingField(j && j.address_line1);
+}
+
 function billingDistrict(j) {
-  return billingField(j && j.address_territory) || billingField(j && j.district);
+  return billingField(j && j.district);
 }
 
 function billingPlaceLine(j) {
   const city = billingField(j && j.address_place);
   const district = billingDistrict(j);
-  const street = billingField(j && j.address_street);
+  const street = billingStreet(j);
   if (city && district) return city + ', (' + district + ')';
   if (city) return city;
   if (district && street) return '(' + district + ')';
@@ -1263,14 +1267,14 @@ function billingPlaceLine(j) {
 }
 
 function billingAddressText(j) {
-  const street = billingField(j && j.address_street);
+  const street = billingStreet(j);
   const place = billingPlaceLine(j);
   if (street && place) return street + '\n' + place;
   return street || place;
 }
 
 function billingAddressHtml(j) {
-  const street = billingField(j && j.address_street);
+  const street = billingStreet(j);
   const place = billingPlaceLine(j);
   if (!street && !place) return '';
   const streetHtml = street ? '<span class="address-street">' + esc(street) + '</span>' : '';

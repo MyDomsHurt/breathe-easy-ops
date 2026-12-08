@@ -1,4 +1,5 @@
 import { contactDisplayName, contactHasAddress, phoneDigits, phoneTail8 } from '../../shared/contact.js';
+import { parsePhone } from '../../shared/phone-parse.js';
 
 export function matchesContactQuery(c, query) {
   const s = String(query || '').trim().toLowerCase();
@@ -95,6 +96,56 @@ export function searchBookingClients(list, query, limit = 7) {
   const n = Number(limit);
   const cap = Number.isFinite(n) && n > 0 ? n : 7;
   return hits.slice(0, cap);
+}
+
+function phoneDigitsOnly(value) {
+  return String(value == null ? '' : value).replace(/\D/g, '');
+}
+
+function storedPhone(record) {
+  const cc = phoneDigitsOnly(record && record.phone_cc);
+  const national = phoneDigitsOnly(record && record.phone_national);
+  if (cc && national) return '+' + cc + national;
+  return String(record && record.mobile || '').trim();
+}
+
+function samePhoneRecord(contact, record) {
+  if (!contact || !record) return false;
+  const id = String(contact.hubspot_id || '').trim();
+  const other = String(record.hubspot_id || '').trim();
+  if (id && other && id === other) return true;
+  const name = contactDisplayName(contact);
+  const client = String(record.client_name || '').trim();
+  if (name && name !== '—' && client && name === client) return true;
+  const tail = phoneTail8(contact.phone);
+  const otherTail = phoneTail8(record.phone_national || record.mobile);
+  const cc = phoneDigitsOnly(record.phone_cc);
+  return !!(tail && otherTail && tail === otherTail && cc);
+}
+
+export function contactPanelPhone(contact, opts = {}) {
+  const records = [];
+  if (opts.form) records.push(opts.form);
+  const jobs = Array.isArray(opts.jobs) ? opts.jobs : [];
+  jobs.forEach((job) => {
+    if (!job || job.deleted === true || job.deleted === 'true') return;
+    records.push(job);
+  });
+  for (let i = 0; i < records.length; i += 1) {
+    const record = records[i];
+    if (!samePhoneRecord(contact, record)) continue;
+    const phone = storedPhone(record);
+    if (phone) return phone;
+  }
+  const raw = String(contact && contact.phone || '').trim();
+  if (!raw) return '';
+  const parsed = parsePhone(raw);
+  if (!parsed.full) return raw;
+  if (String(parsed.country) === '852') {
+    const digits = phoneDigitsOnly(raw);
+    if (!digits.startsWith('852') && digits.length !== 8) return raw;
+  }
+  return parsed.full;
 }
 
 export function bookingFieldsFromContact(c) {

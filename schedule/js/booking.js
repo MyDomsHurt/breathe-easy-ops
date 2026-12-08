@@ -3,7 +3,7 @@ import { overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from
 import { canPlaceJobOnTeamDay } from './team-day.js?v=5';
 import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=17';
 import { allContacts } from './contacts-store.js?v=1';
-import { bookingFieldsFromContact, matchesBookingClient } from './contacts-query.js?v=2';
+import { bookingFieldsFromContact, contactPanelPhone, matchesBookingClient } from './contacts-query.js?v=3';
 import {
   contactJobFields,
   contactJobHref,
@@ -439,20 +439,13 @@ function contactPropRow(label, value, kind) {
   return `<div class="contact-kv contact-prop"><dt>${escapeAttr(label)}</dt><dd><span class="copy-src">${escapeAttr(v)}</span>${copyButton(kind)}</dd></div>`;
 }
 
-function cardPhoneValue(c, form) {
-  const id = String((c && c.hubspot_id) || '').trim();
-  const attached = String((form && form.hubspot_id) || '').trim();
-  const drawer = form && form.mobile != null ? String(form.mobile).trim() : '';
-  if (id && id === attached && drawer) return drawer;
-  const raw = c && c.phone != null ? String(c.phone).trim() : '';
-  if (!raw) return '';
-  const parsed = parsePhone(raw);
-  return parsed.full || raw;
+function cardPhoneValue(c, form, jobs) {
+  return contactPanelPhone(c, { form, jobs });
 }
 
-function contactPropsHtml(c, form) {
+function contactPropsHtml(c, form, jobs) {
   return CONTACT_PROPS.map(([label, key]) => {
-    const value = key === 'phone' ? cardPhoneValue(c, form) : (c && c[key]);
+    const value = key === 'phone' ? cardPhoneValue(c, form, jobs) : (c && c[key]);
     return contactPropRow(label, value, key);
   }).join('');
 }
@@ -696,19 +689,20 @@ function bookingCardHtml(c, opts) {
   const deals = (c.deals != null && c.deals !== '') ? String(c.deals) : '';
   return `<div class="contact-pane-body">
       ${nameHtml}
-      ${contactPropsHtml(c, opts && opts.form)}
+      ${contactPropsHtml(c, opts && opts.form, opts && opts.jobs)}
       ${kvRow('HubSpot deals', deals)}
       ${bookingJobsHtml(c, opts && opts.jobs, opts && opts.today)}
     </div>`;
 }
 
-function hitButtonsHtml(hits, picked) {
+function hitButtonsHtml(hits, picked, form, jobs) {
   return (hits || []).map((c, i) => {
     const on = picked && String(picked.hubspot_id || '') === String(c.hubspot_id || '') && String(c.hubspot_id || '') !== '';
     const same = picked === c || on;
+    const phone = contactPanelPhone(c, { form, jobs });
     return `<button type="button" class="client-flyout-hit${same ? ' on' : ''}" data-pick-i="${i}">
       <strong>${escapeAttr(contactDisplayName(c))}</strong>
-      <span class="sub">${escapeAttr(c.phone || '')}</span>
+      <span class="sub">${escapeAttr(phone)}</span>
     </button>`;
   }).join('');
 }
@@ -731,7 +725,7 @@ function contactRailHtml(opts = {}) {
     || (!searching && attachedId ? findContactByHubspotId(contacts, attachedId) : null);
   const showHitList = !picked && hits.length > 0;
   const hitStrip = showHitList
-    ? `<div class="client-flyout-hits">${hitButtonsHtml(hits, picked)}</div>`
+    ? `<div class="client-flyout-hits">${hitButtonsHtml(hits, picked, formState, jobs)}</div>`
     : (hits.length > 1 ? '' : '');
   const pickedId = String((cardContact && cardContact.hubspot_id) || '').trim();
   const use = contactProfile(cardContact) && pickedId && pickedId !== attachedId

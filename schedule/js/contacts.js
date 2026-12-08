@@ -1,7 +1,7 @@
 import { contactDisplayName } from '../../shared/contact.js';
 import { allContacts, importContacts, usingContactsFirestore } from './contacts-store.js?v=1';
 import { contactsFromCsv } from './contacts-import.js?v=3';
-import { queryContacts, uniqueContactValues } from './contacts-query.js?v=2';
+import { contactPanelPhone, queryContacts, uniqueContactValues } from './contacts-query.js?v=3';
 import {
   contactJobFields,
   contactJobHref,
@@ -102,7 +102,7 @@ export function paneHtml(c, opts) {
   if (!c) {
     return `<div class="contact-pane-empty">Select a contact</div>`;
   }
-  const phone = text(c.phone);
+  const phone = contactPanelPhone(c, { jobs: opts && opts.jobs });
   const phoneDd = phone
     ? `${esc(phone)} <button type="button" class="ghost-btn contact-copy" data-copy-phone="${esc(phone)}">Copy</button>`
     : '';
@@ -164,7 +164,7 @@ export function renderContacts(el, opts = {}) {
               const on = selected && c.hubspot_id === selected.hubspot_id ? ' on' : '';
               return `<tr class="contacts-row${on}" data-contact="${esc(c.hubspot_id)}">
                 <td>${esc(contactDisplayName(c))}</td>
-                <td>${esc(c.phone || '')}</td>
+                <td>${esc(contactPanelPhone(c, { jobs: opts.jobs }))}</td>
               </tr>`;
             }).join('') || `<tr><td colspan="2" class="contacts-empty-sub">No matches</td></tr>`}
           </tbody>

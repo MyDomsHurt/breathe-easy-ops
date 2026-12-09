@@ -4255,7 +4255,8 @@ p.hubspot-id-line {
 .word-flag[data-flag="earlyStart"].is-on::after,
 .word-flag[data-flag="earlyFinish"].is-on::after,
 .word-flag[data-flag="lateStart"].is-on::after,
-.word-flag[data-flag="lateFinish"].is-on::after {
+.word-flag[data-flag="lateFinish"].is-on::after,
+.word-flag[data-flag="collab"].is-on::after {
   content: " ✓";
   margin-left: auto;
   color: inherit;

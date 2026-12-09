@@ -16,7 +16,7 @@ import { contactDisplayName } from '../../shared/contact.js';
 import { displayNameForEmail } from '../../shared/firebase-config.js';
 import { highlightOf } from '../../shared/job.js';
 import { acsLabel, emptyUnits, formatDay, formatTime24, jobStatus, jobTypeOf, NOTES1_MAX, notePlainText, parseAcs, sanitizeNoteHtml, shortTime, storedUnits } from './utils.js?v=4';
-import { TERRITORIES, composeFullAddress, parseAddress } from './address-parse.js?v=5';
+import { TERRITORIES, composeFullAddress, parseAddress } from './address-parse.js?v=6';
 import { composePhone, matchHubspotIdByPhone, parsePhone } from '../../shared/phone-parse.js';
 
 let form = {
@@ -2095,10 +2095,10 @@ export function runPhoneClean(rawOverride) {
   paintPhoneCleanColors();
 }
 
-export function runAddrClean(rawOverride) {
+export function runAddrClean(rawOverride, trace) {
   if (!addrSnap) addrSnap = snapAddrNow();
   const raw = rawOverride != null ? rawOverride : (form.address || '');
-  const parsed = parseAddress(raw);
+  const parsed = Array.isArray(trace) ? parseAddress(raw, trace) : parseAddress(raw);
   form.address_line1 = parsed.line1 || '';
   form.address_street = parsed.street || '';
   form.address_place = parsed.district || '';
@@ -2209,16 +2209,18 @@ function bindFormPhone() {
   }
 }
 
-function logAddrPaste(raw) {
+function logAddrPaste(raw, steps) {
   const full = $('#addressInput');
   const street = $('#formAddrStreet');
   const city = $('#formAddrPlace');
   const state = $('#districtInput');
-  console.log('RAW', raw);
-  console.log('ADDRESS', full ? full.value : '');
-  console.log('STREET', street ? street.value : '');
-  console.log('CITY', city ? city.value : '');
-  console.log('STATE', state ? state.value : '');
+  console.log('STEP 0 RAW', raw);
+  const list = Array.isArray(steps) ? steps : [];
+  for (let i = 0; i < list.length; i++) console.log('STEP ' + (i + 1), list[i]);
+  console.log('FINAL ADDRESS', full ? full.value : '');
+  console.log('FINAL STREET', street ? street.value : '');
+  console.log('FINAL CITY', city ? city.value : '');
+  console.log('FINAL STATE', state ? state.value : '');
 }
 
 function bindFormAddress() {
@@ -2261,8 +2263,9 @@ function bindFormAddress() {
         return;
       }
       e.preventDefault();
-      runAddrClean(text);
-      logAddrPaste(text);
+      const steps = [];
+      runAddrClean(text, steps);
+      logAddrPaste(text, steps);
     });
     full.addEventListener('blur', () => {
       const raw = String(form.address || '').trim();

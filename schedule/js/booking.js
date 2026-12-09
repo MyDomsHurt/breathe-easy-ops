@@ -1,6 +1,6 @@
 import { DISTRICTS, JOB_TYPES, PAYMENTS, TEAMS, TEAM_META, UNIT_TYPES } from './config.js?v=4';
 import { firstEmptySlotIndex, overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from './capacity.js';
-import { canPlaceJobOnTeamDay } from './team-day.js?v=5';
+import { CREW_SOURCE, canPlaceJobOnTeamDay, crewNoteId, isCompanyDay, isCrewNote } from './team-day.js?v=5';
 import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=17';
 import { allContacts } from './contacts-store.js?v=1';
 import { bookingFieldsFromContact, contactPanelPhone, matchesBookingClient } from './contacts-query.js?v=3';
@@ -123,7 +123,7 @@ function paintWordFlag(key, on) {
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
-export function cardMenuHtml(job, jobs) {
+export function cardMenuHtml(job, jobs, teams) {
   const tick = jobStatus(job) === 'tentative'
     ? '<span class="card-menu-tick" aria-hidden="true">✓</span>'
     : '';
@@ -132,15 +132,22 @@ export function cardMenuHtml(job, jobs) {
   const keep = partner
     ? '<button type="button" role="menuitem" data-card-act="keep">Keep this one</button>'
     : '';
+  const roster = Array.isArray(teams) && teams.length ? teams : TEAMS;
+  const others = roster.filter((name) => name && name !== (job && job.team_lead));
+  const swap = '<button type="button" role="menuitem" data-card-act="swap-day" aria-expanded="false">Swap day</button>'
+    + '<div class="card-menu-swap" hidden>'
+    + others.map((name) => '<button type="button" role="menuitem" data-card-act="swap-team" data-team="' + escapeAttr(name) + '">' + escapeAttr(name) + '</button>').join('')
+    + '</div>';
   return '<button type="button" role="menuitem" data-card-act="move">Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="mark">Flag to Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="tentative"><span class="card-menu-label">Tentative</span>' + tick + '</button>'
     + '<button type="button" role="menuitem" data-card-act="ghost">Create ghost appointment</button>'
     + keep
-    + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>'
     + '<div class="card-menu-flags">'
     + WORD_FLAGS.map(([key, label, tone]) => wordFlagButton(job, key, label, tone, ' role="menuitem" data-card-act="flag"')).join('')
-    + '</div>';
+    + '</div>'
+    + swap
+    + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>';
 }
 
 const GHOST_SKIP_KEYS = new Set([
@@ -326,6 +333,87 @@ export function keepLinkedJob(jobId, io = {}) {
   if (!saved) return { error: 'Could not save' };
   remove(other.job_id);
   return { kept: saved, removedId: other.job_id };
+}
+
+function aliveJob(job) {
+  return !!(job && job.deleted !== true && job.deleted !== 'true');
+}
+
+function crewNotePatch(note, date, team) {
+  const src = note && typeof note === 'object' ? note : {};
+  const on = (value) => value === true || value === 'true';
+  return {
+    date,
+    team_lead: team,
+    team_members: src.team_members == null ? '' : src.team_members,
+    highlight_members: on(src.highlight_members),
+    lunch: src.lunch || null,
+    lunch_slot: src.lunch_slot == null || src.lunch_slot === '' ? null : src.lunch_slot,
+    day_slots: src.day_slots == null ? null : src.day_slots,
+    day_full: on(src.day_full),
+    day_locked: on(src.day_locked),
+    day_unlocked: on(src.day_unlocked),
+    day_mark: src.day_mark || '',
+    day_mark_name: src.day_mark_name || '',
+    day_mark_time: src.day_mark_time || '',
+    day_mark_end: src.day_mark_end || '',
+    day_mark_all_day: on(src.day_mark_all_day),
+    client_name: '',
+    time: '',
+    acs: '',
+    job_type: 'cleaning',
+    source: CREW_SOURCE,
+    status: 'confirmed',
+  };
+}
+
+function canonicalCrewNote(list, date, team) {
+  const id = crewNoteId(date, team);
+  return list.find((job) => aliveJob(job) && job.job_id === id && isCrewNote(job)) || null;
+}
+
+export function swapTeamDay(date, teamA, teamB, io = {}) {
+  const day = String(date || '').trim();
+  const from = String(teamA || '').trim();
+  const to = String(teamB || '').trim();
+  if (!day || !from || !to || from === to) return { error: 'missing' };
+  const listFn = io.allJobs || allJobs;
+  const update = io.updateJob || updateJob;
+  const add = io.addJob || addJob;
+  const remove = io.removeJob || removeJob;
+  const list = listFn() || [];
+  const onTeam = (job, team) => aliveJob(job) && job.date === day && job.team_lead === team;
+  const jobsA = list.filter((job) => onTeam(job, from) && !isCrewNote(job) && !isCompanyDay(job));
+  const jobsB = list.filter((job) => onTeam(job, to) && !isCrewNote(job) && !isCompanyDay(job));
+  const noteA = canonicalCrewNote(list, day, from);
+  const noteB = canonicalCrewNote(list, day, to);
+  const idA = crewNoteId(day, from);
+  const idB = crewNoteId(day, to);
+  const strayA = list.filter((job) => onTeam(job, from) && isCrewNote(job) && job.job_id !== idA);
+  const strayB = list.filter((job) => onTeam(job, to) && isCrewNote(job) && job.job_id !== idB);
+  const moved = [];
+  function moveJob(job, team) {
+    const saved = update(job.job_id, {
+      team_lead: team,
+      team_members: job.team_members == null ? '' : job.team_members,
+    });
+    if (saved) moved.push(saved);
+  }
+  jobsA.forEach((job) => moveJob(job, to));
+  jobsB.forEach((job) => moveJob(job, from));
+  strayA.forEach((job) => moveJob(job, to));
+  strayB.forEach((job) => moveJob(job, from));
+  if (noteA && noteB) {
+    update(noteA.job_id, crewNotePatch(noteB, day, from));
+    update(noteB.job_id, crewNotePatch(noteA, day, to));
+  } else if (noteA) {
+    add({ ...crewNotePatch(noteA, day, to), job_id: idB });
+    remove(noteA.job_id);
+  } else if (noteB) {
+    add({ ...crewNotePatch(noteB, day, from), job_id: idA });
+    remove(noteB.job_id);
+  }
+  return { date: day, teamA: from, teamB: to, moved };
 }
 
 export function toggleJobTimeFlag(jobId, key) {

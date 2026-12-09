@@ -79,6 +79,8 @@ assert(cardBody.indexOf('job-client') !== -1, '2 row name stays');
 print('ok 2 sheet is a card; vanRequestText and week card stay');
 
 eval(
+  'var window = globalThis;\n' +
+  'window.BE_AUTH_EMAIL = "jefflamb1992@gmail.com";\n' +
   'function displayAddress(raw){ return String(raw || ""); }\n' +
   fnBody(src, 'esc') + '\n' +
   fnBody(src, 'timeToMinutes') + '\n' +
@@ -105,7 +107,8 @@ eval(
   'globalThis.__modalDayLabel = modalDayLabel;\n' +
   'globalThis.__modalSubText = modalSubText;\n' +
   'globalThis.__modalChipsHtml = modalChipsHtml;\n' +
-  'globalThis.__modalBodyHtml = modalBodyHtml;\n'
+  'globalThis.__modalBodyHtml = modalBodyHtml;\n' +
+  'globalThis.__modalPhoneHtml = modalPhoneHtml;\n'
 );
 
 const jenny = {
@@ -136,6 +139,19 @@ const maps = '<div class="job-map-actions"><a>Open Location</a><a>To next</a></d
 const body = globalThis.__modalBodyHtml(jenny, maps);
 assert(body.indexOf('href="tel:+85261234567"') !== -1, '3 phone taps');
 assert(body.indexOf('class="modal-phone"') !== -1, '3 phone is a row');
+assert(body.indexOf('data-copy="phone"') !== -1, '3 phone copy for an allowed email');
+assert(jenny.mobile === '+85261234567', '3 job phone stays on the record');
+globalThis.BE_AUTH_EMAIL = 'joshua@breathe-easyhk.com';
+assert(globalThis.__modalPhoneHtml(jenny).indexOf('modal-phone') !== -1, '3 josh sees the phone');
+globalThis.BE_AUTH_EMAIL = 'info@breathe-easyhk.com';
+assert(globalThis.__modalPhoneHtml(jenny).indexOf('copy-btn') !== -1, '3 info sees the phone copy');
+globalThis.BE_AUTH_EMAIL = 'ruby@breathe-easyhk.com';
+assert(globalThis.__modalPhoneHtml(jenny) === '', '3 ruby sees no phone');
+globalThis.BE_AUTH_EMAIL = 'matthewgross2001@gmail.com';
+assert(globalThis.__modalPhoneHtml(jenny) === '', '3 a lead sees no phone');
+globalThis.BE_AUTH_EMAIL = '';
+assert(globalThis.__modalPhoneHtml(jenny) === '', '3 a missing email sees no phone');
+globalThis.BE_AUTH_EMAIL = 'jefflamb1992@gmail.com';
 assert(body.indexOf('12 Foo Road') !== -1, '3 billing street');
 assert(body.indexOf('Tai Po, (N-T)') !== -1, '3 city and district under the street');
 assert(body.indexOf('class="address-street"') < body.indexOf('class="address-place"'), '3 city sits under the street');
@@ -329,9 +345,27 @@ assert(css.indexOf('width: 100%') !== -1, '5 van is full width');
 assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
-assert(html.indexOf('css/app.css?v=70') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=81') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=71') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=82') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
-print('ok 4 cache css/app.css?v=70 js/app.js?v=81');
+const phoneFn = fnBody(src, 'modalPhoneHtml');
+assert(phoneFn.indexOf('BE_AUTH_EMAIL') !== -1, '4 phone uses the signed-in email');
+assert(phoneFn.indexOf('joshua@breathe-easyhk.com') !== -1, '4 josh email');
+assert(phoneFn.indexOf('jefflamb1992@gmail.com') !== -1, '4 jeff email');
+assert(phoneFn.indexOf('info@breathe-easyhk.com') !== -1, '4 info email');
+const sheetBlock = css.slice(css.indexOf('.sheet-block {'), css.indexOf('.sheet-identity {'));
+assert(sheetBlock.indexOf('var(--sheet-card)') !== -1, '4 identity place notes and action share a card fill');
+assert(sheetBlock.indexOf('1px solid var(--sheet-line)') !== -1, '4 sheet blocks have a border');
+const vanBtn = css.slice(css.indexOf('.van-copy-btn {'), css.indexOf('.van-copy-btn:active'));
+assert(vanBtn.indexOf('var(--btn-solid)') !== -1, '4 copy van request is solid');
+const quietBtn = css.slice(css.indexOf('.van-copy-btn-quiet {'), css.indexOf('.van-copy-btn-quiet.is-copied'));
+assert(quietBtn.indexOf('var(--btn-quiet)') !== -1, '4 quiet button is a lighter fill');
+const deskSheet = css.slice(css.indexOf('.td-sheet {'), css.indexOf('.modal-sheet-head'));
+assert(deskSheet.indexOf('safe-area') === -1, '4 desktop sheet layout stays');
+const mobileSheet = css.slice(css.indexOf('@media (max-width: 767px) {\n  .td-sheet'));
+assert(mobileSheet.indexOf('env(safe-area-inset-top, 0px) + 16px') !== -1, '4 mobile sheet clears the top');
+assert(css.indexOf('#ffffff') === -1, '4 no pure white');
+assert(css.indexOf('background: #fff') === -1, '4 no white fill');
+print('ok 4 cache css/app.css?v=71 js/app.js?v=82');
 
 print('ok modal-sheet cases');

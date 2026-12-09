@@ -1,5 +1,5 @@
 import { contactDisplayName } from '../../shared/contact.js';
-import { allContacts, importContacts, usingContactsFirestore } from './contacts-store.js?v=1';
+import { importContacts, usingContactsFirestore } from './contacts-store.js?v=1';
 import { contactsFromCsv } from './contacts-import.js?v=3';
 import { contactPanelPhone, queryContacts, uniqueContactValues } from './contacts-query.js?v=3';
 import {
@@ -9,6 +9,7 @@ import {
   formatContactJobDate,
   splitJobsForContact,
 } from './contact-jobs.js?v=4';
+import { hongKongToday } from './team-day.js?v=5';
 import { esc, formatMoney } from './utils.js';
 
 export { queryContacts, uniqueContactValues };
@@ -81,6 +82,22 @@ function jobsSection(title, jobs) {
     </details>`;
 }
 
+function byDateTime(a, b, newestFirst) {
+  const dir = newestFirst ? -1 : 1;
+  const d = String(a.date || '').localeCompare(String(b.date || ''));
+  if (d) return d * dir;
+  const t = String(a.time || '').localeCompare(String(b.time || ''));
+  if (t) return t * dir;
+  return String(a.job_id || '').localeCompare(String(b.job_id || ''));
+}
+
+function jobsHead(count, last, total) {
+  const jobs = count === 1 ? '1 job' : count + ' jobs';
+  const when = last ? 'last ' + formatContactJobDate(last) : '';
+  const sum = 'total ' + Math.round(total);
+  return [jobs, when, sum].filter(Boolean).join(' · ');
+}
+
 function jobsHtml(c, opts) {
   const jobs = opts && opts.jobs;
   const id = c && c.hubspot_id;
@@ -89,20 +106,45 @@ function jobsHtml(c, opts) {
   if (!sum.count) {
     return `<p class="contacts-empty-sub">no job has this contact id</p>`;
   }
-  const count = sum.count === 1 ? '1 job' : sum.count + ' jobs';
-  const last = sum.last ? 'last ' + formatContactJobDate(sum.last) : '';
-  const total = 'total ' + Math.round(sum.total);
-  const head = [count, last, total].filter(Boolean).join(' · ');
-  return `<p class="contact-jobs-sum">${esc(head)}</p>`
+  return `<p class="contact-jobs-sum">${esc(jobsHead(sum.count, sum.last, sum.total))}</p>`
     + jobsSection('Next', grouped.next)
     + jobsSection('Past', grouped.past);
+}
+
+function listedJobsHtml(jobs, todayIso) {
+  const list = Array.isArray(jobs) ? jobs : [];
+  if (!list.length) {
+    return `<p class="contacts-empty-sub">no job has this contact id</p>`;
+  }
+  const next = [];
+  const past = [];
+  let last = '';
+  let total = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const job = list[i];
+    const date = String(job && job.date || '').trim();
+    if (date && (!last || date > last)) last = date;
+    if (job && job.amount != null && job.amount !== '') {
+      const n = Number(job.amount);
+      if (Number.isFinite(n)) total += n;
+    }
+    if (date >= todayIso) next.push(job);
+    else past.push(job);
+  }
+  next.sort((a, b) => byDateTime(a, b, false));
+  past.sort((a, b) => byDateTime(a, b, true));
+  return `<p class="contact-jobs-sum">${esc(jobsHead(list.length, last, total))}</p>`
+    + jobsSection('Next', next)
+    + jobsSection('Past', past);
 }
 
 export function paneHtml(c, opts) {
   if (!c) {
     return `<div class="contact-pane-empty">Select a contact</div>`;
   }
-  const phone = contactPanelPhone(c, { jobs: opts && opts.jobs });
+  const phone = opts && Object.prototype.hasOwnProperty.call(opts, 'phone')
+    ? (opts.phone || '')
+    : contactPanelPhone(c, { jobs: opts && opts.jobs });
   const phoneDd = phone
     ? `${esc(phone)} <button type="button" class="ghost-btn contact-copy" data-copy-phone="${esc(phone)}">Copy</button>`
     : '';
@@ -123,7 +165,7 @@ export function paneHtml(c, opts) {
       ${kv('Language', c.language)}
       ${kv('Groups', c.groups)}
       ${hubspotRow(c)}
-      ${jobsHtml(c, opts)}
+      ${opts && opts.listed ? listedJobsHtml(opts.jobs, (opts && opts.today) || hongKongToday()) : jobsHtml(c, opts)}
     </div>`;
 }
 
@@ -135,44 +177,92 @@ export function fillContactFilterSelect(el, values, current, allLabel) {
   el.innerHTML = opts.join('');
 }
 
-export function renderContacts(el, opts = {}) {
+function tableHtml(rows, selectedId) {
+  const body = rows.map((row) => {
+    const on = row.id === selectedId ? ' on' : '';
+    return `<tr class="contacts-row${on}" data-contact="${esc(row.id)}">
+      <td>${esc(row.name)}</td>
+      <td>${esc(row.phone)}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="2" class="contacts-empty-sub">No matches</td></tr>`;
+  return `<table class="contacts-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Phone</th>
+      </tr>
+    </thead>
+    <tbody>${body}</tbody>
+  </table>`;
+}
+
+function rowSelector(id) {
+  const raw = String(id || '');
+  const safe = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(raw) : raw.replace(/"/g, '\\"');
+  return '.contacts-row[data-contact="' + safe + '"]';
+}
+
+export function showContactSelection(el, opts = {}) {
   if (!el) return;
-  const all = allContacts();
+  const id = String(opts.id || '');
+  const prev = el.querySelector('.contacts-row.on');
+  if (prev && prev.getAttribute('data-contact') !== id) prev.classList.remove('on');
+  const row = id ? el.querySelector(rowSelector(id)) : null;
+  if (row && !row.classList.contains('on')) row.classList.add('on');
+  const pane = el.querySelector('.contact-pane');
+  if (!pane) return;
+  pane.innerHTML = paneHtml(opts.contact, {
+    jobs: opts.jobs,
+    phone: opts.phone,
+    listed: true,
+    today: opts.today,
+  });
+}
+
+export function renderContacts(el, opts = {}) {
+  if (!el) return null;
   const countEl = document.getElementById('contactsCount');
-  if (!all.length) {
+  const rows = opts.rows || [];
+  if (!opts.hasContacts) {
     if (countEl) countEl.textContent = '';
-    el.innerHTML = `<div class="contacts-empty">
-      <p>No contacts yet.</p>
-      <p class="contacts-empty-sub">Import a HubSpot all-contacts CSV to fill this page.</p>
-    </div>`;
-    return;
+    if (el.dataset.contactView !== 'empty') {
+      el.dataset.contactView = 'empty';
+      el.innerHTML = `<div class="contacts-empty">
+        <p>No contacts yet.</p>
+        <p class="contacts-empty-sub">Import a HubSpot all-contacts CSV to fill this page.</p>
+      </div>`;
+    }
+    return null;
   }
-  const rows = queryContacts(all, opts);
-  if (countEl) countEl.textContent = `${rows.length} of ${all.length}`;
-  const selected = rows.find((c) => c.hubspot_id === opts.selectedId) || rows[0] || null;
-  el.innerHTML = `<div class="contacts-layout">
-      <div class="contacts-table-wrap">
-        <table class="contacts-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Phone</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map((c) => {
-              const on = selected && c.hubspot_id === selected.hubspot_id ? ' on' : '';
-              return `<tr class="contacts-row${on}" data-contact="${esc(c.hubspot_id)}">
-                <td>${esc(contactDisplayName(c))}</td>
-                <td>${esc(contactPanelPhone(c, { jobs: opts.jobs }))}</td>
-              </tr>`;
-            }).join('') || `<tr><td colspan="2" class="contacts-empty-sub">No matches</td></tr>`}
-          </tbody>
-        </table>
-      </div>
-      <div class="contact-pane">${paneHtml(selected, opts)}</div>
+  const selectedId = String(opts.selectedId || '');
+  if (countEl) countEl.textContent = `${rows.length} of ${opts.total || 0}`;
+  if (
+    el.dataset.contactView === 'list'
+    && el._contactRows === opts.rowGen
+    && el.querySelector('.contacts-table')
+  ) {
+    return selectedId ? { hubspot_id: selectedId } : null;
+  }
+  el.dataset.contactView = 'list';
+  el._contactRows = opts.rowGen;
+  let wrap = el.querySelector('.contacts-table-wrap');
+  let pane = el.querySelector('.contact-pane');
+  if (!wrap || !pane) {
+    el.innerHTML = `<div class="contacts-layout">
+      <div class="contacts-table-wrap"></div>
+      <div class="contact-pane"></div>
     </div>`;
-  return selected;
+    wrap = el.querySelector('.contacts-table-wrap');
+    pane = el.querySelector('.contact-pane');
+  }
+  wrap.innerHTML = tableHtml(rows, selectedId);
+  pane.innerHTML = paneHtml(opts.contact, {
+    jobs: opts.jobs,
+    phone: opts.phone,
+    listed: true,
+    today: opts.today,
+  });
+  return selectedId ? { hubspot_id: selectedId } : null;
 }
 
 export async function importHubspotFile(file) {

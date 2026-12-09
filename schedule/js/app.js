@@ -10,9 +10,21 @@ import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapture
 import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=94';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=36';
-import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
-import { fillContactFilterSelect, importHubspotFile, renderContacts } from './contacts.js?v=9';
-import { uniqueContactValues } from './contacts-query.js?v=3';
+import { initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
+import { fillContactFilterSelect, importHubspotFile, renderContacts, showContactSelection } from './contacts.js?v=10';
+import {
+  acceptContactFilters,
+  acceptContactSnapshot,
+  acceptJobStore,
+  chosenContactId,
+  contactFilterOptions,
+  contactJobs,
+  contactRecord,
+  contactRowGen,
+  contactRowPhone,
+  contactRows,
+  contactSourceCount,
+} from './contacts-index.js?v=1';
 import { isSundayDate, readJobLink } from './contact-jobs.js?v=4';
 import { moveTeam, visibleTeamOrder } from './team-order.js?v=1';
 import { initSettingsStore, subscribeSettings, teamOrder, writeTeamOrder } from './settings-store.js?v=2';
@@ -712,22 +724,68 @@ function paintBoard() {
   restoreBoardScroll(saved);
 }
 
-function paintContacts() {
-  if (state.view !== 'contacts') return;
-  syncContactFilters();
-  const picked = renderContacts($('contactsMount'), {
+function contactFilterOpts() {
+  return {
     query: state.contactQuery,
-    selectedId: state.contactId,
     all: state.contactAll,
     stream: state.contactStream,
     tag: state.contactTag,
     language: state.contactLanguage,
     hasAddress: state.contactHasAddress,
     sort: state.contactSort,
-    jobs: allJobs(),
-    jobsOpen: state.contactJobsOpen,
-  });
+  };
+}
+
+function contactRenderOpts() {
+  const id = chosenContactId(state.contactId);
+  return {
+    rows: contactRows(),
+    rowGen: contactRowGen(),
+    hasContacts: contactSourceCount() > 0,
+    total: contactSourceCount(),
+    selectedId: id,
+    contact: id ? contactRecord(id) : null,
+    jobs: id ? contactJobs(id) : undefined,
+    phone: id ? contactRowPhone(id) : '',
+  };
+}
+
+function paintContacts(list) {
+  if (Array.isArray(list)) acceptContactSnapshot(list, contactFilterOpts());
+  if (state.view !== 'contacts') return;
+  syncContactFilters();
+  const picked = renderContacts($('contactsMount'), contactRenderOpts());
   if (picked && picked.hubspot_id) state.contactId = picked.hubspot_id;
+  else state.contactId = '';
+}
+
+function paintContactList() {
+  paintContacts();
+}
+
+function onContactJobs(jobs) {
+  const result = acceptJobStore(jobs, contactFilterOpts(), state.contactId);
+  if (state.view !== 'contacts') return;
+  if (result.rowsChanged) {
+    paintContactList();
+    return;
+  }
+  if (!result.selectedJobsChanged || !state.contactId) return;
+  const id = state.contactId;
+  showContactSelection($('contactsMount'), {
+    id,
+    contact: contactRecord(id),
+    jobs: contactJobs(id),
+    phone: contactRowPhone(id),
+  });
+}
+
+function applyContactFilters() {
+  const changed = acceptContactFilters(contactFilterOpts());
+  if (state.view !== 'contacts') return;
+  syncContactFilters();
+  if (!changed) return;
+  paintContactList();
 }
 
 const PAYMENT_LISTS = [
@@ -3588,11 +3646,17 @@ function bindFilters() {
   syncFilterUi();
 }
 
+let contactOptionSig = '';
+
 function syncContactFilters() {
-  const list = allContacts();
-  fillContactFilterSelect($('contactsStream'), uniqueContactValues(list, 'stream'), state.contactStream, 'Stream');
-  fillContactFilterSelect($('contactsTag'), uniqueContactValues(list, 'tag'), state.contactTag, 'Tag');
-  fillContactFilterSelect($('contactsLanguage'), uniqueContactValues(list, 'language'), state.contactLanguage, 'Language');
+  const opts = contactFilterOptions();
+  const sig = opts.stream.join('\n') + '\f' + opts.tag.join('\n') + '\f' + opts.language.join('\n');
+  if (sig !== contactOptionSig) {
+    contactOptionSig = sig;
+    fillContactFilterSelect($('contactsStream'), opts.stream, state.contactStream, 'Stream');
+    fillContactFilterSelect($('contactsTag'), opts.tag, state.contactTag, 'Tag');
+    fillContactFilterSelect($('contactsLanguage'), opts.language, state.contactLanguage, 'Language');
+  }
   const allBtn = $('contactsAllBtn');
   if (allBtn) {
     allBtn.classList.toggle('on', state.contactAll);
@@ -3747,58 +3811,65 @@ function bindChrome() {
       }
       const row = e.target.closest('[data-contact]');
       if (!row) return;
-      state.contactId = row.dataset.contact;
+      const id = row.dataset.contact;
+      if (!id) return;
+      state.contactId = id;
       state.contactJobsOpen = false;
-      paint();
+      showContactSelection(contactsMount, {
+        id,
+        contact: contactRecord(id),
+        jobs: contactJobs(id),
+        phone: contactRowPhone(id),
+      });
     });
   }
   const contactsSearch = $('contactsSearch');
   if (contactsSearch) {
     contactsSearch.addEventListener('input', (e) => {
       state.contactQuery = e.target.value;
-      paint();
+      applyContactFilters();
     });
   }
   const allBtn = $('contactsAllBtn');
   if (allBtn) {
     allBtn.addEventListener('click', () => {
       state.contactAll = !state.contactAll;
-      paint();
+      applyContactFilters();
     });
   }
   const streamSel = $('contactsStream');
   if (streamSel) {
     streamSel.addEventListener('change', (e) => {
       state.contactStream = e.target.value;
-      paint();
+      applyContactFilters();
     });
   }
   const tagSel = $('contactsTag');
   if (tagSel) {
     tagSel.addEventListener('change', (e) => {
       state.contactTag = e.target.value;
-      paint();
+      applyContactFilters();
     });
   }
   const langSel = $('contactsLanguage');
   if (langSel) {
     langSel.addEventListener('change', (e) => {
       state.contactLanguage = e.target.value;
-      paint();
+      applyContactFilters();
     });
   }
   const hasAddr = $('contactsHasAddress');
   if (hasAddr) {
     hasAddr.addEventListener('change', (e) => {
       state.contactHasAddress = !!e.target.checked;
-      paint();
+      applyContactFilters();
     });
   }
   const sortSel = $('contactsSort');
   if (sortSel) {
     sortSel.addEventListener('change', (e) => {
       state.contactSort = e.target.value || 'name';
-      paint();
+      applyContactFilters();
     });
   }
   document.addEventListener('keydown', (e) => {
@@ -4493,6 +4564,7 @@ bindUpdateReady();
 bindBoardClicks();
 bindBoardDrag();
 bindBoardPointer();
+subscribe(onContactJobs);
 subscribe(paint);
 subscribeContacts(paintContacts);
 subscribeSettings(() => {

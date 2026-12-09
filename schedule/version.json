@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "A contact click only changes the selection.",
+      "time": "15:47"
+    },
+    {
+      "date": "09 Dec",
       "description": "The address cleaner keeps the street and the city from one lexicon.",
       "time": "15:00"
     },

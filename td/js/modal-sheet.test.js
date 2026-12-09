@@ -345,8 +345,8 @@ assert(css.indexOf('width: 100%') !== -1, '5 van is full width');
 assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
-assert(html.indexOf('css/app.css?v=71') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=82') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=72') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=83') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
 const phoneFn = fnBody(src, 'modalPhoneHtml');
 assert(phoneFn.indexOf('BE_AUTH_EMAIL') !== -1, '4 phone uses the signed-in email');
@@ -366,6 +366,6 @@ const mobileSheet = css.slice(css.indexOf('@media (max-width: 767px) {\n  .td-sh
 assert(mobileSheet.indexOf('env(safe-area-inset-top, 0px) + 16px') !== -1, '4 mobile sheet clears the top');
 assert(css.indexOf('#ffffff') === -1, '4 no pure white');
 assert(css.indexOf('background: #fff') === -1, '4 no white fill');
-print('ok 4 cache css/app.css?v=71 js/app.js?v=82');
+print('ok 4 cache css/app.css?v=72 js/app.js?v=83');
 
 print('ok modal-sheet cases');

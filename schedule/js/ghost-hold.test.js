@@ -317,11 +317,24 @@ assert(cellBody.indexOf('#dbeafe') !== -1 && cellBody.indexOf('#2563eb') !== -1,
 assert(css.indexOf('#viewBoard.is-ghost-place #boardMount .roster-cell.is-full:not(.is-ghost-place)') !== -1, '10 closed days stay grey');
 assert(css.indexOf('background: #e8eef3') !== -1, '10 grey stays');
 assert(boardSrc.indexOf('is-ghost') !== -1 && boardSrc.indexOf('>HOLD<') !== -1, '10 card source');
+const ghostYellow = css.slice(css.indexOf('.job-card.job-card-detailed.is-ghost.is-tentative,'), css.indexOf('.job-card.job-card-detailed.is-ghost,'));
+assert(ghostYellow.indexOf('background: #fde047') !== -1, '10 ghost timeslot uses the softer yellow');
+const ghostRing = css.slice(css.indexOf('.job-card.job-card-detailed.is-ghost,'), css.indexOf('.job-card .ghost-hold'));
+assert(ghostRing.indexOf('outline: 2px solid #9aafc2') !== -1, '10 both ghost cards share the ring');
+assert(ghostRing.indexOf('background:') === -1, '10 a confirmed ghost keeps its own fill');
+assert(ghostRing.indexOf('dashed') === -1, '10 the ring is solid');
+const tentCard = css.slice(css.indexOf('.job-card.job-card-detailed.is-tentative {'), css.indexOf('.job-card-detailed .compact-row'));
+assert(tentCard.indexOf('background: #fde047') !== -1 && tentCard.indexOf('color: #713f12') !== -1, '10 tentative yellow is softer');
+assert(tentCard.indexOf('padding:') === -1, '10 tentative padding stays');
+const strip = css.slice(css.indexOf('.time-strip-seg.is-early-start'), css.indexOf('.job-card.job-card-detailed:hover'));
+assert(strip.indexOf('#6fcf97') !== -1 && strip.indexOf('#8a7a72') !== -1, '10 status strip stays');
+const invoice = css.slice(css.indexOf('.compact-pay.is-invoice'), css.indexOf('.week-cell .job-card.job-card-detailed {'));
+assert(invoice.indexOf('#FFFF00') !== -1, '10 invoice yellow stays');
 assert(appSrc.indexOf("from './booking.js?v=86'") !== -1, '10 booking cache');
 assert(appSrc.indexOf("from './board.js?v=43'") !== -1, '10 board cache');
 assert(boardSrc.indexOf("from './booking.js?v=86'") !== -1, '10 board uses the same booking module');
 assert(html.indexOf('js/app.js?v=178') !== -1, '10 app cache');
-assert(html.indexOf('css/app.css?v=135') !== -1, '10 css cache');
+assert(html.indexOf('css/app.css?v=136') !== -1, '10 css cache');
 print('ok 10 reschedule tint, save, and cache stay apart from the hold');
 
 print('ok ghost-hold cases');

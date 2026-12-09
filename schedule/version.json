@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "Tentative cards and ghost pairs share a soft yellow."
+    },
+    {
+      "date": "09 Dec",
       "description": "Swap day exchanges two teams."
     },
     {

@@ -1282,6 +1282,10 @@ function billingAddressHtml(j) {
   return streetHtml + placeHtml;
 }
 
+function shownAddress(j) {
+  return String(j && j.address || '').trim();
+}
+
 function jobCard(j) {
   const time = esc(displayTime(j));
   if (isBackToOffice(j)) {
@@ -1290,7 +1294,7 @@ function jobCard(j) {
       '<span class="job-client">Back to office</span>' +
     '</article>';
   }
-  const address = billingAddressHtml(j);
+  const address = esc(shownAddress(j));
   return '<article class="job-card job-row" data-id="' + esc(j.job_id) + '">' +
     '<span class="job-time">' + time + '</span>' +
     acsCellsHtml(j.acs) +
@@ -1921,7 +1925,7 @@ function bindTechNotes(job) {
 }
 
 function modalBodyHtml(j, mapsRow) {
-  const shownAddr = billingAddressHtml(j);
+  const shownAddr = esc(shownAddress(j));
   const addr = shownAddr
     ? '<div class="modal-address copy-line"><div class="modal-address-text">' + shownAddr + '</div>' +
       '<button type="button" class="copy-btn" data-copy="address">Copy</button></div>'
@@ -1990,7 +1994,7 @@ function openModal(j) {
         const kind = btn.getAttribute('data-copy');
         const text = kind === 'phone'
           ? (formatMobile(j.mobile) || String(j.mobile || '').trim())
-          : billingAddressText(j);
+          : shownAddress(j);
         const restore = btn.getAttribute('data-copy-label') || 'Copy';
         copyText(text).then(function () {
           flashVanBtn(btn, 'Copied', restore);

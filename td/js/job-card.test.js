@@ -45,9 +45,9 @@ assert(row.indexOf('job-client') < row.indexOf('job-pip'), '1 client then pip');
 assert(cardBody.indexOf('Back to office') !== -1, '1 back to office row');
 assert(cardBody.indexOf('detailed-phone') === -1, '1 phone stays off the row');
 assert(cardBody.indexOf('job-address') !== -1, '1 full address on the row');
-assert(cardBody.indexOf('billingAddressHtml') !== -1, '1 billing street, city, and district');
-assert(cardBody.indexOf('displayAddress(') === -1, '1 row does not use the main address');
-assert(cardBody.indexOf('j.address') === -1, '1 row does not read address');
+assert(cardBody.indexOf('shownAddress') !== -1, '1 row reads job.address');
+assert(cardBody.indexOf('billingAddressHtml') === -1, '1 row does not use the billing lines');
+assert(cardBody.indexOf('billingStreet') === -1, '1 row does not use the street only');
 assert(cardBody.indexOf('jobNotesLine') !== -1, '1 notes line under the address');
 assert(cardBody.indexOf('compact-addr') === -1, '1 no booking address class');
 const notesFn = src.slice(src.indexOf('function jobNotesLine'), cardAt);
@@ -96,10 +96,10 @@ assert(css.indexOf('day-flag-tomorrow') === -1, '3 no tomorrow badge style');
 print('ok 3 one background, no white panel, today is not a green box');
 
 assert(html.indexOf('css/app.css?v=73') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=84') !== -1, '4 js cache');
+assert(html.indexOf('js/app.js?v=85') !== -1, '4 js cache');
 assert(html.indexOf('Performance') === -1, '4 Performance stays gone');
 assert(html.indexOf('id="be-app-switch"') !== -1, '4 Live Schedule header');
-print('ok 4 cache css/app.css?v=73 js/app.js?v=84; no Performance');
+print('ok 4 cache css/app.css?v=73 js/app.js?v=85; no Performance');
 
 function fnBody(src, name) {
   const start = src.indexOf('function ' + name);

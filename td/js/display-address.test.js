@@ -50,13 +50,14 @@ const dispBody = src.slice(dispAt, src.indexOf('function mapsHref'));
 assert(dispBody.indexOf('stripDistrictTag') === -1, '1 does not strip the area tag');
 assert(dispBody.indexOf('shortDistrictCode') !== -1, '1 appends from district');
 const sheetBody = src.slice(src.indexOf('function modalBodyHtml'), src.indexOf('function openModal'));
-assert(sheetBody.indexOf('billingAddressHtml') !== -1, '1 sheet uses the billing lines');
-assert(sheetBody.indexOf('displayAddress(') === -1, '1 sheet does not use the main address');
-assert(sheetBody.indexOf('j.address') === -1, '1 sheet does not read address');
+assert(sheetBody.indexOf('shownAddress') !== -1, '1 sheet reads job.address');
+assert(sheetBody.indexOf('billingAddressHtml') === -1, '1 sheet does not use the billing lines');
+assert(sheetBody.indexOf('billingStreet') === -1, '1 sheet does not use the street only');
+assert(sheetBody.indexOf('displayAddress(') === -1, '1 sheet does not clean the address');
 const copyAt = src.indexOf("const text = kind === 'phone'");
 const copyBody = src.slice(copyAt, copyAt + 240);
-assert(copyBody.indexOf('billingAddressText(j)') !== -1, '1 copy matches the billing lines');
-assert(copyBody.indexOf('displayAddress') === -1, '1 copy does not use the main address');
+assert(copyBody.indexOf('shownAddress(j)') !== -1, '1 copy matches the full address');
+assert(copyBody.indexOf('billingAddressText') === -1, '1 copy does not use the billing lines');
 print('ok 1 displayAddress keeps the area tag');
 
 const colorsAt = src.indexOf('const DISTRICT_COLORS');
@@ -87,9 +88,9 @@ assert(globalThis.__disp(full, 'N-T').indexOf('Flat E') !== -1, '2 keeps the uni
 assert(globalThis.__disp(full, 'N-T').indexOf('Pak Shek Kok') !== -1, '2 keeps the place');
 print('ok 2 cleaned card is unit, street, place, (N-T)');
 
-assert(html.indexOf('js/app.js?v=84') !== -1, '3 js cache');
+assert(html.indexOf('js/app.js?v=85') !== -1, '3 js cache');
 assert(html.indexOf('css/app.css?v=73') !== -1, '3 css cache');
-print('ok 3 cache js/app.js?v=84');
+print('ok 3 cache js/app.js?v=85');
 
 eval(
   fnBody(src, 'esc') + '\n' +

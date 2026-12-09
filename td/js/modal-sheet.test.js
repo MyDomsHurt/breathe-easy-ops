@@ -103,6 +103,7 @@ eval(
   fnBody(src, 'billingPlaceLine') + '\n' +
   fnBody(src, 'billingAddressText') + '\n' +
   fnBody(src, 'billingAddressHtml') + '\n' +
+  fnBody(src, 'shownAddress') + '\n' +
   fnBody(src, 'acsPlain') + '\n' +
   fnBody(src, 'modalBodyHtml') + '\n' +
   'globalThis.__modalDayLabel = modalDayLabel;\n' +
@@ -153,10 +154,8 @@ assert(globalThis.__modalPhoneHtml(jenny) === '', '3 a lead sees no phone');
 globalThis.BE_AUTH_EMAIL = '';
 assert(globalThis.__modalPhoneHtml(jenny) === '', '3 a missing email sees no phone');
 globalThis.BE_AUTH_EMAIL = 'jefflamb1992@gmail.com';
-assert(body.indexOf('12 Foo Road') !== -1, '3 billing street');
-assert(body.indexOf('Tai Po, (N-T)') !== -1, '3 city and district under the street');
-assert(body.indexOf('class="address-street"') < body.indexOf('class="address-place"'), '3 city sits under the street');
-assert(body.indexOf('12 Foo Road, Tai Po (N-T)') === -1, '3 does not use the main address');
+assert(body.indexOf('12 Foo Road, Tai Po (N-T)') !== -1, '3 full address');
+assert(body.indexOf('class="address-street"') === -1, '3 one address string');
 assert(body.indexOf('Open Location') !== -1, '3 Open Location on the address');
 assert(body.indexOf('Directions') === -1, '3 no Directions');
 assert(body.indexOf('To next') !== -1, '3 keep To next');
@@ -352,7 +351,7 @@ assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
 assert(html.indexOf('css/app.css?v=73') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=84') !== -1, '4 js cache');
+assert(html.indexOf('js/app.js?v=85') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
 const phoneFn = fnBody(src, 'modalPhoneHtml');
 assert(phoneFn.indexOf('BE_AUTH_EMAIL') !== -1, '4 phone uses the signed-in email');
@@ -372,6 +371,6 @@ const mobileSheet = css.slice(css.indexOf('@media (max-width: 767px) {\n  .td-sh
 assert(mobileSheet.indexOf('env(safe-area-inset-top, 0px) + 16px') !== -1, '4 mobile sheet clears the top');
 assert(css.indexOf('#ffffff') === -1, '4 no pure white');
 assert(css.indexOf('background: #fff') === -1, '4 no white fill');
-print('ok 4 cache css/app.css?v=73 js/app.js?v=84');
+print('ok 4 cache css/app.css?v=73 js/app.js?v=85');
 
 print('ok modal-sheet cases');

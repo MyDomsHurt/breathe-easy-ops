@@ -5,9 +5,9 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
-import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=44';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=45';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { cardMenuHtml, closeBooking, createGhostJob, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=87';
+import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=88';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=36';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
@@ -1916,7 +1916,7 @@ function showSwapLine(text) {
   }, 3400);
 }
 
-function openCardMenu(job, x, y) {
+function openCardMenu(job, x, y, kind) {
   closeCardMenu();
   const marked = jobNeedsReschedule(job);
   const menu = document.createElement('div');
@@ -1925,7 +1925,9 @@ function openCardMenu(job, x, y) {
   menu.setAttribute('role', 'menu');
   menu.dataset.swapDate = job && job.date ? job.date : '';
   menu.dataset.swapTeam = job && job.team_lead ? job.team_lead : '';
-  menu.innerHTML = cardMenuHtml(job, allJobs(), teamOrder());
+  menu.innerHTML = kind === 'day'
+    ? dayMenuHtml(job && job.team_lead, teamOrder())
+    : cardMenuHtml(job, allJobs());
   document.body.appendChild(menu);
   placeCardMenu(menu, x, y);
   menu.addEventListener('contextmenu', (e) => {
@@ -2037,7 +2039,7 @@ function onBoardContextMenu(e) {
     if (day && day.date && day.team) {
       e.preventDefault();
       e.stopPropagation();
-      openCardMenu({ date: day.date, team_lead: day.team, status: 'confirmed' }, e.clientX, e.clientY);
+      openCardMenu({ date: day.date, team_lead: day.team, status: 'confirmed' }, e.clientX, e.clientY, 'day');
       return;
     }
     closeCardMenu();

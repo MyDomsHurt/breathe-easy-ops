@@ -1952,15 +1952,36 @@ export function save(status = 'confirmed') {
   }
 }
 
+function confirmRosterRemove() {
+  return confirm('Remove this job from the roster?');
+}
+
 function cancelJob() {
   if (!form.job_id) return;
-  if (!confirm('Remove this job from the roster?')) return;
+  if (!confirmRosterRemove()) return;
   const name = form.client_name;
   removeJob(form.job_id);
   closeBooking();
   window.dispatchEvent(new CustomEvent('be:toast', { detail: `Cancelled ${name || 'job'}` }));
   window.dispatchEvent(new CustomEvent('be:changed'));
 }
+
+function bindCardCancelConfirm() {
+  if (bindCardCancelConfirm.done) return;
+  if (typeof document === 'undefined' || !document.addEventListener) return;
+  bindCardCancelConfirm.done = true;
+  document.addEventListener('click', (e) => {
+    const node = e.target && e.target.closest ? e.target : null;
+    const btn = node && node.closest('#cardMenu [data-card-act="cancel"]');
+    if (!btn) return;
+    if (!confirmRosterRemove()) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+}
+
+bindCardCancelConfirm();
 
 function sameClean(a, b) {
   return String(a || '') === String(b || '');

@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "Swap day moves the job cards and leaves Who's on in place.",
+      "time": "11:37"
+    },
+    {
+      "date": "09 Dec",
       "description": "Right-click Cancel asks before it removes the job.",
       "time": "11:33"
     },

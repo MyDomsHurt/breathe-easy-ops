@@ -86,18 +86,17 @@ assert(ada && ada.patch.team_lead === 'Matthew' && ada.patch.team_members === 'J
 assert(ada.patch.client_name === undefined && ada.patch.notes === undefined && ada.patch.payment === undefined && ada.patch.collab === undefined && ada.patch.time === undefined, '2 other fields stay');
 assert(bo && bo.patch.team_lead === 'Josh' && bo.patch.ghost === undefined && bo.patch.is_return === undefined, '2 Matthew jobs move to Josh');
 assert(!updates.find((row) => row.id === 'c1' || row.id === 'd1' || row.id === 'gone'), '2 other days, teams, and deleted jobs stay');
-const joshNote = updates.find((row) => row.id === 'crew-2026-12-10-josh');
-const mattNote = updates.find((row) => row.id === 'crew-2026-12-10-matthew');
-assert(joshNote && joshNote.patch.lunch === '12:30' && joshNote.patch.team_lead === 'Josh', '2 lunch moves onto Josh');
-assert(mattNote && mattNote.patch.lunch === '13:00' && mattNote.patch.team_lead === 'Matthew', '2 lunch moves onto Matthew');
-assert(adds.length === 0 && removes.length === 0, '2 both notes are rewritten in place');
+assert(!updates.find((row) => row.id === 'crew-2026-12-10-josh' || row.id === 'crew-2026-12-10-matthew'), '2 Who\'s on notes stay');
+assert(adds.length === 0 && removes.length === 0, '2 notes are not rewritten');
 print('ok 2 both columns swap');
 
 updates.length = 0;
+adds.length = 0;
+removes.length = 0;
 const only = jobs.filter((job) => job.job_id !== 'crew-2026-12-10-matthew');
 swapTeamDay('2026-12-10', 'Josh', 'Matthew', { ...io, allJobs: () => only });
-assert(adds.length === 1 && adds[0].job_id === 'crew-2026-12-10-matthew' && adds[0].lunch === '13:00', '3 a one-sided lunch moves');
-assert(removes.length === 1 && removes[0] === 'crew-2026-12-10-josh', '3 the old lunch note leaves');
+assert(adds.length === 0 && removes.length === 0, '3 a one-sided note stays');
+assert(!updates.find((row) => String(row.id).indexOf('crew-') === 0), '3 Who\'s on notes stay');
 assert(swapTeamDay('2026-12-10', 'Josh', 'Josh', io).error === 'missing', '3 the same team does not swap');
 print('ok 3 one-sided day');
 
@@ -110,8 +109,8 @@ assert(appSrc.indexOf(".closest('#boardMount .day-col-team')") !== -1, '4 team h
 assert(appSrc.indexOf(".closest('#boardMount .roster-cell[data-date][data-team]')") !== -1, '4 empty column');
 assert(appSrc.indexOf("showSwapLine('Swapped ' + from + ' and ' + to + ' on ' + formatDay(date))") !== -1, '4 confirmation line');
 assert(appSrc.indexOf('3000') !== -1, '4 the line waits three seconds');
-assert(appSrc.indexOf("from './booking.js?v=90'") !== -1, '4 booking cache');
-assert(appSrc.indexOf("from './board.js?v=47'") !== -1, '4 board cache');
+assert(appSrc.indexOf("from './booking.js?v=91'") !== -1, '4 booking cache');
+assert(appSrc.indexOf("from './board.js?v=48'") !== -1, '4 board cache');
 print('ok 4 day menu wiring');
 
 print('ok swap-day cases');

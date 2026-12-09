@@ -3,7 +3,7 @@ import { conflictingJobIds, daySlotsOf, firstEmptySlotIndex, jobsForTeamDay, lay
 import { allDayMeeting, cellTeamMembers, findCrewNote, holidayNameOnDate, hongKongToday, isTeamDayFull, timedDayMark } from './team-day.js?v=5';
 import { acsLabel, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, noteCardHtml, notePlainText, parseAcs, parseISO, shortTime, startMinutes } from './utils.js?v=4';
 import { jobOnSiteMinutes } from './job-duration.js';
-import { jobShowsGhostHold } from './booking.js?v=90';
+import { jobShowsGhostHold } from './booking.js?v=91';
 
 function teamColor(name) {
   return TEAM_META[name]?.color || '#64748b';

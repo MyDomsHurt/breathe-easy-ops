@@ -5,9 +5,9 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
-import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=43';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=44';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { cardMenuHtml, closeBooking, createGhostJob, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, toggleJobTimeFlag } from './booking.js?v=86';
+import { cardMenuHtml, closeBooking, createGhostJob, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=87';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=36';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
@@ -1889,6 +1889,33 @@ function toggleJobTentative(jobId) {
   updateJob(jobId, { status: job.status === 'tentative' ? 'confirmed' : 'tentative' });
 }
 
+function showSwapLine(text) {
+  const host = $('viewBoard');
+  if (!host) return;
+  let line = $('swapDayNote');
+  if (!line) {
+    line = document.createElement('p');
+    line.id = 'swapDayNote';
+    host.insertBefore(line, host.firstChild);
+  }
+  line.textContent = text;
+  line.style.margin = '0 0 8px';
+  line.style.padding = '0';
+  line.style.fontSize = '13px';
+  line.style.fontWeight = '600';
+  line.style.color = '#111827';
+  line.style.opacity = '1';
+  line.style.transition = 'opacity 0.4s ease';
+  clearTimeout(showSwapLine._fade);
+  clearTimeout(showSwapLine._gone);
+  showSwapLine._fade = setTimeout(() => {
+    if (line) line.style.opacity = '0';
+  }, 3000);
+  showSwapLine._gone = setTimeout(() => {
+    if (line && line.parentNode) line.remove();
+  }, 3400);
+}
+
 function openCardMenu(job, x, y) {
   closeCardMenu();
   const marked = jobNeedsReschedule(job);
@@ -1896,7 +1923,9 @@ function openCardMenu(job, x, y) {
   menu.id = 'cardMenu';
   menu.className = 'card-menu';
   menu.setAttribute('role', 'menu');
-  menu.innerHTML = cardMenuHtml(job);
+  menu.dataset.swapDate = job && job.date ? job.date : '';
+  menu.dataset.swapTeam = job && job.team_lead ? job.team_lead : '';
+  menu.innerHTML = cardMenuHtml(job, allJobs(), teamOrder());
   document.body.appendChild(menu);
   placeCardMenu(menu, x, y);
   menu.addEventListener('contextmenu', (e) => {
@@ -1916,6 +1945,33 @@ function openCardMenu(job, x, y) {
     e.stopPropagation();
     const act = btn.getAttribute('data-card-act');
     const id = job.job_id;
+    if (act === 'swap-day') {
+      const list = menu.querySelector('.card-menu-swap');
+      if (list) list.hidden = !list.hidden;
+      btn.setAttribute('aria-expanded', list && !list.hidden ? 'true' : 'false');
+      placeCardMenu(menu, x, y);
+      return;
+    }
+    if (act === 'swap-team') {
+      const date = menu.dataset.swapDate;
+      const from = menu.dataset.swapTeam;
+      const to = btn.getAttribute('data-team');
+      closeCardMenu();
+      const result = swapTeamDay(date, from, to);
+      const form = getBookingForm();
+      const root = $('bookingRoot');
+      if (result && !result.error && form && form.job_id && root && root.classList.contains('open')) {
+        const next = getJob(form.job_id);
+        if (next && next.date === date) openBooking(next);
+      }
+      paint();
+      if (result && !result.error) showSwapLine('Swapped ' + from + ' and ' + to + ' on ' + formatDay(date));
+      return;
+    }
+    if (!id) {
+      closeCardMenu();
+      return;
+    }
     closeCardMenu();
     if (act === 'move') {
       closeBooking();
@@ -1959,9 +2015,31 @@ function openCardMenu(job, x, y) {
   });
 }
 
+function dayMenuTarget(e) {
+  const node = e.target && e.target.closest ? e.target : null;
+  if (!node || node.closest('#boardMount .job-card[data-job]')) return null;
+  const head = node.closest('#boardMount .day-col-team');
+  if (head) {
+    const col = head.closest('.day-col');
+    const cell = col && col.querySelector('.roster-cell[data-date][data-team]');
+    if (!cell) return null;
+    return { date: cell.dataset.date, team: cell.dataset.team };
+  }
+  const cell = node.closest('#boardMount .roster-cell[data-date][data-team]');
+  if (!cell) return null;
+  return { date: cell.dataset.date, team: cell.dataset.team };
+}
+
 function onBoardContextMenu(e) {
   const card = e.target && e.target.closest ? e.target.closest('#boardMount .job-card[data-job]') : null;
   if (!card) {
+    const day = dayMenuTarget(e);
+    if (day && day.date && day.team) {
+      e.preventDefault();
+      e.stopPropagation();
+      openCardMenu({ date: day.date, team_lead: day.team, status: 'confirmed' }, e.clientX, e.clientY);
+      return;
+    }
     closeCardMenu();
     return;
   }

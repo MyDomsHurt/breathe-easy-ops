@@ -1080,6 +1080,22 @@ body.jobs-week-view {
   background: var(--line) !important;
   color: var(--ink) !important;
 }
+.jobs-refresh {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+}
 .theme-toggle {
   flex: 0 0 auto;
   height: 28px;

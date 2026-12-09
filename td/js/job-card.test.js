@@ -96,10 +96,10 @@ assert(css.indexOf('day-flag-tomorrow') === -1, '3 no tomorrow badge style');
 print('ok 3 one background, no white panel, today is not a green box');
 
 assert(html.indexOf('css/app.css?v=73') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=85') !== -1, '4 js cache');
+assert(html.indexOf('js/app.js?v=86') !== -1, '4 js cache');
 assert(html.indexOf('Performance') === -1, '4 Performance stays gone');
 assert(html.indexOf('id="be-app-switch"') !== -1, '4 Live Schedule header');
-print('ok 4 cache css/app.css?v=73 js/app.js?v=85; no Performance');
+print('ok 4 cache css/app.css?v=73 js/app.js?v=86; no Performance');
 
 function fnBody(src, name) {
   const start = src.indexOf('function ' + name);

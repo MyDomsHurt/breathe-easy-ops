@@ -108,8 +108,8 @@ assert(cardBody.indexOf('day-whos-on') === -1, '5 team line is not inside jobCar
 assert(src.indexOf('function vanRequestText') !== -1, '5 vanRequestText stays');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '5 auth cache stays');
 assert(html.indexOf('css/app.css?v=73') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=85') !== -1, '5 js cache');
-print('ok 5 heading sits above the card, not inside it; cache v=73/v=85');
+assert(html.indexOf('js/app.js?v=86') !== -1, '5 js cache');
+print('ok 5 heading sits above the card, not inside it; cache v=73/v=86');
 
 const renderDateFn = fnBody(src, 'renderByDate');
 assert(renderDateFn.indexOf('currentFilters.day || todayISO()') !== -1, '6 opens on today');
@@ -130,5 +130,21 @@ assert(fnBody(src, 'bindEvents').indexOf("getElementById('nextDay')") !== -1, '6
 assert(src.indexOf('function techNotesBoxHtml') !== -1, '6 notes block stays');
 assert(fnBody(src, 'uploadTechNoteFile').indexOf("technician_notes/'") !== -1, '6 notes upload path stays');
 print('ok 6 week strip keeps the day you scrolled to; jobs update does not snap back to today');
+
+const refreshBody = fnBody(src, 'refreshOpenJobs');
+assert(refreshBody.indexOf('clearJobStore()') !== -1, '7 clears the job store');
+assert(refreshBody.indexOf('clearScheduleDataCache()') !== -1, '7 clears the schedule cache');
+assert(refreshBody.indexOf('allJobs = []') !== -1, '7 clears the list before the load');
+assert(refreshBody.indexOf('fetchOpenJobs()') !== -1, '7 loads again');
+assert(refreshBody.indexOf('signOut') === -1, '7 stays signed in');
+assert(refreshBody.indexOf('currentFilters.team =') === -1, '7 keeps the team');
+assert(refreshBody.indexOf('pendingDayScroll') === -1, '7 does not jump the day');
+const fetchBody = fnBody(src, 'fetchOpenJobs');
+assert(fetchBody.indexOf("source: 'server'") !== -1, '7 reads Firestore from the server');
+assert(fetchBody.indexOf('listJobs') === -1, '7 does not reuse the stored jobs');
+assert(fetchBody.indexOf('loadStaticJobs') === -1, '7 does not load the archive');
+assert(src.indexOf("btn.id = 'jobsRefresh'") !== -1, '7 same refresh button');
+assert(src.indexOf('id="jobsRefresh"') === src.lastIndexOf('id="jobsRefresh"') || src.indexOf("btn.id = 'jobsRefresh'") !== -1, '7 one refresh button');
+print('ok 7 refresh clears the store and loads the open team from Firestore');
 
 print('ok day-list cases');

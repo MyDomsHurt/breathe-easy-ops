@@ -481,6 +481,7 @@ async function init() {
 }
 
 window.BEOnJobsChanged = function (jobs) {
+  if (refreshOpenJobs.busy) return;
   allJobs = sortJobs(jobs);
   applyFilters();
 };
@@ -2093,30 +2094,58 @@ function syncThemeToggle() {
   if (meta) meta.setAttribute('content', light ? '#f4f5f7' : '#1c2127');
 }
 
+function refreshTeamName() {
+  const lock = lockedTeam();
+  if (lock) return lock;
+  if (currentFilters.team && currentFilters.team !== 'all') return currentFilters.team;
+  return '';
+}
+
+function refreshDateWindow() {
+  const thisWeek = getRangeBounds('this_week');
+  const nextWeek = getRangeBounds('next_week');
+  return { start: thisWeek.start, end: nextWeek.end };
+}
+
+function clearJobStore() {
+  const store = window.BEJobStore;
+  window.BEJobStore = null;
+  if (store && typeof store.destroy === 'function') store.destroy();
+}
+
+async function clearScheduleDataCache() {
+  if (typeof caches === 'undefined' || typeof caches.keys !== 'function') return;
+  const keys = await caches.keys();
+  await Promise.all(keys.map(async function (key) {
+    const cache = await caches.open(key);
+    const reqs = await cache.keys();
+    await Promise.all(reqs.map(function (req) {
+      let path = '';
+      try { path = new URL(req.url).pathname; } catch (e) { return; }
+      if (path.indexOf('/data/') === 0 || path.indexOf('/js/live-jobs.js') === 0) {
+        return cache.delete(req);
+      }
+    }));
+  }));
+}
+
 async function fetchOpenJobs() {
-  try {
-    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length && typeof firebase.firestore === 'function') {
-      let query = firebase.firestore().collection('jobs');
-      const team = lockedTeam();
-      if (team) query = query.where('team_lead', '==', team);
-      const snap = await query.get();
-      const rows = [];
-      snap.forEach(function (doc) {
-        const data = doc.data() || {};
-        if (!data.job_id) data.job_id = doc.id;
-        rows.push(data);
-      });
-      if (rows.length) return rows;
-    }
-  } catch (err) {}
-  if (window.BEJobStore && typeof window.BEJobStore.listJobs === 'function') {
-    const rows = window.BEJobStore.listJobs();
-    if (rows && rows.length) return rows;
+  if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length || typeof firebase.firestore !== 'function') {
+    return [];
   }
-  if (typeof window.BELoadLiveJobs === 'function' && !window.BEJobStore) {
-    return window.BELoadLiveJobs();
-  }
-  return loadStaticJobs();
+  let query = firebase.firestore().collection('jobs');
+  const team = refreshTeamName();
+  if (team) query = query.where('team_lead', '==', team);
+  const span = refreshDateWindow();
+  query = query.where('date', '>=', span.start).where('date', '<=', span.end);
+  const snap = await query.get({ source: 'server' });
+  const rows = [];
+  snap.forEach(function (doc) {
+    const data = doc.data() || {};
+    if (!data.job_id) data.job_id = doc.id;
+    rows.push(data);
+  });
+  return rows;
 }
 
 async function refreshOpenJobs() {
@@ -2124,13 +2153,18 @@ async function refreshOpenJobs() {
   refreshOpenJobs.busy = true;
   const btn = document.getElementById('jobsRefresh');
   if (btn) btn.disabled = true;
+  clearJobStore();
+  allJobs = [];
+  applyFilters();
   try {
+    await clearScheduleDataCache();
     const rows = await fetchOpenJobs();
-    if (rows && rows.length) {
-      allJobs = sortJobs(rows);
-      applyFilters();
-    }
-  } catch (err) {}
+    allJobs = sortJobs(rows || []);
+    applyFilters();
+  } catch (err) {
+    allJobs = [];
+    applyFilters();
+  }
   refreshOpenJobs.busy = false;
   if (btn) btn.disabled = false;
 }

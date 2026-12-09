@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "Checked timing flags show a check mark."
+    },
+    {
+      "date": "09 Dec",
       "description": "Start and finish flags use different shades."
     },
     {

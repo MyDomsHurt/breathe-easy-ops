@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "Ghost cards use a softer yellow and a blue-grey ring."
+    },
+    {
+      "date": "09 Dec",
       "description": "Checked Collab shows a check mark."
     },
     {

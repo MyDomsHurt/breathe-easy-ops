@@ -4252,6 +4252,13 @@ p.hubspot-id-line {
   background: #f59e0b;
   border-color: #b45309;
 }
+.word-flag[data-flag="earlyStart"].is-on::before,
+.word-flag[data-flag="earlyFinish"].is-on::before,
+.word-flag[data-flag="lateStart"].is-on::before,
+.word-flag[data-flag="lateFinish"].is-on::before {
+  content: "✓ ";
+  color: inherit;
+}
 .word-flag.is-collab {
   color: #b7a6f3;
   background: #f5f3ff;

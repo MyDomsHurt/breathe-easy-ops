@@ -1356,6 +1356,12 @@ function modalChipsHtml(j) {
 }
 
 function modalPhoneHtml(j) {
+  const email = (typeof window !== 'undefined' && window.BE_AUTH_EMAIL)
+    ? String(window.BE_AUTH_EMAIL).toLowerCase().trim()
+    : '';
+  if (email !== 'joshua@breathe-easyhk.com'
+    && email !== 'jefflamb1992@gmail.com'
+    && email !== 'info@breathe-easyhk.com') return '';
   const tel = j && j.mobile ? String(j.mobile).replace(/[^\d+]/g, '') : '';
   if (!tel) return '';
   const shown = formatMobile(j.mobile) || String(j.mobile).trim();

@@ -5,9 +5,9 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
-import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=48';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=49';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=91';
+import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=92';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=36';
 import { allContacts, initContactsStore, subscribeContacts } from './contacts-store.js?v=1';

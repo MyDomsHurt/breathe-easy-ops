@@ -458,7 +458,11 @@ async function loadStaticJobs() {
   return [];
 }
 
-async function init() {
+async function init(saved) {
+  if (saved) {
+    await bootAfterHardRefresh(saved);
+    return;
+  }
   try {
     let live = null;
     if (typeof window.BELoadLiveJobs === 'function') {
@@ -2179,22 +2183,182 @@ async function fetchOpenJobs() {
   return jobsInOpenWindow(rowsFromSnap(await fullGet()));
 }
 
-async function refreshOpenJobs() {
-  if (refreshOpenJobs.busy) return;
-  refreshOpenJobs.busy = true;
-  const btn = document.getElementById('jobsRefresh');
-  if (btn) btn.disabled = true;
+const HARD_REFRESH_KEY = 'td-hard-refresh';
+
+function saveHardRefresh() {
+  const payload = {
+    team: currentFilters.team,
+    range: currentFilters.range,
+    day: currentFilters.day,
+    date: currentFilters.date,
+    jobs: allJobs
+  };
   try {
-    await clearScheduleDataCache();
-  } catch (err) {}
+    sessionStorage.setItem(HARD_REFRESH_KEY, JSON.stringify(payload));
+  } catch (err) {
+    try {
+      payload.jobs = null;
+      sessionStorage.setItem(HARD_REFRESH_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+}
+
+function assetHrefFromHtml(html, marker) {
+  const text = String(html || '');
+  let from = 0;
+  while (from < text.length) {
+    const at = text.indexOf(marker, from);
+    if (at < 0) return '';
+    const quoteAt = Math.max(text.lastIndexOf('"', at), text.lastIndexOf("'", at));
+    if (quoteAt < 0 || at - quoteAt > 80) {
+      from = at + marker.length;
+      continue;
+    }
+    const end = text.indexOf(text.charAt(quoteAt), at);
+    if (end < 0) return '';
+    return text.slice(quoteAt + 1, end);
+  }
+  return '';
+}
+
+function shellAssetPath(url) {
+  try { return new URL(url, location.href).pathname; } catch (e) { return ''; }
+}
+
+function isHardRefreshAsset(path) {
+  return path === '/css/app.css' || path === '/js/app.js' || path === '/sw.js';
+}
+
+async function dropHardRefreshCache() {
+  if (typeof caches === 'undefined' || typeof caches.keys !== 'function') return;
+  const keys = await caches.keys();
+  await Promise.all(keys.map(async function (key) {
+    const cache = await caches.open(key);
+    const reqs = await cache.keys();
+    await Promise.all(reqs.map(function (req) {
+      if (isHardRefreshAsset(shellAssetPath(req.url))) return cache.delete(req);
+    }));
+  }));
+}
+
+async function fetchReload(url) {
+  const res = await fetch(url, { cache: 'reload', credentials: 'same-origin' });
+  if (!res || !res.ok) throw new Error('Could not load ' + url);
+  return res;
+}
+
+function savedTeamName(saved) {
+  if (!saved) return '';
+  if (saved.team === 'all' || TEAMS.indexOf(saved.team) !== -1) return saved.team;
+  return '';
+}
+
+function savedRangeName(saved) {
+  if (!saved) return '';
+  if (saved.range === 'this_week' || saved.range === 'next_week') return saved.range;
+  return '';
+}
+
+function savedDayName(saved) {
+  if (!saved) return '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(saved.day || '')) ? String(saved.day) : '';
+}
+
+function keptRefreshJobs(saved) {
+  if (!saved || !Array.isArray(saved.jobs)) return [];
+  return sortJobs(saved.jobs);
+}
+
+function readRefreshQuery() {
+  let params;
+  try { params = new URL(location.href).searchParams; } catch (e) { return null; }
+  if (params.get('td-refresh') !== '1') return null;
+  let jobs = null;
+  try {
+    const raw = sessionStorage.getItem(HARD_REFRESH_KEY);
+    if (raw) {
+      const stored = JSON.parse(raw);
+      if (stored && Array.isArray(stored.jobs)) jobs = stored.jobs;
+    }
+  } catch (e) {}
+  try { sessionStorage.removeItem(HARD_REFRESH_KEY); } catch (e) {}
+  const saved = {
+    team: params.get('td-team') || '',
+    range: params.get('td-range') || '',
+    day: params.get('td-day') || '',
+    date: params.get('td-date') || '',
+    jobs: jobs
+  };
+  try {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('td-refresh');
+    clean.searchParams.delete('td-team');
+    clean.searchParams.delete('td-range');
+    clean.searchParams.delete('td-day');
+    clean.searchParams.delete('td-date');
+    history.replaceState(null, '', clean.pathname + clean.search + clean.hash);
+  } catch (e) {}
+  return saved;
+}
+
+async function bootAfterHardRefresh(saved) {
+  const kept = keptRefreshJobs(saved);
+  refreshOpenJobs.busy = true;
+  if (kept.length) allJobs = kept;
+  buildTeamButtons();
+  buildDateSelect();
+  bindEvents();
+  if (kept.length) applyFilters();
   try {
     const rows = await fetchOpenJobs();
     clearJobStore();
     allJobs = sortJobs(rows || []);
     applyFilters();
-  } catch (err) {}
+  } catch (err) {
+    if (kept.length) {
+      allJobs = kept;
+      applyFilters();
+    }
+  }
+  if (!window.BEJobStore && typeof window.BELoadLiveJobs === 'function') {
+    try { await window.BELoadLiveJobs(); } catch (err) {}
+  }
   refreshOpenJobs.busy = false;
-  if (btn) btn.disabled = false;
+}
+
+async function refreshOpenJobs() {
+  if (refreshOpenJobs.busy) return;
+  refreshOpenJobs.busy = true;
+  const btn = document.getElementById('jobsRefresh');
+  if (btn) btn.disabled = true;
+  saveHardRefresh();
+  try {
+    await dropHardRefreshCache();
+    const page = await fetchReload(location.href);
+    const html = await page.text();
+    const cssHref = assetHrefFromHtml(html, 'css/app.css') || 'css/app.css';
+    const jsHref = assetHrefFromHtml(html, 'js/app.js') || 'js/app.js';
+    await fetchReload(new URL(cssHref, location.href).href);
+    await fetchReload(new URL(jsHref, location.href).href);
+    await fetchReload(new URL('sw.js', location.href).href);
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && typeof reg.update === 'function') await reg.update();
+      }
+    } catch (err) {}
+    const next = new URL(location.href);
+    next.searchParams.set('td-refresh', '1');
+    next.searchParams.set('td-team', currentFilters.team || '');
+    next.searchParams.set('td-range', currentFilters.range || '');
+    next.searchParams.set('td-day', currentFilters.day || '');
+    next.searchParams.set('td-date', currentFilters.date || '');
+    location.replace(next.href);
+  } catch (err) {
+    try { sessionStorage.removeItem(HARD_REFRESH_KEY); } catch (e) {}
+    refreshOpenJobs.busy = false;
+    if (btn) btn.disabled = false;
+  }
 }
 
 function ensureJobsRefresh() {
@@ -2234,8 +2398,10 @@ window.onAuthReady = function(user) {
   if (user && user.email) window.BE_AUTH_EMAIL = String(user.email).toLowerCase().trim();
   const lock = teamFromEmail(user && user.email);
   window.BE_LOCKED_TEAM = lock;
-  currentFilters.team = lock || 'Matthew';
-  currentFilters.range = 'this_week';
-  currentFilters.day = todayISO();
-  init();
+  const saved = readRefreshQuery();
+  currentFilters.team = lock || savedTeamName(saved) || 'Matthew';
+  currentFilters.range = savedRangeName(saved) || 'this_week';
+  currentFilters.day = savedDayName(saved) || todayISO();
+  if (saved && saved.date) currentFilters.date = saved.date;
+  init(saved);
 };

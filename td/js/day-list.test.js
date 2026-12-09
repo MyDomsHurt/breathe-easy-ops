@@ -108,8 +108,8 @@ assert(cardBody.indexOf('day-whos-on') === -1, '5 team line is not inside jobCar
 assert(src.indexOf('function vanRequestText') !== -1, '5 vanRequestText stays');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '5 auth cache stays');
 assert(html.indexOf('css/app.css?v=73') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=87') !== -1, '5 js cache');
-print('ok 5 heading sits above the card, not inside it; cache v=73/v=87');
+assert(html.indexOf('js/app.js?v=88') !== -1, '5 js cache');
+print('ok 5 heading sits above the card, not inside it; cache v=73/v=88');
 
 const renderDateFn = fnBody(src, 'renderByDate');
 assert(renderDateFn.indexOf('currentFilters.day || todayISO()') !== -1, '6 opens on today');
@@ -132,13 +132,30 @@ assert(fnBody(src, 'uploadTechNoteFile').indexOf("technician_notes/'") !== -1, '
 print('ok 6 week strip keeps the day you scrolled to; jobs update does not snap back to today');
 
 const refreshBody = fnBody(src, 'refreshOpenJobs');
-assert(refreshBody.indexOf('fetchOpenJobs()') !== -1, '7 loads again');
-assert(refreshBody.indexOf('fetchOpenJobs()') < refreshBody.indexOf('clearJobStore()'), '7 keeps the store until the read returns');
-assert(refreshBody.indexOf('clearJobStore()') < refreshBody.indexOf('applyFilters()'), '7 paints after the read');
+assert(refreshBody.indexOf('css/app.css') !== -1, '7 loads css/app.css');
+assert(refreshBody.indexOf('js/app.js') !== -1, '7 loads js/app.js');
+assert(refreshBody.indexOf('sw.js') !== -1, '7 loads sw.js');
+assert(refreshBody.indexOf('fetchReload') !== -1, '7 fetches the shell');
+assert(fnBody(src, 'fetchReload').indexOf("cache: 'reload'") !== -1, '7 bypasses the cache');
+assert(refreshBody.indexOf('dropHardRefreshCache') !== -1, '7 drops the cached shell');
+assert(refreshBody.indexOf('location.replace') !== -1, '7 reloads the page');
 assert(refreshBody.indexOf('allJobs = []') === -1, '7 does not blank the list');
 assert(refreshBody.indexOf('signOut') === -1, '7 stays signed in');
-assert(refreshBody.indexOf('currentFilters.team =') === -1, '7 keeps the team');
+assert(refreshBody.indexOf('currentFilters.team =') === -1, '7 keeps the team on the tap');
 assert(refreshBody.indexOf('pendingDayScroll') === -1, '7 does not jump the day');
+assert(refreshBody.indexOf('saveHardRefresh') !== -1, '7 saves the open view');
+const bootBody = fnBody(src, 'bootAfterHardRefresh');
+assert(bootBody.indexOf('fetchOpenJobs()') !== -1, '7 reads Firestore after the new files load');
+const afterRead = bootBody.slice(bootBody.indexOf('fetchOpenJobs()'));
+assert(afterRead.indexOf('clearJobStore()') !== -1 && afterRead.indexOf('clearJobStore()') < afterRead.indexOf('applyFilters()'), '7 paints after the read');
+assert(bootBody.indexOf('allJobs = kept') !== -1, '7 keeps the previous jobs when the read fails');
+assert(bootBody.indexOf('allJobs = []') === -1, '7 does not blank the list after reload');
+assert(bootBody.indexOf('load-error') === -1, '7 does not replace the list with an error');
+assert(bootBody.indexOf('signOut') === -1, '7 stays signed in after reload');
+const initBody = fnBody(src, 'init');
+assert(initBody.indexOf('bootAfterHardRefresh(saved)') !== -1, '7 boot continues the refresh');
+assert(initBody.indexOf('bootAfterHardRefresh(saved)') < initBody.indexOf('load-error'), '7 a failed refresh read does not wipe the list');
+assert(src.indexOf("currentFilters.team = lock || savedTeamName(saved) || 'Matthew'") !== -1, '7 keeps the team selection');
 const fetchBody = fnBody(src, 'fetchOpenJobs');
 assert(fetchBody.indexOf("source: 'server'") !== -1, '7 reads Firestore from the server');
 assert(fetchBody.indexOf('using full query') !== -1, '7 falls back to a full read');
@@ -146,6 +163,10 @@ assert(fetchBody.indexOf('jobsInOpenWindow') !== -1, '7 filters the full read to
 assert(fetchBody.indexOf('listJobs') === -1, '7 does not reuse the stored jobs');
 assert(fetchBody.indexOf('loadStaticJobs') === -1, '7 does not load the archive');
 assert(src.indexOf("btn.id = 'jobsRefresh'") !== -1, '7 same refresh button');
-print('ok 7 refresh keeps the list until a read returns');
+assert(html.indexOf("updateViaCache: 'none'") !== -1, '7 service worker skips its HTTP cache');
+const sw = readSrc('sw.js');
+assert(sw.indexOf("req.cache === 'reload'") !== -1, '7 a reload fetch is not served from the cache');
+assert(sw.indexOf('td-v57') !== -1, '7 sw cache');
+print('ok 7 refresh reloads the shell and keeps the list');
 
 print('ok day-list cases');

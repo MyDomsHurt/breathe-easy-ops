@@ -144,14 +144,14 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-storage-compat.js"></script>
   <script src="js/auth.js?v=4"></script>
   <script type="module" src="js/live-jobs.js"></script>
-  <script src="js/app.js?v=87"></script>
+  <script src="js/app.js?v=88"></script>
   <script src="js/shell-ui.js?v=4"></script>
   <script src="js/unit-stats.js"></script>
   <script src="js/app-nav.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
       });
     }
   </script>

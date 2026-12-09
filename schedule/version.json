@@ -2,231 +2,293 @@
   "changes": [
     {
       "date": "09 Dec",
-      "description": "Tentative cards and ghost pairs share a soft yellow."
+      "description": "What's new packs each day's notes under that day.",
+      "time": "11:13"
     },
     {
       "date": "09 Dec",
-      "description": "Swap day exchanges two teams."
+      "description": "Tentative cards and ghost pairs share a soft yellow.",
+      "time": "11:06"
     },
     {
       "date": "09 Dec",
-      "description": "Ghost cards use a softer yellow and a blue-grey ring."
+      "description": "Swap day exchanges two teams.",
+      "time": "10:59"
     },
     {
       "date": "09 Dec",
-      "description": "Checked Collab shows a check mark."
+      "description": "Ghost cards use a softer yellow and a blue-grey ring.",
+      "time": "10:44"
     },
     {
       "date": "09 Dec",
-      "description": "The timing check sits on the right."
+      "description": "Checked Collab shows a check mark.",
+      "time": "10:37"
     },
     {
       "date": "09 Dec",
-      "description": "Checked timing flags show a check mark."
+      "description": "The timing check sits on the right.",
+      "time": "10:31"
     },
     {
       "date": "09 Dec",
-      "description": "Start and finish flags use different shades."
+      "description": "Checked timing flags show a check mark.",
+      "time": "10:17"
     },
     {
       "date": "09 Dec",
-      "description": "Early and late flags are green and amber."
+      "description": "Start and finish flags use different shades.",
+      "time": "10:10"
+    },
+    {
+      "date": "09 Dec",
+      "description": "Early and late flags are green and amber.",
+      "time": "09:57"
     },
     {
       "date": "08 Dec",
-      "description": "The original and the ghost both show the hold."
+      "description": "The original and the ghost both show the hold.",
+      "time": "17:02"
     },
     {
       "date": "08 Dec",
-      "description": "Right-click a job to place a ghost hold."
+      "description": "Right-click a job to place a ghost hold.",
+      "time": "16:56"
     },
     {
       "date": "08 Dec",
-      "description": "The drawer search waits for 3 characters."
+      "description": "The drawer search waits for 3 characters.",
+      "time": "16:26"
     },
     {
       "date": "08 Dec",
-      "description": "The drawer search opens without freezing."
+      "description": "The drawer search opens without freezing.",
+      "time": "14:46"
     },
     {
       "date": "08 Dec",
-      "description": "The contact card shows the stored phone prefix."
+      "description": "The contact card shows the stored phone prefix.",
+      "time": "14:40"
     },
     {
       "date": "08 Dec",
-      "description": "Save leaves the Address field as it is."
+      "description": "Save leaves the Address field as it is.",
+      "time": "14:29"
     },
     {
       "date": "07 Dec",
-      "description": "The contact card phone matches the drawer Phone field."
+      "description": "The contact card phone matches the drawer Phone field.",
+      "time": "16:29"
     },
     {
       "date": "07 Dec",
-      "description": "The contact card lists HubSpot properties that have a value."
+      "description": "The contact card lists HubSpot properties that have a value.",
+      "time": "16:02"
     },
     {
       "date": "07 Dec",
-      "description": "Start flags are brighter and finish flags are quieter."
+      "description": "Start flags are brighter and finish flags are quieter.",
+      "time": "15:36"
     },
     {
       "date": "07 Dec",
-      "description": "Timing flags show as a thin strip on each card."
+      "description": "Timing flags show as a thin strip on each card.",
+      "time": "15:19"
     },
     {
       "date": "07 Dec",
-      "description": "Timing flags and Collab are word buttons."
+      "description": "Timing flags and Collab are word buttons.",
+      "time": "14:05"
     },
     {
       "date": "07 Dec",
-      "description": "Early and late flags sit by the time and on the card menu."
+      "description": "Early and late flags sit by the time and on the card menu.",
+      "time": "13:54"
     },
     {
       "date": "07 Dec",
-      "description": "Board lines and job cards are a little thinner."
+      "description": "Board lines and job cards are a little thinner.",
+      "time": "13:33"
     },
     {
       "date": "07 Dec",
-      "description": "Board lines and job cards are slightly thicker."
+      "description": "Board lines and job cards are slightly thicker.",
+      "time": "13:19"
     },
     {
       "date": "07 Dec",
-      "description": "Hold boxes match the notes mark."
+      "description": "Hold boxes match the notes mark.",
+      "time": "13:10"
     },
     {
       "date": "07 Dec",
-      "description": "Hold boxes sit on the right edge of each field."
+      "description": "Hold boxes sit on the right edge of each field.",
+      "time": "12:52"
     },
     {
       "date": "07 Dec",
-      "description": "Commercial fields sit in two columns."
+      "description": "Commercial fields sit in two columns.",
+      "time": "12:27"
     },
     {
       "date": "07 Dec",
-      "description": "Labels sit close to their fields, and commercial rows are wider."
+      "description": "Labels sit close to their fields, and commercial rows are wider.",
+      "time": "12:08"
     },
     {
       "date": "07 Dec",
-      "description": "Hold marks sit at the right as a yellow tick box."
+      "description": "Hold marks sit at the right as a yellow tick box.",
+      "time": "11:39"
     },
     {
       "date": "07 Dec",
-      "description": "Edit booking uses a left label and a right control."
+      "description": "Edit booking uses a left label and a right control.",
+      "time": "11:14"
     },
     {
       "date": "07 Dec",
-      "description": "Note colours are red, blue, green, purple, pink, and black. ACs order is S, SwG, W, WP, B, B½, C, UC, OU."
+      "description": "Note colours are red, blue, green, purple, pink, and black. ACs order is S, SwG, W, WP, B, B½, C, UC, OU.",
+      "time": "10:48"
     },
     {
       "date": "04 Dec",
-      "description": "ACs code and count rows are 21px."
+      "description": "ACs code and count rows are 21px.",
+      "time": "15:02"
     },
     {
       "date": "04 Dec",
-      "description": "ACs show the short code above each count."
+      "description": "ACs show the short code above each count.",
+      "time": "14:55"
     },
     {
       "date": "04 Dec",
-      "description": "ACs show the name, the count, and the code."
+      "description": "ACs show the name, the count, and the code.",
+      "time": "14:49"
     },
     {
       "date": "04 Dec",
-      "description": "Notes toolbars have no Mark button."
+      "description": "Notes toolbars have no Mark button.",
+      "time": "14:34"
     },
     {
       "date": "04 Dec",
-      "description": "Notes colour is one square, and both notes are 72px."
+      "description": "Notes colour is one square, and both notes are 72px.",
+      "time": "14:23"
     },
     {
       "date": "04 Dec",
-      "description": "Notes colours are fixed shades, and ACs sit in a table."
+      "description": "Notes colours are fixed shades, and ACs sit in a table.",
+      "time": "14:14"
     },
     {
       "date": "04 Dec",
-      "description": "Notes 1 and Notes 2 sit side by side."
+      "description": "Notes 1 and Notes 2 sit side by side.",
+      "time": "14:03"
     },
     {
       "date": "04 Dec",
-      "description": "ACs unit row is shorter and denser."
+      "description": "ACs unit row is shorter and denser.",
+      "time": "13:42"
     },
     {
       "date": "04 Dec",
-      "description": "Drawer controls are sharp and evenly spaced."
+      "description": "Drawer controls are sharp and evenly spaced.",
+      "time": "13:36"
     },
     {
       "date": "04 Dec",
-      "description": "ACs are typed numbers, not plus and minus."
+      "description": "ACs are typed numbers, not plus and minus.",
+      "time": "13:16"
     },
     {
       "date": "04 Dec",
-      "description": "Phone and Country sit on one line."
+      "description": "Phone and Country sit on one line.",
+      "time": "13:01"
     },
     {
       "date": "04 Dec",
-      "description": "Job drawer fields sit closer together."
+      "description": "Job drawer fields sit closer together.",
+      "time": "12:48"
     },
     {
       "date": "04 Dec",
-      "description": "Right-click menu says Reschedule, Flag to Reschedule, and Tentative."
+      "description": "Right-click menu says Reschedule, Flag to Reschedule, and Tentative.",
+      "time": "12:35"
     },
     {
       "date": "04 Dec",
-      "description": "Right-click a job card to move, mark, mark tentative, or cancel."
+      "description": "Right-click a job card to move, mark, mark tentative, or cancel.",
+      "time": "12:23"
     },
     {
       "date": "04 Dec",
-      "description": "Update ready appears when the stylesheet changes."
+      "description": "Update ready appears when the stylesheet changes.",
+      "time": "11:58"
     },
     {
       "date": "04 Dec",
-      "description": "Week board lines between days and teams are stronger."
+      "description": "Week board lines between days and teams are stronger.",
+      "time": "11:42"
     },
     {
       "date": "04 Dec",
-      "description": "Reschedule shows Unmark when a job is already marked."
+      "description": "Reschedule shows Unmark when a job is already marked.",
+      "time": "11:34"
     },
     {
       "date": "04 Dec",
-      "description": "Reschedule Mark and Move sit in a menu above the button."
+      "description": "Reschedule Mark and Move sit in a menu above the button.",
+      "time": "11:26"
     },
     {
       "date": "04 Dec",
-      "description": "Reschedule Mark and Move open in a popup beside the button."
+      "description": "Reschedule Mark and Move open in a popup beside the button.",
+      "time": "11:12"
     },
     {
       "date": "04 Dec",
-      "description": "Reschedule offers Mark or Move. Marked cards turn pink. Closed days stay grey."
+      "description": "Reschedule offers Mark or Move. Marked cards turn pink. Closed days stay grey.",
+      "time": "10:53"
     },
     {
       "date": "04 Dec",
-      "description": "Reschedule shows a full week card at the top right of the board."
+      "description": "Reschedule shows a full week card at the top right of the board.",
+      "time": "10:37"
     },
     {
       "date": "04 Dec",
-      "description": "Reschedule card sits in one line under the top controls."
+      "description": "Reschedule card sits in one line under the top controls.",
+      "time": "10:31"
     },
     {
       "date": "04 Dec",
-      "description": "Reschedule shows a sticky card of the job at the top right of the board."
+      "description": "Reschedule shows a sticky card of the job at the top right of the board.",
+      "time": "10:22"
     },
     {
       "date": "04 Dec",
-      "description": "Reschedule mode moves a job to another day and team."
+      "description": "Reschedule mode moves a job to another day and team.",
+      "time": "10:06"
     },
     {
       "date": "02 Dec",
-      "description": "Notes can be bold, italic, and coloured."
+      "description": "Notes can be bold, italic, and coloured.",
+      "time": "16:59"
     },
     {
       "date": "02 Dec",
-      "description": "Update bar waits until the new version is live."
+      "description": "Update bar waits until the new version is live.",
+      "time": "16:10"
     },
     {
       "date": "02 Dec",
-      "description": "Update bar is a compact green strip."
+      "description": "Update bar is a compact green strip.",
+      "time": "15:44"
     },
     {
       "date": "02 Dec",
-      "description": "Week-card unit badges and address restored to previous size and bold."
+      "description": "Week-card unit badges and address restored to previous size and bold.",
+      "time": "14:10"
     }
   ]
 }

@@ -89,10 +89,10 @@ print('ok 3 missing tag comes from the job district as (N-T)');
 
 const appSrc = readSrc('app.js');
 const html = readSrc('../index.html');
-assert(appSrc.indexOf("from './board.js?v=45'") !== -1, '4 board cache');
-assert(html.indexOf('js/app.js?v=181') !== -1, '4 app cache');
+assert(appSrc.indexOf("from './board.js?v=46'") !== -1, '4 board cache');
+assert(html.indexOf('js/app.js?v=182') !== -1, '4 app cache');
 assert(html.indexOf('css/app.css?v=137') !== -1, '4 css cache');
-assert(appSrc.indexOf("from './booking.js?v=88'") !== -1, '4 booking cache');
-print('ok 4 cache board.js?v=45 app.js?v=181');
+assert(appSrc.indexOf("from './booking.js?v=89'") !== -1, '4 booking cache');
+print('ok 4 cache board.js?v=46 app.js?v=182');
 
 print('ok week-address cases');

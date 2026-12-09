@@ -123,7 +123,16 @@ function paintWordFlag(key, on) {
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
-export function cardMenuHtml(job, jobs, teams) {
+export function dayMenuHtml(team, teams) {
+  const roster = Array.isArray(teams) && teams.length ? teams : TEAMS;
+  const others = roster.filter((name) => name && name !== team);
+  return '<button type="button" role="menuitem" data-card-act="swap-day" aria-expanded="false">Swap day</button>'
+    + '<div class="card-menu-swap" hidden>'
+    + others.map((name) => '<button type="button" role="menuitem" data-card-act="swap-team" data-team="' + escapeAttr(name) + '">' + escapeAttr(name) + '</button>').join('')
+    + '</div>';
+}
+
+export function cardMenuHtml(job, jobs) {
   const tick = jobStatus(job) === 'tentative'
     ? '<span class="card-menu-tick" aria-hidden="true">✓</span>'
     : '';
@@ -132,12 +141,6 @@ export function cardMenuHtml(job, jobs, teams) {
   const keep = partner
     ? '<button type="button" role="menuitem" data-card-act="keep">Keep this one</button>'
     : '';
-  const roster = Array.isArray(teams) && teams.length ? teams : TEAMS;
-  const others = roster.filter((name) => name && name !== (job && job.team_lead));
-  const swap = '<button type="button" role="menuitem" data-card-act="swap-day" aria-expanded="false">Swap day</button>'
-    + '<div class="card-menu-swap" hidden>'
-    + others.map((name) => '<button type="button" role="menuitem" data-card-act="swap-team" data-team="' + escapeAttr(name) + '">' + escapeAttr(name) + '</button>').join('')
-    + '</div>';
   return '<button type="button" role="menuitem" data-card-act="move">Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="mark">Flag to Reschedule</button>'
     + '<button type="button" role="menuitem" data-card-act="tentative"><span class="card-menu-label">Tentative</span>' + tick + '</button>'
@@ -146,7 +149,6 @@ export function cardMenuHtml(job, jobs, teams) {
     + '<div class="card-menu-flags">'
     + WORD_FLAGS.map(([key, label, tone]) => wordFlagButton(job, key, label, tone, ' role="menuitem" data-card-act="flag"')).join('')
     + '</div>'
-    + swap
     + '<button type="button" role="menuitem" data-card-act="cancel">Cancel</button>';
 }
 

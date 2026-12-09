@@ -2241,6 +2241,18 @@ function bindFormPhone() {
   }
 }
 
+function logAddrPaste(raw) {
+  const full = $('#addressInput');
+  const street = $('#formAddrStreet');
+  const city = $('#formAddrPlace');
+  const state = $('#districtInput');
+  console.log('RAW', raw);
+  console.log('ADDRESS', full ? full.value : '');
+  console.log('STREET', street ? street.value : '');
+  console.log('CITY', city ? city.value : '');
+  console.log('STATE', state ? state.value : '');
+}
+
 function bindFormAddress() {
   const street = $('#formAddrStreet');
   const place = $('#formAddrPlace');
@@ -2276,9 +2288,13 @@ function bindFormAddress() {
     });
     full.addEventListener('paste', (e) => {
       const text = (e.clipboardData || window.clipboardData).getData('text');
-      if (!isMessyAddress(text)) return;
+      if (!isMessyAddress(text)) {
+        queueMicrotask(() => logAddrPaste(text));
+        return;
+      }
       e.preventDefault();
       runAddrClean(text);
+      logAddrPaste(text);
     });
     full.addEventListener('blur', () => {
       const raw = String(form.address || '').trim();

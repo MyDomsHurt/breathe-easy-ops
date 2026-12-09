@@ -222,6 +222,29 @@ function placePatterns() {
 
 const PLACE_PATTERNS = placePatterns();
 
+function leadingPlace(s) {
+  const trimmed = collapse(s).replace(/^[,/\s]+/, '');
+  if (!trimmed) return null;
+  let best = null;
+  for (const { re } of PLACE_PATTERNS) {
+    const copy = new RegExp(re.source, 'i');
+    const m = copy.exec(trimmed);
+    if (!m || m.index !== 0) continue;
+    if (!best || m[0].length > best.len) best = { len: m[0].length, raw: m[0] };
+  }
+  if (!best) return null;
+  const rest = collapse(trimmed.slice(best.len)).replace(/^[,/\s]+|[,/\s]+$/g, '');
+  return { raw: collapse(best.raw), rest };
+}
+
+function idStartsPlace(s, match, groupNo) {
+  if (!match) return false;
+  const id = match[groupNo];
+  if (!id) return false;
+  const idIndex = match.index + match[0].length - id.length;
+  return !!leadingPlace(s.slice(idIndex));
+}
+
 function findLastPlace(s) {
   let best = null;
   for (const { name, re } of PLACE_PATTERNS) {
@@ -351,6 +374,7 @@ export function parseAddress(raw, trace) {
     .replace(/[（]/g, '(')
     .replace(/[）]/g, ')')
     .replace(/，/g, ',')
+    .replace(/[’‘ʼ]/g, "'")
     .replace(/\(\s*\)/g, ' ');
   note(s);
   const extra = [];
@@ -451,6 +475,12 @@ export function parseAddress(raw, trace) {
       return ' ';
     }));
     note(after);
+    const placeOnly = leadingPlace(after);
+    if (placeOnly && !placeOnly.rest && placeOnly.raw) {
+      street = street ? collapse(street + ', ' + placeOnly.raw) : placeOnly.raw;
+      note(street);
+      after = '';
+    }
     if (after) before = collapse([before, after].filter(Boolean).join(', '));
     after = '';
     note(before);
@@ -459,7 +489,7 @@ export function parseAddress(raw, trace) {
   s = before;
   note(s);
 
-  const floorRe = /\b(?:G\s*\/?\s*F|Floor\s+(?:G|\d{1,2})|(?:\d{1,2})(?:st|nd|rd|th)?\s*\/?\s*F(?:loor)?|(?:\d{1,2})(?:st|nd|rd|th)\s+floors?)\b/i;
+  const floorRe = /\b(?:G\s*\/?\s*F|Floor\s+(?:G|\d{1,2})|(?:\d{1,2})(?:st|nd|rd|th)?\s*\/\s*F(?:loor)?|(?:\d{1,2})(?:st|nd|rd|th)\s+floors?|(?<!\b(?:Flat|Apt|Apts|Apartment|Apartments|Unit|Shop|Room|Rm)\s+)\d{1,2}\s*F)\b/i;
   const unitReEarly = /\b(?:Unit|Apt|Apartment)\s*[A-Za-z0-9][A-Za-z0-9\-]*/i;
   const unitByFloor = nearFloor(unitReEarly.exec(s), floorRe.exec(s), s);
   let floor = '';
@@ -492,7 +522,7 @@ export function parseAddress(raw, trace) {
   const dwellingRe = /\b(Flat|Apt|Apts|Apartment|Apartments|Unit)\s*([A-Za-z0-9][A-Za-z0-9\-]*)\b/i;
   {
     const got = takeOne(s, dwellingRe, (m) => 'Flat ' + m[2].toUpperCase());
-    if (got.value) {
+    if (got.value && !idStartsPlace(s, got.match, 2)) {
       flat = got.value;
       s = got.s;
       note(flat);
@@ -503,7 +533,7 @@ export function parseAddress(raw, trace) {
   const shopRe = /\bShop\s*([A-Za-z0-9][A-Za-z0-9\-]*)\b/i;
   if (!flat) {
     const got = takeOne(s, shopRe, (m) => 'Shop ' + m[1].toUpperCase());
-    if (got.value) {
+    if (got.value && !idStartsPlace(s, got.match, 1)) {
       flat = got.value;
       s = got.s;
       note(flat);
@@ -518,7 +548,7 @@ export function parseAddress(raw, trace) {
   const roomRe = /\b(?:Rm|Room)\s*([A-Za-z0-9][A-Za-z0-9\-]*)\b/i;
   if (!flat) {
     const got = takeOne(s, roomRe, (m) => 'Room ' + m[1].toUpperCase());
-    if (got.value) {
+    if (got.value && !idStartsPlace(s, got.match, 1)) {
       flat = got.value;
       s = got.s;
       note(flat);
@@ -543,7 +573,7 @@ export function parseAddress(raw, trace) {
   if (!flat && (hasBlock || unitByFloor)) {
     const unitRe = /\bUnit\s*([A-Za-z0-9][A-Za-z0-9\-]*)\b/i;
     const got = takeOne(s, unitRe, (m) => 'Flat ' + m[1].toUpperCase());
-    if (got.value) {
+    if (got.value && !idStartsPlace(s, got.match, 1)) {
       flat = got.value;
       s = got.s;
       note(flat);
@@ -807,6 +837,21 @@ export const FIXTURES = [
       street: '96 Seabee Lane',
       district: 'Discovery Bay',
       code: 'L-T',
+    },
+  },
+  {
+    id: 'jardines-lookout-stays-on-street',
+    raw: "Flat 15F, Block F, 111 Mount Butler Road, Jardine's Lookout, Wan Chai (HKN)",
+    expect: {
+      code: 'HKN',
+      district: 'Wan Chai',
+      flat: 'Flat 15F',
+      floor: '',
+      block: 'Block F',
+      building: '',
+      street: "111 Mount Butler Road, Jardine's Lookout",
+      line1: 'Flat 15F, Block F',
+      composed: "Flat 15F, Block F, 111 Mount Butler Road, Jardine's Lookout, Wan Chai (HKN)",
     },
   },
 ];

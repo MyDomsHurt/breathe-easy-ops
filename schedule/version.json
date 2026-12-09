@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "Checked Collab shows a check mark."
+    },
+    {
+      "date": "09 Dec",
       "description": "The timing check sits on the right."
     },
     {

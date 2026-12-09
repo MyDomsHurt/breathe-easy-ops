@@ -2080,8 +2080,66 @@ function syncThemeToggle() {
   if (meta) meta.setAttribute('content', light ? '#f4f5f7' : '#1c2127');
 }
 
+async function fetchOpenJobs() {
+  try {
+    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length && typeof firebase.firestore === 'function') {
+      let query = firebase.firestore().collection('jobs');
+      const team = lockedTeam();
+      if (team) query = query.where('team_lead', '==', team);
+      const snap = await query.get();
+      const rows = [];
+      snap.forEach(function (doc) {
+        const data = doc.data() || {};
+        if (!data.job_id) data.job_id = doc.id;
+        rows.push(data);
+      });
+      if (rows.length) return rows;
+    }
+  } catch (err) {}
+  if (window.BEJobStore && typeof window.BEJobStore.listJobs === 'function') {
+    const rows = window.BEJobStore.listJobs();
+    if (rows && rows.length) return rows;
+  }
+  if (typeof window.BELoadLiveJobs === 'function' && !window.BEJobStore) {
+    return window.BELoadLiveJobs();
+  }
+  return loadStaticJobs();
+}
+
+async function refreshOpenJobs() {
+  if (refreshOpenJobs.busy) return;
+  refreshOpenJobs.busy = true;
+  const btn = document.getElementById('jobsRefresh');
+  if (btn) btn.disabled = true;
+  try {
+    const rows = await fetchOpenJobs();
+    if (rows && rows.length) {
+      allJobs = sortJobs(rows);
+      applyFilters();
+    }
+  } catch (err) {}
+  refreshOpenJobs.busy = false;
+  if (btn) btn.disabled = false;
+}
+
+function ensureJobsRefresh() {
+  const host = document.querySelector('#be-shell .be-user');
+  const theme = document.getElementById('themeToggle');
+  if (!host || !theme || document.getElementById('jobsRefresh')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'jobsRefresh';
+  btn.className = 'jobs-refresh';
+  btn.textContent = 'Refresh';
+  host.insertBefore(btn, theme);
+  btn.addEventListener('click', function () {
+    refreshOpenJobs();
+  });
+}
+
 function bindThemeToggle() {
   const btn = document.getElementById('themeToggle');
+  ensureJobsRefresh();
   if (!btn || btn.dataset.bound) return;
   btn.dataset.bound = '1';
   syncThemeToggle();

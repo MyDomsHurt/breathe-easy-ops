@@ -4172,45 +4172,85 @@ p.hubspot-id-line {
   white-space: nowrap;
   cursor: pointer;
 }
-.word-flag.is-early {
-  color: #157a45;
-  background: #ecfdf3;
+.word-flag[data-flag="earlyStart"] {
+  color: #15803d;
+  background: #dcfce7;
   border-color: #86efac;
 }
-.word-flag.is-early:hover {
-  color: #116838;
-  background: #d1fae5;
+.word-flag[data-flag="earlyStart"]:hover {
+  color: #166534;
+  background: #bbf7d0;
   border-color: #4ade80;
 }
-.word-flag.is-early.is-on {
-  color: #14532d;
+.word-flag[data-flag="earlyStart"].is-on {
+  color: #166534;
   background: #bbf7d0;
+  border-color: #4ade80;
+}
+.word-flag[data-flag="earlyStart"].is-on:hover {
+  color: #14532d;
+  background: #86efac;
   border-color: #22c55e;
 }
-.word-flag.is-early.is-on:hover {
-  color: #052e16;
+.word-flag[data-flag="earlyFinish"] {
+  color: #14532d;
   background: #86efac;
+  border-color: #22c55e;
+}
+.word-flag[data-flag="earlyFinish"]:hover {
+  color: #052e16;
+  background: #4ade80;
   border-color: #16a34a;
 }
-.word-flag.is-late {
+.word-flag[data-flag="earlyFinish"].is-on {
+  color: #052e16;
+  background: #4ade80;
+  border-color: #16a34a;
+}
+.word-flag[data-flag="earlyFinish"].is-on:hover {
+  color: #032210;
+  background: #22c55e;
+  border-color: #15803d;
+}
+.word-flag[data-flag="lateStart"] {
   color: #b45309;
-  background: #fffbeb;
+  background: #fef3c7;
   border-color: #fcd34d;
 }
-.word-flag.is-late:hover {
+.word-flag[data-flag="lateStart"]:hover {
   color: #92400e;
-  background: #fef3c7;
+  background: #fde68a;
   border-color: #fbbf24;
 }
-.word-flag.is-late.is-on {
-  color: #78350f;
+.word-flag[data-flag="lateStart"].is-on {
+  color: #92400e;
   background: #fde68a;
+  border-color: #fbbf24;
+}
+.word-flag[data-flag="lateStart"].is-on:hover {
+  color: #78350f;
+  background: #fcd34d;
   border-color: #f59e0b;
 }
-.word-flag.is-late.is-on:hover {
-  color: #451a03;
+.word-flag[data-flag="lateFinish"] {
+  color: #78350f;
   background: #fcd34d;
+  border-color: #f59e0b;
+}
+.word-flag[data-flag="lateFinish"]:hover {
+  color: #451a03;
+  background: #fbbf24;
   border-color: #d97706;
+}
+.word-flag[data-flag="lateFinish"].is-on {
+  color: #451a03;
+  background: #fbbf24;
+  border-color: #d97706;
+}
+.word-flag[data-flag="lateFinish"].is-on:hover {
+  color: #331302;
+  background: #f59e0b;
+  border-color: #b45309;
 }
 .word-flag.is-collab {
   color: #b7a6f3;
@@ -4232,14 +4272,6 @@ p.hubspot-id-line {
   gap: 0;
   justify-content: flex-start;
 }
-.word-flag[data-flag="earlyStart"],
-.word-flag[data-flag="earlyFinish"] { color: #157a45; }
-.word-flag[data-flag="earlyStart"].is-on,
-.word-flag[data-flag="earlyFinish"].is-on { color: #14532d; }
-.word-flag[data-flag="lateStart"],
-.word-flag[data-flag="lateFinish"] { color: #b45309; }
-.word-flag[data-flag="lateStart"].is-on,
-.word-flag[data-flag="lateFinish"].is-on { color: #78350f; }
 #viewBoard.is-reschedule #boardMount .job-card.job-card-detailed.is-reschedule {
   outline: 3px solid #c2410c;
   outline-offset: 1px;

@@ -330,10 +330,10 @@ const strip = css.slice(css.indexOf('.time-strip-seg.is-early-start'), css.index
 assert(strip.indexOf('#6fcf97') !== -1 && strip.indexOf('#8a7a72') !== -1, '10 status strip stays');
 const invoice = css.slice(css.indexOf('.compact-pay.is-invoice'), css.indexOf('.week-cell .job-card.job-card-detailed {'));
 assert(invoice.indexOf('#FFFF00') !== -1, '10 invoice yellow stays');
-assert(appSrc.indexOf("from './booking.js?v=91'") !== -1, '10 booking cache');
-assert(appSrc.indexOf("from './board.js?v=48'") !== -1, '10 board cache');
-assert(boardSrc.indexOf("from './booking.js?v=91'") !== -1, '10 board uses the same booking module');
-assert(html.indexOf('js/app.js?v=184') !== -1, '10 app cache');
+assert(appSrc.indexOf("from './booking.js?v=92'") !== -1, '10 booking cache');
+assert(appSrc.indexOf("from './board.js?v=49'") !== -1, '10 board cache');
+assert(boardSrc.indexOf("from './booking.js?v=92'") !== -1, '10 board uses the same booking module');
+assert(html.indexOf('js/app.js?v=185') !== -1, '10 app cache');
 assert(html.indexOf('css/app.css?v=137') !== -1, '10 css cache');
 print('ok 10 reschedule tint, save, and cache stay apart from the hold');
 

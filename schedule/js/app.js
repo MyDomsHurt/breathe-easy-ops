@@ -3122,6 +3122,91 @@ function bindUpdateReady() {
   }).catch(() => {});
 }
 
+const WHATS_NEW_MONTHS = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+
+function whatsNewWhen(row) {
+  const raw = String(row && row.date || '').trim();
+  const named = raw.match(/^(\d{1,2})\s+([A-Za-z]{3})/);
+  if (named) {
+    const month = WHATS_NEW_MONTHS[named[2].toLowerCase()];
+    if (month) return { day: Number(named[1]), month, year: 0 };
+  }
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return { day: Number(iso[3]), month: Number(iso[2]), year: Number(iso[1]) };
+  return null;
+}
+
+function whatsNewGroups(changes, nowYear) {
+  let year = Number(nowYear) || 2026;
+  let prevMonth = 0;
+  const groups = [];
+  const byLabel = new Map();
+  (Array.isArray(changes) ? changes : []).forEach((row) => {
+    const when = whatsNewWhen(row);
+    let y = year;
+    let month = 0;
+    let day = 0;
+    if (when && when.year) {
+      y = when.year;
+      month = when.month;
+      day = when.day;
+      year = y;
+      prevMonth = month;
+    } else if (when) {
+      if (prevMonth && when.month > prevMonth) year -= 1;
+      y = year;
+      month = when.month;
+      day = when.day;
+      prevMonth = month;
+    }
+    const label = when
+      ? String(day).padStart(2, '0') + '.' + String(month).padStart(2, '0') + '.' + String(y % 100).padStart(2, '0')
+      : String(row && row.date || '');
+    let group = byLabel.get(label);
+    if (!group) {
+      group = { label, notes: [] };
+      byLabel.set(label, group);
+      groups.push(group);
+    }
+    group.notes.push({
+      time: formatTime24(row && row.time),
+      text: String(row && row.description || ''),
+    });
+  });
+  groups.forEach((group) => {
+    group.notes.forEach((note, index) => { note.index = index; });
+    group.notes.sort((a, b) => {
+      if (a.time !== b.time) {
+        if (!a.time) return 1;
+        if (!b.time) return -1;
+        return a.time < b.time ? 1 : -1;
+      }
+      return a.index - b.index;
+    });
+  });
+  return groups;
+}
+
+function whatsNewListHtml(changes, nowYear) {
+  return whatsNewGroups(changes, nowYear).map((group) => {
+    const notes = group.notes.map((note) => (
+      '<p class="whats-new-note" style="margin:0;padding:0 0 0 1em;font-size:13px;line-height:1.35;color:#334155">'
+      + (note.time ? esc(note.time) + ' ' : '')
+      + esc(note.text)
+      + '</p>'
+    )).join('');
+    return '<div class="whats-new-day">'
+      + '<button type="button" data-whats-day aria-expanded="false" style="display:block;width:100%;margin:8px 0 0;padding:0;border:0;background:transparent;text-align:left;font:inherit;font-size:13px;font-weight:700;line-height:1.35;color:#0f172a;cursor:pointer">'
+      + esc(group.label)
+      + '</button>'
+      + '<div class="whats-new-notes" hidden>' + notes + '</div>'
+      + '</div>';
+  }).join('');
+}
+
 function ensureWhatsNew() {
   if ($('whatsNewBtn')) return;
   const card = document.querySelector('#settingsRoot .settings-card');
@@ -3141,6 +3226,15 @@ function ensureWhatsNew() {
   block.appendChild(btn);
   block.appendChild(list);
   head.insertAdjacentElement('afterend', block);
+  list.addEventListener('click', (e) => {
+    const day = e.target && e.target.closest ? e.target.closest('[data-whats-day]') : null;
+    if (!day) return;
+    e.preventDefault();
+    const notes = day.nextElementSibling;
+    if (!notes) return;
+    notes.hidden = !notes.hidden;
+    day.setAttribute('aria-expanded', notes.hidden ? 'false' : 'true');
+  });
   btn.addEventListener('click', (e) => {
     e.preventDefault();
     openWhatsNew();
@@ -3163,13 +3257,9 @@ async function openWhatsNew() {
     list.textContent = 'None';
     return;
   }
-  list.innerHTML = changes.map((row) => (
-    '<p style="margin:8px 0 0;font-size:13px;line-height:1.35;color:#334155"><span style="font-weight:700;color:#0f172a">'
-    + esc(row && row.date || '')
-    + '</span> '
-    + esc(row && row.description || '')
-    + '</p>'
-  )).join('');
+  const today = String(hongKongToday() || '');
+  const nowYear = Number(today.slice(0, 4)) || 2026;
+  list.innerHTML = whatsNewListHtml(changes, nowYear);
 }
 
 function ensureCancelledArchiveButton() {

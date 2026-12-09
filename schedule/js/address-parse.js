@@ -289,7 +289,7 @@ function nearFloor(unitMatch, floorMatch, s) {
   return collapse(between) === '';
 }
 
-function stripTerritoryHints(s, code) {
+function stripTerritoryHints(s, code, note) {
   const hints = [
     { re: /(?:,|^)\s*(hong\s*kong\s*islands?|hk\s*islands?|hongkong\s*islands?)\s*$/i, code: 'HKN' },
     { re: /(?:,|^)\s*(hong\s*kong\s*south)\s*$/i, code: 'HKS' },
@@ -315,6 +315,7 @@ function stripTerritoryHints(s, code) {
     if (!hit) break;
     if (hit.code && !found) found = hit.code;
     next = collapse(next.replace(hit.re, ' '));
+    if (note) note(next);
   }
   return { s: next, code: found };
 }
@@ -336,12 +337,22 @@ export function composeFullAddress(parts) {
   return head;
 }
 
-export function parseAddress(raw) {
+export function parseAddress(raw, trace) {
+  const steps = Array.isArray(trace) ? trace : null;
+  function note(value) {
+    if (!steps) return;
+    const text = value == null ? '' : String(value);
+    if (!text) return;
+    if (steps.length && steps[steps.length - 1] === text) return;
+    steps.push(text);
+  }
+
   let s = collapse(raw)
     .replace(/[（]/g, '(')
     .replace(/[）]/g, ')')
     .replace(/，/g, ',')
     .replace(/\(\s*\)/g, ' ');
+  note(s);
   const extra = [];
   let tkoPlace = false;
 
@@ -350,18 +361,24 @@ export function parseAddress(raw) {
     extra.push(collapse(m));
     return ' ';
   });
+  note(s);
   s = collapse(s);
+  note(s);
   const extraWord = new RegExp('\\b(?:' + EXTRA_WORD + ')\\b', 'gi');
   s = s.replace(extraWord, (m) => {
     extra.push(collapse(m).toLowerCase().replace(/\s+/g, '-').replace(/walkup/, 'walk-up'));
     return ' ';
   });
+  note(s);
   s = collapse(s);
+  note(s);
   s = s.replace(/\(?\s*new\s+address\s*\)?/gi, () => {
     extra.push('New Address');
     return ' ';
   });
+  note(s);
   s = collapse(s);
+  note(s);
 
   let code = '';
   const areaRe = new RegExp('\\(?\\b(' + AREA_CODES.map(escapeRe).join('|') + ')\\b\\)?', 'i');
@@ -372,14 +389,21 @@ export function parseAddress(raw) {
       return normCode(m[1]);
     });
     if (!got.match) break;
-    if (!code) code = got.value;
+    if (!code) {
+      code = got.value;
+      note(code);
+    }
     s = got.s;
+    note(s);
   }
   s = collapse(s.replace(/\(\s*\)/g, ' '));
+  note(s);
 
-  const hinted = stripTerritoryHints(s, code);
+  const hinted = stripTerritoryHints(s, code, steps ? note : null);
   s = hinted.s;
+  if (hinted.code !== code) note(hinted.code);
   code = hinted.code;
+  note(s);
 
   let street = '';
   let before = s;
@@ -389,6 +413,9 @@ export function parseAddress(raw) {
     street = streetHit.street;
     before = collapse(s.slice(0, streetHit.index).replace(/[,/]+$/, ''));
     after = collapse(s.slice(streetHit.end).replace(/^[,/]+/, ''));
+    note(street);
+    note(before);
+    note(after);
   }
 
   let district = '';
@@ -404,9 +431,17 @@ export function parseAddress(raw) {
     const next = collapse(src.slice(0, placeHit.index) + ' ' + src.slice(placeHit.end));
     if (placeFrom === 'after') after = next;
     else before = next;
+    note(district);
+    note(next);
   }
-  if (tkoPlace && !district) district = 'Tseung Kwan O';
-  if (!code && district && PLACE_TERRITORY[district]) code = PLACE_TERRITORY[district];
+  if (tkoPlace && !district) {
+    district = 'Tseung Kwan O';
+    note(district);
+  }
+  if (!code && district && PLACE_TERRITORY[district]) {
+    code = PLACE_TERRITORY[district];
+    note(code);
+  }
 
   if (after) {
     const moreExtra = new RegExp('\\b(?:' + EXTRA_WORD + '|new\\s+address)\\b', 'gi');
@@ -415,11 +450,14 @@ export function parseAddress(raw) {
       extra.push(/new\s+address/i.test(t) ? 'New Address' : t.toLowerCase().replace(/\s+/g, '-').replace(/walkup/, 'walk-up'));
       return ' ';
     }));
+    note(after);
     if (after) before = collapse([before, after].filter(Boolean).join(', '));
     after = '';
+    note(before);
   }
 
   s = before;
+  note(s);
 
   const floorRe = /\b(?:G\s*\/?\s*F|Floor\s+(?:G|\d{1,2})|(?:\d{1,2})(?:st|nd|rd|th)?\s*\/?\s*F(?:loor)?|(?:\d{1,2})(?:st|nd|rd|th)\s+floors?)\b/i;
   const unitReEarly = /\b(?:Unit|Apt|Apartment)\s*[A-Za-z0-9][A-Za-z0-9\-]*/i;
@@ -429,6 +467,8 @@ export function parseAddress(raw) {
     const got = takeOne(s, floorRe, (m) => normFloor(m[0]));
     floor = got.value;
     s = got.s;
+    note(floor);
+    note(s);
   }
 
   const blockRe = /\b(Tower|Block|Blk|Phase)\s*([A-Za-z0-9]+)\b/i;
@@ -442,6 +482,8 @@ export function parseAddress(raw) {
     if (!got.match) break;
     blocks.push(got.value);
     s = got.s;
+    note(got.value);
+    note(s);
   }
   const block = blocks.join(', ');
   const hasBlock = blocks.length > 0;
@@ -453,6 +495,8 @@ export function parseAddress(raw) {
     if (got.value) {
       flat = got.value;
       s = got.s;
+      note(flat);
+      note(s);
     }
   }
 
@@ -462,10 +506,13 @@ export function parseAddress(raw) {
     if (got.value) {
       flat = got.value;
       s = got.s;
+      note(flat);
+      note(s);
     }
   } else {
     const drop = takeOne(s, shopRe);
     s = drop.s;
+    note(s);
   }
 
   const roomRe = /\b(?:Rm|Room)\s*([A-Za-z0-9][A-Za-z0-9\-]*)\b/i;
@@ -474,10 +521,13 @@ export function parseAddress(raw) {
     if (got.value) {
       flat = got.value;
       s = got.s;
+      note(flat);
+      note(s);
     }
   } else {
     const drop = takeOne(s, roomRe);
     s = drop.s;
+    note(s);
   }
 
   if (!flat) {
@@ -485,6 +535,8 @@ export function parseAddress(raw) {
     if (got.value) {
       flat = got.value;
       s = got.s;
+      note(flat);
+      note(s);
     }
   }
 
@@ -494,12 +546,15 @@ export function parseAddress(raw) {
     if (got.value) {
       flat = got.value;
       s = got.s;
+      note(flat);
+      note(s);
     }
   }
 
   const building = titleCaseName(
     collapse(s).replace(/,/g, ' ').replace(/^[\s/.\-]+|[\s/.\-]+$/g, '')
   );
+  note(building);
 
   const parts = {
     code,
@@ -516,6 +571,8 @@ export function parseAddress(raw) {
   };
   parts.line1 = composeLine1(parts);
   parts.composed = composeFullAddress(parts);
+  note(parts.line1);
+  note(parts.composed);
   return parts;
 }
 

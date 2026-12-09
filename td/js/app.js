@@ -1341,6 +1341,16 @@ function modalDayLabel(iso) {
   return wd[d.getDay()] + ' ' + dd + ' ' + mo[d.getMonth()];
 }
 
+function modalSheetDate(iso) {
+  if (!iso) return '';
+  const d = new Date(String(iso) + 'T00:00:00');
+  if (isNaN(d.getTime())) return '';
+  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dd = String(d.getDate()).padStart(2, '0');
+  return wd[d.getDay()] + ' ' + dd + ' ' + mo[d.getMonth()];
+}
+
 function modalSubText(j) {
   return modalDayLabel(j && j.date) + ' \u00b7 ' + displayTime(j) + ' \u00b7 ' + (j && j.team_lead || '');
 }
@@ -1918,11 +1928,10 @@ function modalBodyHtml(j, mapsRow) {
     : '';
   const acsLine = acsPlain(j && j.acs).join(' ');
   const acsHtml = acsLine ? '<p class="sheet-acs">' + esc(acsLine) + '</p>' : '';
-  const day = modalDayLabel(j && j.date);
+  const day = modalSheetDate(j && j.date);
   const time = displayTime(j);
-  const dated = day ? day.replace(' ', ' \u00b7 ') : '';
   const clock = '<span class="sheet-clock">' + esc(time) + '</span>';
-  const when = dated ? esc(dated) + ' \u00b7 ' + clock : clock;
+  const when = day ? esc(day) + ' \u00b7 ' + clock : clock;
   const client = String(j && j.client_name || '').trim();
   const clientHtml = client ? '<p class="sheet-client">' + esc(client) + '</p>' : '';
   return '<div class="sheet-block sheet-identity">' +

@@ -2,6 +2,10 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "Start and finish flags use different shades."
+    },
+    {
+      "date": "09 Dec",
       "description": "Early and late flags are green and amber."
     },
     {

@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "The address cleaner keeps the street and the city from one lexicon.",
+      "time": "15:00"
+    },
+    {
+      "date": "09 Dec",
       "description": "Jardine's Lookout stays on the street, and Wan Chai stays the city.",
       "time": "12:19"
     },
@@ -177,7 +182,7 @@
     },
     {
       "date": "07 Dec",
-      "description": "Note colours are red, blue, green, purple, pink, and black. ACs order is S, SwG, W, WP, B, B½, C, UC, OU.",
+      "description": "Note colours are red, blue, green, purple, pink, and black. ACs order is S, SwG, W, WP, B, B\u00bd, C, UC, OU.",
       "time": "10:48"
     },
     {

@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "Right-click Cancel asks before it removes the job.",
+      "time": "11:33"
+    },
+    {
+      "date": "09 Dec",
       "description": "Address paste logs the raw text and the four fields.",
       "time": "11:28"
     },

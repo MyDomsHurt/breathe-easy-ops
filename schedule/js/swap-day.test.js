@@ -1,4 +1,4 @@
-import { cardMenuHtml, swapTeamDay } from './booking.js';
+import { cardMenuHtml, dayMenuHtml, swapTeamDay } from './booking.js';
 
 function fail(msg) {
   print('FAIL ' + msg);
@@ -21,20 +21,35 @@ function readSrc(name) {
   fail('cannot read ' + name);
 }
 
-const menu = cardMenuHtml(
+const card = cardMenuHtml(
   { team_lead: 'Josh', date: '2026-12-10', status: 'confirmed' },
   [],
-  ['Josh', 'Matthew', 'Nick'],
 );
-const flagsAt = menu.indexOf('card-menu-flags');
-const swapAt = menu.indexOf('>Swap day<');
-const cancelAt = menu.indexOf('data-card-act="cancel"');
-assert(flagsAt !== -1 && swapAt !== -1 && cancelAt !== -1, '1 menu items');
-assert(flagsAt < swapAt && swapAt < cancelAt, '1 Swap day sits after the flags and before Cancel');
+assert(card.indexOf('Swap day') === -1, '1 the card menu has no Swap day');
+const moveAt = card.indexOf('data-card-act="move"');
+const markAt = card.indexOf('data-card-act="mark"');
+const tentativeAt = card.indexOf('data-card-act="tentative"');
+const ghostAt = card.indexOf('data-card-act="ghost"');
+const flagsAt = card.indexOf('card-menu-flags');
+const earlyAt = card.indexOf('>Early start<');
+const earlyFinishAt = card.indexOf('>Early finish<');
+const lateAt = card.indexOf('>Late start<');
+const lateFinishAt = card.indexOf('>Late finish<');
+const collabAt = card.indexOf('>Collab<');
+const cancelAt = card.indexOf('data-card-act="cancel"');
+assert(moveAt !== -1 && card.indexOf('>Reschedule<') !== -1, '1 Reschedule');
+assert(markAt !== -1 && card.indexOf('Flag to Reschedule') !== -1, '1 Flag to Reschedule');
+assert(tentativeAt !== -1 && card.indexOf('Tentative') !== -1, '1 Tentative');
+assert(ghostAt !== -1 && card.indexOf('Create ghost appointment') !== -1, '1 Create ghost appointment');
+assert(moveAt < markAt && markAt < tentativeAt && tentativeAt < ghostAt && ghostAt < flagsAt, '1 card actions stay in order');
+assert(flagsAt < earlyAt && earlyAt < earlyFinishAt && earlyFinishAt < lateAt && lateAt < lateFinishAt && lateFinishAt < collabAt && collabAt < cancelAt, '1 flags stay before Cancel');
+const menu = dayMenuHtml('Josh', ['Josh', 'Matthew', 'Nick']);
+assert(menu.indexOf('>Swap day<') !== -1, '1 the day menu shows Swap day');
+assert(menu.indexOf('Reschedule') === -1 && menu.indexOf('Cancel') === -1 && menu.indexOf('Create ghost appointment') === -1, '1 the day menu shows only Swap day');
+assert(menu.indexOf('Early start') === -1 && menu.indexOf('Collab') === -1, '1 the day menu has no flags');
 assert(menu.indexOf('data-team="Matthew"') !== -1 && menu.indexOf('data-team="Nick"') !== -1, '1 other teams');
 assert(menu.indexOf('data-team="Josh"') === -1, '1 the same team is not listed');
 assert(menu.indexOf('card-menu-swap" hidden') !== -1, '1 the team list starts closed');
-assert(menu.indexOf('Reschedule') !== -1 && menu.indexOf('Create ghost appointment') !== -1, '1 other items stay');
 print('ok 1 swap item');
 
 const updates = [];
@@ -88,12 +103,15 @@ print('ok 3 one-sided day');
 
 const appSrc = readSrc('app.js');
 assert(appSrc.indexOf('function dayMenuTarget') !== -1, '4 day menu');
+assert(appSrc.indexOf('dayMenuHtml') !== -1, '4 day menu html');
+assert(appSrc.indexOf("e.clientY, 'day'") !== -1, '4 day right-click opens the day menu');
+assert(appSrc.indexOf("kind === 'day'") !== -1, '4 day menu is separate');
 assert(appSrc.indexOf(".closest('#boardMount .day-col-team')") !== -1, '4 team header');
 assert(appSrc.indexOf(".closest('#boardMount .roster-cell[data-date][data-team]')") !== -1, '4 empty column');
 assert(appSrc.indexOf("showSwapLine('Swapped ' + from + ' and ' + to + ' on ' + formatDay(date))") !== -1, '4 confirmation line');
 assert(appSrc.indexOf('3000') !== -1, '4 the line waits three seconds');
-assert(appSrc.indexOf("from './booking.js?v=87'") !== -1, '4 booking cache');
-assert(appSrc.indexOf("from './board.js?v=44'") !== -1, '4 board cache');
+assert(appSrc.indexOf("from './booking.js?v=88'") !== -1, '4 booking cache');
+assert(appSrc.indexOf("from './board.js?v=45'") !== -1, '4 board cache');
 print('ok 4 day menu wiring');
 
 print('ok swap-day cases');

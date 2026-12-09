@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "09 Dec",
+      "description": "Swap day sits on the day menu only.",
+      "time": "11:21"
+    },
+    {
+      "date": "09 Dec",
       "description": "What's new packs each day's notes under that day.",
       "time": "11:13"
     },

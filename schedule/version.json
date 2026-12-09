@@ -1,6 +1,10 @@
 {
   "changes": [
     {
+      "date": "09 Dec",
+      "description": "Early and late flags are green and amber."
+    },
+    {
       "date": "08 Dec",
       "description": "The original and the ghost both show the hold."
     },

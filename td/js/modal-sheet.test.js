@@ -91,6 +91,7 @@ eval(
   fnBody(src, 'jobIsPaid') + '\n' +
   fnBody(src, 'formatMobile') + '\n' +
   fnBody(src, 'modalDayLabel') + '\n' +
+  fnBody(src, 'modalSheetDate') + '\n' +
   fnBody(src, 'modalSubText') + '\n' +
   fnBody(src, 'modalChipsHtml') + '\n' +
   fnBody(src, 'modalPhoneHtml') + '\n' +
@@ -159,7 +160,8 @@ assert(body.indexOf('12 Foo Road, Tai Po (N-T)') === -1, '3 does not use the mai
 assert(body.indexOf('Open Location') !== -1, '3 Open Location on the address');
 assert(body.indexOf('Directions') === -1, '3 no Directions');
 assert(body.indexOf('To next') !== -1, '3 keep To next');
-assert(body.indexOf('WED \u00b7 14 OCT') !== -1 && body.indexOf('sheet-clock') !== -1 && body.indexOf('>13:00<') !== -1, '3 military date and time');
+assert(body.indexOf('Wed 14 Oct \u00b7 ') !== -1 && body.indexOf('sheet-clock') !== -1 && body.indexOf('>13:00<') !== -1, '3 Wed 14 Oct · 13:00');
+assert(body.indexOf('WED \u00b7 14 OCT') === -1, '3 one dot between the date and the time');
 assert(body.indexOf('sheet-client') !== -1 && body.indexOf('Jenny Ho') !== -1, '3 client name under the time');
 assert(body.indexOf('sheet-identity-time') < body.indexOf('sheet-client'), '3 name sits under the time');
 assert(body.indexOf('side gate') !== -1, '3 notes under the address');
@@ -305,14 +307,16 @@ assert(poonBody.indexOf('sheet-action') !== -1, '5 action block');
 assert(poonBody.indexOf('sheet-identity') < poonBody.indexOf('sheet-place'), '5 identity then place');
 assert(poonBody.indexOf('sheet-place') < poonBody.indexOf('sheet-notes'), '5 place then notes');
 assert(poonBody.indexOf('sheet-notes') < poonBody.indexOf('sheet-action'), '5 notes then action');
-assert(poonBody.indexOf('sheet-identity-time') !== -1 && poonBody.indexOf('WED \u00b7 14 OCT') !== -1 && poonBody.indexOf('>13:00<') !== -1, '5 military date and time');
+assert(poonBody.indexOf('sheet-identity-time') !== -1 && poonBody.indexOf('Wed 14 Oct \u00b7 ') !== -1 && poonBody.indexOf('>13:00<') !== -1, '5 Wed 14 Oct · 13:00');
 const tueBody = globalThis.__modalBodyHtml({
   client_name: 'Derek Kalinauskas',
   date: '2026-12-08',
   time: '07:00',
   acs: '1B',
 }, maps);
-assert(tueBody.indexOf('TUE \u00b7 08 DEC') !== -1 && tueBody.indexOf('>07:00<') !== -1, '5 TUE · 08 DEC · 07:00');
+assert(tueBody.indexOf('Tue 08 Dec \u00b7 ') !== -1 && tueBody.indexOf('>07:00<') !== -1, '5 Tue 08 Dec · 07:00');
+assert(tueBody.indexOf('sheet-client">Derek Kalinauskas') !== -1, '5 name under the line');
+assert(tueBody.indexOf('\u00b7 Derek') === -1, '5 no bullet on the name');
 assert(poonBody.indexOf('sheet-acs') !== -1 && poonBody.indexOf('1B') !== -1, '5 units on the top line');
 assert(poonBody.indexOf('sheet-client') !== -1 && poonBody.indexOf('Poon Kit Tung') !== -1, '5 client name under the time');
 assert(poonBody.indexOf('sheet-place') < poonBody.indexOf('modal-phone'), '5 phone in place');
@@ -331,7 +335,9 @@ assert(identityCss.indexOf('font-size: 32px') !== -1, '5 time and units stay lar
 assert(identityCss.indexOf('column-gap: 32px') !== -1, '5 space between time and units');
 assert(identityCss.indexOf('font-weight: 600') !== -1, '5 units stay heavier');
 assert(identityCss.indexOf('var(--note)') !== -1, '5 date stays yellow');
-assert(identityCss.indexOf('.sheet-clock') !== -1 && identityCss.indexOf('font-size: 20px') !== -1, '5 detail time is 20px');
+assert(identityCss.indexOf('.sheet-clock') !== -1 && identityCss.indexOf('font-size: inherit') !== -1, '5 time matches the date line');
+assert(identityCss.indexOf('font-size: 20px') === -1, '5 time is not a smaller separate clock');
+assert(identityCss.indexOf('row-gap: 0') !== -1, '5 name has no extra space above it');
 assert(identityCss.indexOf('var(--time)') !== -1, '5 detail time uses the time colour');
 assert(identityCss.indexOf('var(--unit-blue)') !== -1, '5 units are blue');
 assert(identityCss.indexOf('var(--ok)') !== -1, '5 client is green');
@@ -345,8 +351,8 @@ assert(css.indexOf('width: 100%') !== -1, '5 van is full width');
 assert(css.indexOf('#059669') === -1, '5 not a green bar');
 print('ok 5 Poon Kit Tung shows the four blocks; time is large; van and pin sit side by side');
 
-assert(html.indexOf('css/app.css?v=72') !== -1, '4 css cache');
-assert(html.indexOf('js/app.js?v=83') !== -1, '4 js cache');
+assert(html.indexOf('css/app.css?v=73') !== -1, '4 css cache');
+assert(html.indexOf('js/app.js?v=84') !== -1, '4 js cache');
 assert(html.indexOf('js/auth.js?v=4') !== -1, '4 auth cache stays');
 const phoneFn = fnBody(src, 'modalPhoneHtml');
 assert(phoneFn.indexOf('BE_AUTH_EMAIL') !== -1, '4 phone uses the signed-in email');
@@ -366,6 +372,6 @@ const mobileSheet = css.slice(css.indexOf('@media (max-width: 767px) {\n  .td-sh
 assert(mobileSheet.indexOf('env(safe-area-inset-top, 0px) + 16px') !== -1, '4 mobile sheet clears the top');
 assert(css.indexOf('#ffffff') === -1, '4 no pure white');
 assert(css.indexOf('background: #fff') === -1, '4 no white fill');
-print('ok 4 cache css/app.css?v=72 js/app.js?v=83');
+print('ok 4 cache css/app.css?v=73 js/app.js?v=84');
 
 print('ok modal-sheet cases');

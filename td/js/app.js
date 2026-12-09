@@ -2129,16 +2129,7 @@ async function clearScheduleDataCache() {
   }));
 }
 
-async function fetchOpenJobs() {
-  if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length || typeof firebase.firestore !== 'function') {
-    return [];
-  }
-  let query = firebase.firestore().collection('jobs');
-  const team = refreshTeamName();
-  if (team) query = query.where('team_lead', '==', team);
-  const span = refreshDateWindow();
-  query = query.where('date', '>=', span.start).where('date', '<=', span.end);
-  const snap = await query.get({ source: 'server' });
+function rowsFromSnap(snap) {
   const rows = [];
   snap.forEach(function (doc) {
     const data = doc.data() || {};
@@ -2148,23 +2139,60 @@ async function fetchOpenJobs() {
   return rows;
 }
 
+function jobsInOpenWindow(rows) {
+  const team = refreshTeamName();
+  const span = refreshDateWindow();
+  return (rows || []).filter(function (job) {
+    if (team && job.team_lead !== team) return false;
+    const date = job && job.date;
+    if (!date || date < span.start || date > span.end) return false;
+    return true;
+  });
+}
+
+async function fetchOpenJobs() {
+  if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length || typeof firebase.firestore !== 'function') {
+    throw new Error('Firestore is not ready');
+  }
+  const col = firebase.firestore().collection('jobs');
+  const team = refreshTeamName();
+  const span = refreshDateWindow();
+  const rangeGet = function () {
+    let query = col;
+    if (team) query = query.where('team_lead', '==', team);
+    return query.where('date', '>=', span.start).where('date', '<=', span.end).get({ source: 'server' });
+  };
+  const fullGet = function () {
+    let query = col;
+    const lock = lockedTeam();
+    if (lock) query = query.where('team_lead', '==', lock);
+    return query.get({ source: 'server' });
+  };
+  try {
+    const list = rowsFromSnap(await rangeGet());
+    if (Array.isArray(list)) return list;
+  } catch (err) {
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('Nearby jobs range get failed, using full query', err);
+    }
+  }
+  return jobsInOpenWindow(rowsFromSnap(await fullGet()));
+}
+
 async function refreshOpenJobs() {
   if (refreshOpenJobs.busy) return;
   refreshOpenJobs.busy = true;
   const btn = document.getElementById('jobsRefresh');
   if (btn) btn.disabled = true;
-  clearJobStore();
-  allJobs = [];
-  applyFilters();
   try {
     await clearScheduleDataCache();
+  } catch (err) {}
+  try {
     const rows = await fetchOpenJobs();
+    clearJobStore();
     allJobs = sortJobs(rows || []);
     applyFilters();
-  } catch (err) {
-    allJobs = [];
-    applyFilters();
-  }
+  } catch (err) {}
   refreshOpenJobs.busy = false;
   if (btn) btn.disabled = false;
 }

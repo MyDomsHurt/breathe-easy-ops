@@ -337,7 +337,7 @@ assert(appSrc.indexOf("from './booking.js?v=96'") !== -1, '10 booking cache');
 assert(appSrc.indexOf("from './board.js?v=61'") !== -1, '10 board cache');
 assert(boardSrc.indexOf("from './booking.js?v=96'") !== -1, '10 board uses the same booking module');
 assert(html.indexOf('js/app.js?v=200') !== -1, '10 app cache');
-assert(html.indexOf('css/app.css?v=141') !== -1, '10 css cache');
+assert(html.indexOf('css/app.css?v=142') !== -1, '10 css cache');
 print('ok 10 reschedule tint, save, and cache stay apart from the hold');
 
 print('ok ghost-hold cases');

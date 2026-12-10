@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "Empty slots are a light well you can drop a job into.",
+      "time": "16:28"
+    },
+    {
+      "date": "10 Dec",
       "description": "Empty gaps between jobs are gone. Each day is stored from the earliest time, and a job stays in the slot you choose.",
       "time": "16:03"
     },

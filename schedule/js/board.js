@@ -344,33 +344,6 @@ export function assignOpeningSlots(jobs, note) {
   return { patches, daySlots };
 }
 
-function storedStackMatches(job, index) {
-  if (!job || job.stack_order == null || job.stack_order === '') return false;
-  const n = Number(job.stack_order);
-  return Number.isFinite(n) && n === index;
-}
-
-/** Earliest job is 0, then 1, and so on. Nothing is written. */
-export function chronoStackOrders(jobs) {
-  return visualClockJobs(jobs).map((job, stack_order) => ({
-    job_id: job.job_id,
-    stack_order,
-  }));
-}
-
-/** Replacements for a stack_order that is not already the chronological index. */
-export function chronoStackWrites(jobs) {
-  const byId = new Map();
-  for (const job of jobs || []) {
-    if (job && job.job_id) byId.set(job.job_id, job);
-  }
-  const writes = [];
-  for (const row of chronoStackOrders(jobs)) {
-    if (!storedStackMatches(byId.get(row.job_id), row.stack_order)) writes.push(row);
-  }
-  return writes;
-}
-
 const deliberateSlots = new Map();
 
 export function rememberPlacement(jobId, slot) {

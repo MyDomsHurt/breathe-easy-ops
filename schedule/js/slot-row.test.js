@@ -1,4 +1,4 @@
-import { assignOpeningSlots, chronoStackOrders, chronoStackWrites, clockOrderMove, rememberPlacement, rosterCellHtml, visualClockJobs } from './board.js';
+import { assignOpeningSlots, clockOrderMove, rememberPlacement, rosterCellHtml, visualClockJobs } from './board.js';
 import { SLOT_DEFAULT, SLOT_MIN, daySlotsOf, slotFloor } from './capacity.js?v=5';
 import { fromScheduleJob } from '../../shared/job.js';
 import { CREW_SOURCE, crewNoteId } from './team-day.js';
@@ -95,16 +95,16 @@ assert(paintBody.indexOf('settlePlacedDay') === -1, '2 paint does not settle a s
 assert(paintBody.indexOf('clockOrderMove') === -1, '2 paint does not check clock order');
 assert(paintBody.indexOf('updateJob') === -1, '2 paint does not write a job');
 assert(paintBody.indexOf('rewriteVisibleStackOrders') === -1, '2 paint does not rewrite stack order');
+assert(paintBody.indexOf('writeJob') === -1, '2 paint does not write a job record');
 assert(appSrc.indexOf('function settlePlacedDay') !== -1, '2 settle sits outside paint');
 assert(appSrc.indexOf('writeOpeningSlots') === -1, '2 app does not write opening slots');
-const rewriteAt = appSrc.indexOf('function rewriteVisibleStackOrders');
-const rewriteBody = appSrc.slice(rewriteAt, appSrc.indexOf('function paint()', rewriteAt));
-assert(rewriteAt !== -1 && rewriteBody.indexOf('chronoStackWrites') !== -1, '2 one pass assigns stack order');
-assert(rewriteBody.indexOf('tries >= 2') !== -1, '2 the pass does not run on every paint');
-assert(rewriteBody.indexOf('writeJob') !== -1, '2 the pass writes stack order');
-assert(rewriteBody.indexOf('time:') === -1 && rewriteBody.indexOf('day_slots') === -1, '2 the pass does not change time or day slots');
+assert(appSrc.indexOf('rewriteVisibleStackOrders') === -1, '2 launch does not rewrite stack order');
+assert(appSrc.indexOf('chronoStackWrites') === -1, '2 app does not queue a stack rewrite');
+assert(boardSrc.indexOf('chronoStackOrders') === -1 && boardSrc.indexOf('chronoStackWrites') === -1, '2 the rewrite helper is gone');
+assert(boardSrc.indexOf('function visualClockJobs') !== -1, '2 time sort stays');
 const paintFn = appSrc.slice(appSrc.indexOf('function paint()'), appSrc.indexOf('function stripJobLink'));
-assert(paintFn.indexOf('rewriteVisibleStackOrders()') !== -1, '2 the pass sits outside the cell paint');
+assert(paintFn.indexOf('writeJob') === -1 && paintFn.indexOf('updateJob') === -1, '2 opening the board does not write a job');
+assert(paintFn.indexOf('setTeamDaySlots') === -1, '2 opening the board does not write day slots');
 print('ok 2 jobs paint from the earliest time and the blanks follow');
 
 const kept = [
@@ -177,35 +177,5 @@ const addTag = fullHtml.slice(addAt, fullHtml.indexOf('>', addAt));
 assert(addTag.indexOf('disabled') !== -1, '6 plus stops at 24');
 assert(fullHtml.indexOf('data-add-slot') < fullHtml.indexOf('job-chips'), '6 plus sits in the header');
 print('ok 6 remove stops at 1 and add stops at 24');
-
-const inverted = [
-  job('pm', { time: '16:00', stack_order: 0 }),
-  job('am', { time: '09:00', stack_order: 2 }),
-];
-const chrono = chronoStackOrders(inverted);
-assert(chrono.length === 2 && chrono[0].job_id === 'am' && chrono[0].stack_order === 0, '7 earliest is 0');
-assert(chrono[1].job_id === 'pm' && chrono[1].stack_order === 1, '7 next is 1');
-assert(!('time' in chrono[0]), '7 order has no time');
-assert(inverted[0].time === '16:00' && inverted[0].stack_order === 0, '7 stored job stays');
-assert(inverted[1].time === '09:00' && inverted[1].stack_order === 2, '7 the sort does not write');
-const chronoWrites = chronoStackWrites(inverted);
-assert(chronoWrites.length === 2, '7 both old slots are replaced');
-const packed = inverted.map((row) => {
-  const next = chrono.find((item) => item.job_id === row.job_id);
-  return { ...row, stack_order: next.stack_order };
-});
-const packedHtml = rosterCellHtml(packed, packed, date, team, 'week', [{ day_slots: 5 }, ...packed], date);
-assert(packedHtml.indexOf('data-job="am"') < packedHtml.indexOf('data-job="pm"'), '7 time order');
-assert(packedHtml.indexOf('data-job="pm"') < packedHtml.indexOf('data-empty-slot'), '7 blanks follow the last job');
-const already = [
-  job('nine', { time: '09:00', stack_order: 0 }),
-  job('four', { time: '16:00', stack_order: 1 }),
-];
-assert(chronoStackWrites(already).length === 0, '7 a day already in time order is not written');
-const lone = [job('late-only', { time: '16:00', stack_order: 2 })];
-const loneWrites = chronoStackWrites(lone);
-assert(loneWrites.length === 1 && loneWrites[0].stack_order === 0, '7 a late stored slot becomes 0');
-assert(lone[0].time === '16:00' && lone[0].stack_order === 2, '7 the late job is not mutated');
-print('ok 7 stack order follows the earliest time and blanks follow');
 
 print('ok slot-row cases');

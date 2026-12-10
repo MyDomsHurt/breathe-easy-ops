@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "Opening the board no longer rewrites job slots.",
+      "time": "15:21"
+    },
+    {
+      "date": "10 Dec",
       "description": "Each visible day stores jobs from the earliest time.",
       "time": "15:16"
     },

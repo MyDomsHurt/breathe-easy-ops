@@ -1,8 +1,7 @@
 import { DISTRICTS, TEAM_META } from './config.js?v=4';
-import { SLOT_DEFAULT, SLOT_MAX, SLOT_MIN, conflictingJobIds, daySlotsOf, jobsForTeamDay, slotIndex } from './capacity.js?v=5';
+import { SLOT_MAX, SLOT_MIN, conflictingJobIds, daySlotsOf, jobsForTeamDay, slotIndex } from './capacity.js?v=5';
 import { allDayMeeting, cellTeamMembers, findCrewNote, holidayNameOnDate, hongKongToday, isTeamDayFull, timedDayMark } from './team-day.js?v=5';
 import { acsLabel, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, noteCardHtml, notePlainText, parseAcs, parseISO, shortTime, startMinutes } from './utils.js?v=4';
-import { jobOnSiteMinutes } from './job-duration.js';
 import { jobShowsGhostHold } from './booking.js?v=96';
 
 function teamColor(name) {
@@ -300,115 +299,6 @@ export function weekClockJobs(jobs) {
   });
 }
 
-/** Earliest start first. A stored slot breaks ties when the times match. */
-export function visualClockJobs(jobs) {
-  return (jobs || []).filter((j) => j && j.job_id).slice().sort((a, b) => {
-    const ta = startMinutes(a);
-    const tb = startMinutes(b);
-    if (ta != null && tb != null && ta !== tb) return ta - tb;
-    if (ta != null && tb == null) return -1;
-    if (ta == null && tb != null) return 1;
-    const sa = slotIndex(a);
-    const sb = slotIndex(b);
-    if (sa != null && sb != null && sa !== sb) return sa - sb;
-    if (sa != null && sb == null) return -1;
-    if (sa == null && sb != null) return 1;
-    return String(a.job_id || '').localeCompare(String(b.job_id || ''));
-  });
-}
-
-/** Visual order only. A stored slot stays when it still follows time order. Nothing is written. */
-export function assignOpeningSlots(jobs, note) {
-  const taken = new Set();
-  let highest = -1;
-  let cursor = 0;
-  const patches = [];
-  for (const j of visualClockJobs(jobs)) {
-    const storedSlot = slotIndex(j);
-    let dest = cursor;
-    if (storedSlot != null && storedSlot >= cursor && storedSlot < SLOT_MAX && !taken.has(storedSlot)) {
-      dest = storedSlot;
-    }
-    if (dest >= SLOT_MAX) break;
-    taken.add(dest);
-    if (storedSlot !== dest) patches.push({ job_id: j.job_id, stack_order: dest });
-    if (dest > highest) highest = dest;
-    cursor = dest + 1;
-  }
-  const fit = Math.min(SLOT_MAX, Math.max(1, highest + 1));
-  const stored = Number(note && note.day_slots);
-  const hasStored = Number.isFinite(stored) && stored >= SLOT_MIN;
-  let daySlots = null;
-  if (!hasStored) daySlots = Math.min(SLOT_MAX, Math.max(SLOT_DEFAULT, fit));
-  else if (Math.floor(stored) < fit) daySlots = fit;
-  return { patches, daySlots };
-}
-
-const deliberateSlots = new Map();
-
-export function rememberPlacement(jobId, slot) {
-  const n = Number(slot);
-  if (!jobId || !Number.isFinite(n) || n < 0) return;
-  deliberateSlots.set(String(jobId), Math.floor(n));
-}
-
-function placedByUser(job, index) {
-  if (!job) return false;
-  const remembered = deliberateSlots.get(String(job.job_id));
-  return remembered != null && remembered === index;
-}
-
-function breaksSlotsAbove(slots, index) {
-  const job = slots[index];
-  const t = startMinutes(job);
-  if (t == null) return false;
-  for (let i = 0; i < index; i += 1) {
-    const above = slots[i];
-    if (!above) continue;
-    const at = startMinutes(above);
-    if (at != null && t < at) return true;
-  }
-  return false;
-}
-
-function keepsClock(slots, job, dest, from) {
-  const t = startMinutes(job);
-  if (t == null) return false;
-  let prev = null;
-  let next = null;
-  for (let i = 0; i < slots.length; i += 1) {
-    if (i === from) continue;
-    const other = slots[i];
-    if (!other) continue;
-    const m = startMinutes(other);
-    if (m == null) continue;
-    if (i < dest) prev = m;
-    else if (i > dest && next == null) next = m;
-  }
-  if (prev != null && t < prev) return false;
-  if (next != null && t > next) return false;
-  return true;
-}
-
-/** Move one job that is earlier than a timed job above it, into the earliest empty slot that keeps clock order. */
-export function clockOrderMove(slots, skipIds) {
-  const skip = skipIds instanceof Set ? skipIds : new Set(skipIds || []);
-  const list = slots || [];
-  const taken = new Set();
-  for (let i = 0; i < list.length; i += 1) if (list[i]) taken.add(i);
-  for (let i = 0; i < list.length; i += 1) {
-    const job = list[i];
-    if (!job || skip.has(job.job_id) || placedByUser(job, i)) continue;
-    if (!breaksSlotsAbove(list, i)) continue;
-    for (let dest = 0; dest < list.length; dest += 1) {
-      if (dest === i || taken.has(dest)) continue;
-      if (!keepsClock(list, job, dest, i)) continue;
-      return { job_id: job.job_id, stack_order: dest };
-    }
-  }
-  return null;
-}
-
 function outOfOrderIds(slots) {
   const ids = new Set();
   let prev = null;
@@ -426,25 +316,20 @@ function outOfOrderIds(slots) {
 }
 
 function paintedSlots(jobs, note) {
-  const ordered = visualClockJobs(jobs);
-  const plan = assignOpeningSlots(ordered, note);
-  const count = plan.daySlots != null ? plan.daySlots : daySlotsOf(note);
-  const overlay = new Map();
-  for (const patch of plan.patches) overlay.set(patch.job_id, patch.stack_order);
-  const slots = Array(count).fill(null);
-  for (const j of ordered) {
-    const raw = overlay.has(j.job_id) ? overlay.get(j.job_id) : slotIndex(j);
-    if (raw == null || raw < 0 || raw >= slots.length || slots[raw]) continue;
-    slots[raw] = j;
+  const storedCount = daySlotsOf(note);
+  let highest = -1;
+  for (const j of jobs || []) {
+    const i = slotIndex(j);
+    if (i != null && i > highest) highest = i;
   }
-  return { slots, plan, count };
-}
-
-export function clockOrderMoveFor(jobs, note, placedId) {
-  const painted = paintedSlots(jobs, note);
-  const skip = new Set();
-  if (placedId) skip.add(placedId);
-  return clockOrderMove(painted.slots, skip);
+  const count = Math.min(SLOT_MAX, Math.max(storedCount, highest + 1));
+  const slots = Array(count).fill(null);
+  for (const j of jobs || []) {
+    const i = slotIndex(j);
+    if (i == null || i >= slots.length || slots[i]) continue;
+    slots[i] = j;
+  }
+  return { slots, count };
 }
 
 function paintedFloor(slots) {
@@ -464,19 +349,12 @@ function slotToolHtml(date, team, slots, floor) {
   return `<button type="button" class="add-slot-btn" data-add-slot="${esc(date)}" data-add-slot-team="${esc(team)}" data-add-slot-count="${slots}" title="Add a slot"${addOff}>+</button><button type="button" class="add-slot-btn" data-remove-slot="${esc(date)}" data-remove-slot-team="${esc(team)}" data-remove-slot-count="${slots}" data-remove-slot-floor="${floor}" title="Remove an empty slot"${removeOff}>−</button>`;
 }
 
-function weekHoleHtml(date, team, leftover) {
-  const h = Math.min(120, Math.max(28, Math.round(leftover * 0.7)));
-  return `<button type="button" class="week-hole" style="--hole-min:${h}px" data-book-date="${esc(date)}" data-book-team="${esc(team)}" data-week-hole="1" aria-label="Open time"></button>`;
-}
-
 function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
   const bars = timedBarsForNote(lunchTime, note);
   const orderIds = outOfOrderIds(slots);
   const out = [];
   if (allDayMeeting(note)) out.push(weekMarkBarHtml('meeting', '', 'Team meeting'));
   let bi = 0;
-  let prevTimed = null;
-  let prevJob = null;
   let lastJob = -1;
   for (let i = 0; i < slots.length; i += 1) if (slots[i]) lastJob = i;
   let flushed = false;
@@ -500,16 +378,7 @@ function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
     }
     const m = startMinutes(j);
     if (m != null) placeDue(m);
-    if (!full && prevTimed != null && m != null && prevJob) {
-      const leftover = m - (prevTimed + jobOnSiteMinutes(prevJob));
-      const lunchHoldsNext = bars.some((bar) => bar.key === 'lunch' && bar.mins > prevTimed && bar.mins <= m && m <= bar.mins + 90);
-      if (!lunchHoldsNext && leftover >= 30) out.push(weekHoleHtml(date, team, leftover));
-    }
     out.push(boardCardHtml(j, conflicts.has(j.job_id) || orderIds.has(j.job_id), true));
-    if (m != null) {
-      prevTimed = m;
-      prevJob = j;
-    }
   }
   if (!flushed) placeDue(null);
   return out.join('');

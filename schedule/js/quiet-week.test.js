@@ -48,7 +48,7 @@ assert(openHtml.indexOf('data-remove-slot') !== -1, '1 slot minus');
 print('ok 1 week Open has five empty slots');
 
 // 2. Week has-jobs keeps the cards first and empty slots after them.
-const two = [job('a'), job('b')];
+const two = [job('a', { stack_order: 0 }), job('b', { stack_order: 1 })];
 const hasHtml = rosterCellHtml(two, two, date, team, 'week', two, date);
 assert(hasHtml.indexOf('has-jobs') !== -1, '2 has-jobs');
 assert(hasHtml.indexOf('data-job="a"') < hasHtml.indexOf('data-job="b"'), '2 card order');
@@ -101,7 +101,7 @@ assert(openHtml.indexOf('lunch-card') === -1, '6 lunch-card without lunch');
 print('ok 6 week no-lunch has header Lunch');
 
 // 7. Week with lunch keeps header Lunch HH:MM and a visual-only bar in the stack.
-const withLunch = [job('a'), crew({ lunch: '13:00' })];
+const withLunch = [job('a', { stack_order: 0 }), crew({ lunch: '13:00' })];
 const lunchHtml = rosterCellHtml(withLunch, withLunch, date, team, 'week', withLunch, date);
 assert(lunchHtml.indexOf('lunch-card') !== -1, '7 missing lunch-card');
 assert(lunchHtml.indexOf('Lunch 13:00') !== -1, '7 header lunch time');
@@ -113,7 +113,7 @@ const barAt = lunchHtml.indexOf('lunch-card');
 const barBit = lunchHtml.slice(barAt, barAt + 280);
 assert(barBit.indexOf('data-edit-lunch') === -1, '7 bar is not editor');
 assert(barBit.indexOf('13:00') !== -1, '7 bar time');
-const stacked = [job('am', { time: '09:00' }), job('pm', { time: '16:00' }), crew({ lunch: '13:00' })];
+const stacked = [job('am', { time: '09:00', stack_order: 0 }), job('pm', { time: '16:00', stack_order: 1 }), crew({ lunch: '13:00' })];
 const stackedHtml = rosterCellHtml(stacked, stacked, date, team, 'week', stacked, date);
 const iAm = stackedHtml.indexOf('data-job="am"');
 const iBar = stackedHtml.indexOf('lunch-card');

@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "Empty gaps between jobs are gone. Each day is stored from the earliest time, and a job stays in the slot you choose.",
+      "time": "16:03"
+    },
+    {
+      "date": "10 Dec",
       "description": "Opening the board no longer rewrites job slots.",
       "time": "15:21"
     },

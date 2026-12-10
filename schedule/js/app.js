@@ -5,7 +5,7 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots } from './capacity.js?v=5';
-import { boardCardHtml, clientCardName, clockOrderMoveFor, pulseRemaining, rememberPlacement, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=60';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=61';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=3';
 import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=96';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
@@ -745,16 +745,6 @@ function restoreBoardScroll(saved) {
   if (!page) return;
   page.scrollTop = saved.top;
   page.scrollLeft = saved.left;
-}
-
-function settlePlacedDay(date, team, placedId, placedSlot) {
-  if (!date || !team) return;
-  if (placedId != null && Number.isFinite(Number(placedSlot))) rememberPlacement(placedId, placedSlot);
-  const move = clockOrderMoveFor(jobsForTeamDay(allJobs(), date, team), findCrewNote(allJobs(), date, team), placedId);
-  if (!move) return;
-  const prev = getJob(move.job_id);
-  if (!prev || Number(prev.stack_order) === move.stack_order) return;
-  updateJob(move.job_id, { stack_order: move.stack_order });
 }
 
 function abandonPlacement() {
@@ -1694,7 +1684,6 @@ function finishRescheduleMove() {
       ? dest.slot
       : firstEmptySlotIndex(allJobs(), dest.date, dest.team, job.job_id);
     placeJobInSlot(job.job_id, dest.date, dest.team, slot);
-    settlePlacedDay(dest.date, dest.team, job.job_id, slot);
   }
   const next = getJob(job.job_id) || job;
   showRescheduleWeek(next.date, next.job_id);
@@ -2543,7 +2532,6 @@ function bindBoardDrag() {
     });
     if (result === 'open') pendingPlace = slot;
     if (result === 'move') {
-      settlePlacedDay(date, team, id, slot);
       state.monday = mondayOf(date);
       syncCurrentWeekTab();
       state.day = date;
@@ -2666,7 +2654,6 @@ function bindBoardPointer() {
     if (result === 'open-new') pendingPlace = Number.isFinite(slot) ? slot : pendingPlace;
     if (result === 'open-job') abandonPlacement();
     if (result === 'move') {
-      settlePlacedDay(date, team, id, slot);
       state.monday = mondayOf(date);
       syncCurrentWeekTab();
       state.day = date;
@@ -4009,10 +3996,6 @@ function bindChrome() {
   });
   window.addEventListener('be:booked', (e) => {
     const job = e.detail;
-    if (pendingPlace != null && job && job.job_id) {
-      const chosen = Number.isFinite(Number(job.stack_order)) ? Math.floor(Number(job.stack_order)) : pendingPlace;
-      settlePlacedDay(job.date, job.team_lead, job.job_id, chosen);
-    }
     pendingPlace = null;
     state.monday = mondayOf(job.date);
     syncCurrentWeekTab();

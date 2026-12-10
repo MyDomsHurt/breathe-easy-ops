@@ -13,7 +13,7 @@ function assert(cond, msg) {
 const date = '2026-09-22';
 const team = 'Josh';
 
-function job(id, time, acs) {
+function job(id, time, acs, slot) {
   return {
     job_id: id,
     date,
@@ -22,6 +22,7 @@ function job(id, time, acs) {
     time,
     acs: acs || '',
     source: 'test',
+    stack_order: slot == null ? 0 : slot,
   };
 }
 
@@ -38,18 +39,17 @@ function cssVars(html, name) {
   return out;
 }
 
-// 1. 09:00 and 16:00 with no ACS (45 min work) still have one hole.
-const latePair = [job('am', '09:00'), job('pm', '16:00')];
+// 1. 09:00 then 16:00 stay in stored slots. No week-hole between them.
+const latePair = [job('am', '09:00'), job('pm', '16:00', '', 1)];
 const html1 = rosterCellHtml(latePair, latePair, date, team, 'week', latePair, date);
-assert(countClass(html1, 'week-hole') === 1, '1 hole count ' + countClass(html1, 'week-hole'));
-assert(html1.indexOf('data-job="am"') < html1.indexOf('class="week-hole"'), '1 hole after 09:00');
-assert(html1.indexOf('class="week-hole"') < html1.indexOf('data-job="pm"'), '1 hole before 16:00');
+assert(countClass(html1, 'week-hole') === 0, '1 hole count ' + countClass(html1, 'week-hole'));
+assert(html1.indexOf('data-job="am"') < html1.indexOf('data-job="pm"'), '1 stored order');
 assert(html1.indexOf('data-job="pm"') < html1.indexOf('data-empty-slot'), '1 empties after the jobs');
 assert((html1.match(/data-empty-slot/g) || []).length === 3, '1 three blanks');
-print('ok 1 09:00 and 16:00 have one hole');
+print('ok 1 09:00 and 16:00 have no hole');
 
-// 2. 09:00 and 10:00 with no ACS still have no hole (leftover 15).
-const packed = [job('nine', '09:00'), job('ten', '10:00')];
+// 2. 09:00 and 10:00 have no hole.
+const packed = [job('nine', '09:00'), job('ten', '10:00', '', 1)];
 const html2 = rosterCellHtml(packed, packed, date, team, 'week', packed, date);
 assert(countClass(html2, 'week-hole') === 0, '2 unexpected hole');
 assert(html2.indexOf('data-job="nine"') < html2.indexOf('data-job="ten"'), '2 order');
@@ -62,13 +62,14 @@ assert(countClass(html3, 'week-open-area') === 0, '3 open area count');
 assert((html3.match(/data-empty-slot/g) || []).length === 5, '3 five slots');
 print('ok 3 empty Open day is five slots');
 
-// 4. 16:00 listed before 09:00 in the data → 09:00 still draws above 16:00.
-const reversed = [job('late', '16:00'), job('early', '09:00')];
+// 4. Stored slot 0 is 16:00 and slot 1 is 09:00. The cell draws that order.
+const reversed = [job('late', '16:00', '', 0), job('early', '09:00', '', 1)];
 const ordered = weekClockJobs(reversed);
 assert(ordered[0].job_id === 'early' && ordered[1].job_id === 'late', '4 sort');
 const html4 = rosterCellHtml(reversed, reversed, date, team, 'week', reversed, date);
-assert(html4.indexOf('data-job="early"') < html4.indexOf('data-job="late"'), '4 draw order');
-print('ok 4 clock order 09:00 above 16:00');
+assert(html4.indexOf('data-job="late"') < html4.indexOf('data-job="early"'), '4 stored slot');
+assert(html4.indexOf('week-hole') === -1, '4 no hole');
+print('ok 4 stored slot keeps 16:00 above 09:00');
 
 // 5. Pointer-up on a cell with a captured job → placeJobInSlot, not openBooking.
 const placed = [];
@@ -89,27 +90,26 @@ assert(opened.length === 0, '5 openBooking');
 print('ok 5 pointer-up moves captured job');
 
 // 6. 09:00 3S and 11:00 → no hole (135 work).
-const split3 = [job('s3', '09:00', '3S'), job('eleven', '11:00')];
+const split3 = [job('s3', '09:00', '3S'), job('eleven', '11:00', '', 1)];
 const html6 = rosterCellHtml(split3, split3, date, team, 'week', split3, date);
 assert(countClass(html6, 'week-hole') === 0, '6 unexpected hole');
 print('ok 6 09:00 3S and 11:00 have no hole');
 
 // 7. 09:00 2C and 11:00 → no hole (105 work, 15 leftover).
-const cass2 = [job('c2', '09:00', '2C'), job('eleven2', '11:00')];
+const cass2 = [job('c2', '09:00', '2C'), job('eleven2', '11:00', '', 1)];
 const html7 = rosterCellHtml(cass2, cass2, date, team, 'week', cass2, date);
 assert(countClass(html7, 'week-hole') === 0, '7 unexpected hole');
 print('ok 7 09:00 2C and 11:00 have no hole');
 
-// 8. 09:00 2W and 12:00 → one hole (90 work, 90 leftover).
-const win2 = [job('w2', '09:00', '2W'), job('noon', '12:00')];
+// 8. 09:00 2W and 12:00 have no hole.
+const win2 = [job('w2', '09:00', '2W'), job('noon', '12:00', '', 1)];
 const html8 = rosterCellHtml(win2, win2, date, team, 'week', win2, date);
-assert(countClass(html8, 'week-hole') === 1, '8 hole count ' + countClass(html8, 'week-hole'));
-assert(html8.indexOf('data-job="w2"') < html8.indexOf('class="week-hole"'), '8 hole after 2W');
-assert(html8.indexOf('class="week-hole"') < html8.indexOf('data-job="noon"'), '8 hole before 12:00');
-print('ok 8 09:00 2W and 12:00 have one hole');
+assert(countClass(html8, 'week-hole') === 0, '8 hole count ' + countClass(html8, 'week-hole'));
+assert(html8.indexOf('data-job="w2"') < html8.indexOf('data-job="noon"'), '8 stored order');
+print('ok 8 09:00 2W and 12:00 have no hole');
 
-// 9. 09:00 11B next to 16:30 follows leftover (495 work overruns 16:30 → no hole).
-const fat = [job('b11', '09:00', '11B'), job('late2', '16:30')];
+// 9. 09:00 11B next to 16:30 has no hole.
+const fat = [job('b11', '09:00', '11B'), job('late2', '16:30', '', 1)];
 const html9 = rosterCellHtml(fat, fat, date, team, 'week', fat, date);
 assert(countClass(html9, 'week-hole') === 0, '9 unexpected hole');
 assert(html9.indexOf('--job-min') === -1, '9 card sized from minutes');
@@ -118,10 +118,9 @@ print('ok 9 09:00 11B and 16:30 have no hole');
 
 const allWeek = [html1, html2, html4, html6, html7, html8, html9].join('');
 assert(allWeek.indexOf('--job-min') === -1, 'week card --job-min');
-cssVars(allWeek, 'hole-min').forEach((n) => {
-  assert(n <= 120, '--hole-min ' + n);
-});
-print('ok uniform cards; hole cap 120');
+assert(cssVars(allWeek, 'hole-min').length === 0, 'no hole height');
+assert(countClass(allWeek, 'week-hole') === 0, 'no week hole');
+print('ok uniform cards; no week hole');
 
 const tent = [Object.assign(job('t', '09:00'), { status: 'tentative' })];
 const htmlT = rosterCellHtml(tent, tent, date, team, 'week', tent, date);

@@ -34,7 +34,7 @@ assert(booking.indexOf('id="saveTentative"') !== -1, '1 bottom tentative stays')
 assert(booking.indexOf('id="saveBooking"') !== -1, '1 bottom save stays');
 assert(booking.indexOf('Proposed time ${from} was declined') !== -1, '1 decline sentence');
 assert(appSrc.indexOf("from './booking.js?v=96'") !== -1, '1 booking cache');
-assert(html.indexOf('js/app.js?v=199') !== -1, '1 app cache');
+assert(html.indexOf('js/app.js?v=200') !== -1, '1 app cache');
 print('ok 1 drawer time change');
 
 const date = '2026-12-15';
@@ -48,6 +48,7 @@ const proposed = [{
   time_change: '11:30',
   acs: '',
   source: 'test',
+  stack_order: 0,
 }];
 const card = rosterCellHtml(proposed, proposed, date, team, 'week', proposed, date);
 assert(card.indexOf('10:00 → 11:30') !== -1, '2 arrow text');
@@ -61,6 +62,7 @@ const plain = [{
   time: '10:00',
   acs: '',
   source: 'test',
+  stack_order: 0,
 }];
 const plainCard = rosterCellHtml(plain, plain, date, team, 'week', plain, date);
 assert(plainCard.indexOf('→') === -1, '2 no arrow without a proposal');

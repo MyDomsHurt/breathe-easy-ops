@@ -46,6 +46,7 @@ function cardJob(over) {
     address_place: 'Pak Shek Kok',
     address_line1: 'Flat E, 11/F, Tower 9, Centra Horizon',
     district: 'N-T',
+    stack_order: 0,
     ...(over || {}),
   };
 }
@@ -89,10 +90,10 @@ print('ok 3 missing tag comes from the job district as (N-T)');
 
 const appSrc = readSrc('app.js');
 const html = readSrc('../index.html');
-assert(appSrc.indexOf("from './board.js?v=60'") !== -1, '4 board cache');
-assert(html.indexOf('js/app.js?v=199') !== -1, '4 app cache');
+assert(appSrc.indexOf("from './board.js?v=61'") !== -1, '4 board cache');
+assert(html.indexOf('js/app.js?v=200') !== -1, '4 app cache');
 assert(html.indexOf('css/app.css?v=141') !== -1, '4 css cache');
 assert(appSrc.indexOf("from './booking.js?v=96'") !== -1, '4 booking cache');
-print('ok 4 cache board.js?v=60 app.js?v=199');
+print('ok 4 cache board.js?v=61 app.js?v=200');
 
 print('ok week-address cases');

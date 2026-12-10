@@ -5,7 +5,7 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots } from './capacity.js?v=5';
-import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=55';
+import { boardCardHtml, clientCardName, clockOrderMoveFor, pulseRemaining, rememberPlacement, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=56';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=3';
 import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=96';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
@@ -747,6 +747,20 @@ function restoreBoardScroll(saved) {
   page.scrollLeft = saved.left;
 }
 
+function settlePlacedDay(date, team, placedId, placedSlot) {
+  if (!date || !team) return;
+  if (placedId != null && Number.isFinite(Number(placedSlot))) rememberPlacement(placedId, placedSlot);
+  const move = clockOrderMoveFor(jobsForTeamDay(allJobs(), date, team), findCrewNote(allJobs(), date, team), placedId);
+  if (!move) return;
+  const prev = getJob(move.job_id);
+  if (!prev || Number(prev.stack_order) === move.stack_order) return;
+  updateJob(move.job_id, { stack_order: move.stack_order });
+}
+
+function abandonPlacement() {
+  pendingPlace = null;
+}
+
 function paintBoard() {
   const mount = $('boardMount');
   if (!mount) return;
@@ -1002,6 +1016,7 @@ function consumePendingJobLink() {
   if (isSunday(job.date)) state.showSunday = true;
   state.focusJobId = job.job_id;
   paint();
+  abandonPlacement();
   openBooking(job);
   focusJobOnBoard();
   applyingJobLink = false;
@@ -1039,6 +1054,7 @@ function goToJob(job) {
   hideSearchHits();
   paint();
   renderJobModal($('modalRoot'), null);
+  abandonPlacement();
   openBooking(job);
 }
 
@@ -1602,6 +1618,7 @@ function openRescheduleChoice(jobId, markedFlag) {
     e.preventDefault();
     e.stopPropagation();
     closeRescheduleChoice();
+    abandonPlacement();
     closeBooking();
     startReschedule(id);
   });
@@ -1677,6 +1694,7 @@ function finishRescheduleMove() {
       ? dest.slot
       : firstEmptySlotIndex(allJobs(), dest.date, dest.team, job.job_id);
     placeJobInSlot(job.job_id, dest.date, dest.team, slot);
+    settlePlacedDay(dest.date, dest.team, job.job_id, slot);
   }
   const next = getJob(job.job_id) || job;
   showRescheduleWeek(next.date, next.job_id);
@@ -1924,7 +1942,10 @@ function finishKeep() {
   const form = getBookingForm();
   const root = $('bookingRoot');
   const open = root && root.classList.contains('open');
-  if (open && form && form.job_id === result.removedId) closeBooking();
+  if (open && form && form.job_id === result.removedId) {
+    abandonPlacement();
+    closeBooking();
+  }
   else if (open && form && form.job_id === id) {
     const next = getJob(id);
     if (next) openBooking(next);
@@ -2072,6 +2093,7 @@ function openCardMenu(job, x, y, kind) {
     }
     closeCardMenu();
     if (act === 'move') {
+      abandonPlacement();
       closeBooking();
       startReschedule(id);
       return;
@@ -2086,6 +2108,7 @@ function openCardMenu(job, x, y, kind) {
       return;
     }
     if (act === 'ghost') {
+      abandonPlacement();
       closeBooking();
       startGhost(id);
       return;
@@ -2104,7 +2127,10 @@ function openCardMenu(job, x, y, kind) {
       if (rescheduleMode && rescheduleMode.jobId === current.job_id) leaveReschedule(false);
       if (ghostMode && ghostMode.jobId === current.job_id) leaveGhost();
       const form = getBookingForm();
-      if (form && form.job_id === current.job_id) closeBooking();
+      if (form && form.job_id === current.job_id) {
+        abandonPlacement();
+        closeBooking();
+      }
       cancelJobForArchive(current);
       paint();
       if ($('settingsRoot') && !$('settingsRoot').hidden) paintCancelledArchive();
@@ -2232,7 +2258,10 @@ function bindBoardClicks() {
       const team = emptySlot.dataset.bookTeam;
       if (date && team && isTeamDayFull(allJobs(), date, team)) return;
       const slot = Number(emptySlot.dataset.slot);
-      if (date && team) openBooking({ date, team_lead: team, stack_order: Number.isFinite(slot) ? slot : undefined });
+      if (date && team) {
+        pendingPlace = Number.isFinite(slot) ? slot : null;
+        openBooking({ date, team_lead: team, stack_order: Number.isFinite(slot) ? slot : undefined });
+      }
       return;
     }
     if (e.target.closest('[data-lunch-bar], [data-day-mark-bar]')) {
@@ -2256,6 +2285,7 @@ function bindBoardClicks() {
     }
     const chip = e.target.closest('[data-job]');
     if (chip) {
+      abandonPlacement();
       const job = getJob(chip.dataset.job);
       if (job) openBooking(job);
       return;
@@ -2280,6 +2310,7 @@ function bindBoardClicks() {
     if (isTeamDayFull(allJobs(), date, team)) return;
     const slot = Number(add.dataset.slot);
     if (!Number.isFinite(slot)) return;
+    pendingPlace = slot;
     openBooking({
       date,
       team_lead: team,
@@ -2288,6 +2319,7 @@ function bindBoardClicks() {
   });
 }
 
+let pendingPlace = null;
 let dragJobId = '';
 let dragKind = '';
 let dragLunchFrom = null;
@@ -2509,7 +2541,9 @@ function bindBoardDrag() {
       getJob,
       toast(msg) { toast(msg); },
     });
+    if (result === 'open') pendingPlace = slot;
     if (result === 'move') {
+      settlePlacedDay(date, team, id, slot);
       state.monday = mondayOf(date);
       syncCurrentWeekTab();
       state.day = date;
@@ -2629,7 +2663,10 @@ function bindBoardPointer() {
       openBooking,
       getJob,
     });
+    if (result === 'open-new') pendingPlace = Number.isFinite(slot) ? slot : pendingPlace;
+    if (result === 'open-job') abandonPlacement();
     if (result === 'move') {
+      settlePlacedDay(date, team, id, slot);
       state.monday = mondayOf(date);
       syncCurrentWeekTab();
       state.day = date;
@@ -3535,6 +3572,7 @@ function bindDrawerCancel() {
     if (!confirm('Remove this job from the roster?')) return;
     const name = form.client_name;
     cancelJobForArchive(form);
+    abandonPlacement();
     closeBooking();
     paint();
     if ($('settingsRoot') && !$('settingsRoot').hidden) paintCancelledArchive();
@@ -3762,7 +3800,10 @@ function bindChrome() {
     e.preventDefault();
     e.stopPropagation();
     const job = getJob(a.dataset.job);
-    if (job) openJobWeekTab(job);
+    if (job) {
+      abandonPlacement();
+      openJobWeekTab(job);
+    }
   }, true);
   const userMenuBtn = $('userMenuBtn');
   if (userMenuBtn) {
@@ -3775,6 +3816,7 @@ function bindChrome() {
   bindDateControl();
   bindWeekTabs();
   $('newBooking').addEventListener('click', () => {
+    abandonPlacement();
     const date = TODAY;
     const boardTeams = visibleBoardTeams();
     openBooking(newBookingPrefill({ date, boardTeams: boardTeams.length ? boardTeams : teamOrder() }));
@@ -3792,7 +3834,10 @@ function bindChrome() {
     if (edit) {
       const job = getJob(edit.dataset.editJob);
       renderJobModal($('modalRoot'), null);
-      if (job) openBooking(job);
+      if (job) {
+        abandonPlacement();
+        openBooking(job);
+      }
       return;
     }
     const cancel = e.target.closest('[data-cancel-job]');
@@ -3813,7 +3858,10 @@ function bindChrome() {
     const row = e.target.closest('[data-job]');
     if (row) {
       const job = getJob(row.dataset.job);
-      if (job) openBooking(job);
+      if (job) {
+        abandonPlacement();
+        openBooking(job);
+      }
     }
   });
   const paymentsMount = $('paymentsMount');
@@ -3829,7 +3877,10 @@ function bindChrome() {
       const row = e.target.closest('[data-job]');
       if (!row) return;
       const job = getJob(row.dataset.job);
-      if (job) openBooking(job);
+      if (job) {
+        abandonPlacement();
+        openBooking(job);
+      }
     });
   }
   const paymentsSearch = $('paymentsSearch');
@@ -3933,6 +3984,10 @@ function bindChrome() {
       applyContactFilters();
     });
   }
+  document.addEventListener('click', (e) => {
+    const node = e.target && e.target.closest ? e.target : null;
+    if (node && node.closest && node.closest('#bookingRoot [data-close]')) abandonPlacement();
+  }, true);
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'z') {
       if (isTypingTarget(e.target)) return;
@@ -3947,12 +4002,18 @@ function bindChrome() {
         hideSearchHits();
         return;
       }
+      abandonPlacement();
       closeBooking();
       renderJobModal($('modalRoot'), null);
     }
   });
   window.addEventListener('be:booked', (e) => {
     const job = e.detail;
+    if (pendingPlace != null && job && job.job_id) {
+      const chosen = Number.isFinite(Number(job.stack_order)) ? Math.floor(Number(job.stack_order)) : pendingPlace;
+      settlePlacedDay(job.date, job.team_lead, job.job_id, chosen);
+    }
+    pendingPlace = null;
     state.monday = mondayOf(job.date);
     syncCurrentWeekTab();
     state.day = job.date;

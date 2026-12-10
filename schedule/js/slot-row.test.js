@@ -1,4 +1,4 @@
-import { assignOpeningSlots, rosterCellHtml } from './board.js';
+import { assignOpeningSlots, clockOrderMove, rememberPlacement, rosterCellHtml } from './board.js';
 import { SLOT_DEFAULT, SLOT_MIN, daySlotsOf, slotFloor } from './capacity.js?v=5';
 import { fromScheduleJob } from '../../shared/job.js';
 import { CREW_SOURCE, crewNoteId } from './team-day.js';
@@ -83,6 +83,10 @@ const paintEnd = appSrc.indexOf('function contactFilterOpts');
 const paintBody = appSrc.slice(paintAt, paintEnd);
 assert(paintBody.indexOf('writeOpeningSlots') === -1, '2 paint does not write slots');
 assert(paintBody.indexOf('takeOpeningSlotWrites') === -1, '2 render does not take opening writes');
+assert(paintBody.indexOf('settlePlacedDay') === -1, '2 paint does not settle a slot');
+assert(paintBody.indexOf('clockOrderMove') === -1, '2 paint does not check clock order');
+assert(paintBody.indexOf('updateJob') === -1, '2 paint does not write a job');
+assert(appSrc.indexOf('function settlePlacedDay') !== -1, '2 settle sits outside paint');
 assert(appSrc.indexOf('writeOpeningSlots') === -1, '2 app does not write opening slots');
 print('ok 2 first paint assigns time order from slot 1 and leaves the jobs unchanged');
 
@@ -93,28 +97,24 @@ const kept = [
 const keptPlan = assignOpeningSlots(kept, { day_slots: 5 });
 assert(keptPlan.patches.length === 0 && keptPlan.daySlots == null, '3 no rewrite');
 const keptHtml = rosterCellHtml(kept, kept, date, team, 'week', kept, date);
-assert(keptHtml.indexOf('data-job="am"') < keptHtml.indexOf('data-job="pm"'), '3 earliest time is first');
-assert((keptHtml.match(/time-conflict/g) || []).length === 0, '3 time order has no conflict mark');
+assert(keptHtml.indexOf('data-job="pm"') < keptHtml.indexOf('data-job="am"'), '3 chosen slots stay');
+assert((keptHtml.match(/time-conflict/g) || []).length >= 2, '3 out of order mark');
 assert(kept[0].time === '16:00' && kept[1].time === '09:00', '3 times stay');
 assert(kept[0].stack_order === 0 && kept[1].stack_order === 1, '3 slots stay');
-const tied = [
-  job('later-slot', { time: '09:00', stack_order: 2 }),
-  job('earlier-slot', { time: '09:00', stack_order: 0 }),
-];
-const tiedHtml = rosterCellHtml(tied, tied, date, team, 'week', tied, date);
-assert(tiedHtml.indexOf('data-job="earlier-slot"') < tiedHtml.indexOf('data-job="later-slot"'), '3 same time uses stack_order');
-const lunchJobs = kept.concat([crew({ lunch: '13:00' })]);
-const lunchHtml = rosterCellHtml(lunchJobs, lunchJobs, date, team, 'week', lunchJobs, date);
-const iAm = lunchHtml.indexOf('data-job="am"');
-const iLunch = lunchHtml.indexOf('lunch-card');
-const iPm = lunchHtml.indexOf('data-job="pm"');
-assert(iAm !== -1 && iLunch !== -1 && iPm !== -1 && iAm < iLunch && iLunch < iPm, '3 lunch sits between the times');
-const dayHtml = rosterCellHtml(lunchJobs, lunchJobs, date, team, 'day', lunchJobs, date);
-const dAm = dayHtml.indexOf('data-job="am"');
-const dLunch = dayHtml.indexOf('data-lunch-card');
-const dPm = dayHtml.indexOf('data-job="pm"');
-assert(dAm !== -1 && dLunch !== -1 && dPm !== -1 && dAm < dLunch && dLunch < dPm, '3 day lunch follows the clock');
-print('ok 3 clock order wins, and the same time keeps stack order');
+const earlyEmpty = [job('only', { time: '16:00', stack_order: 2 })];
+const earlyHtml = rosterCellHtml(earlyEmpty, earlyEmpty, date, team, 'week', earlyEmpty, date);
+assert(earlyHtml.indexOf('data-empty-slot') !== -1 && earlyHtml.indexOf('data-empty-slot') < earlyHtml.indexOf('data-job="only"'), '3 empty early slot stays');
+const orderedSlots = [job('nine', { time: '09:00', stack_order: 0 }), null, job('eleven', { time: '11:00', stack_order: 2 })];
+assert(clockOrderMove(orderedSlots) == null, '3 in-order day is not moved');
+const broken = [null, job('late-above', { time: '14:00', stack_order: 1 }), job('early-below', { time: '10:00', stack_order: 2 })];
+const moved = clockOrderMove(broken);
+assert(moved && moved.job_id === 'early-below' && moved.stack_order === 0, '3 moves into the empty slot ' + JSON.stringify(moved));
+assert(broken[2].stack_order === 2, '3 the check does not write');
+rememberPlacement('early-below', 2);
+assert(clockOrderMove(broken) == null, '3 a job just placed stays');
+const stuck = [job('pm2', { time: '16:00', stack_order: 0 }), job('am2', { time: '09:00', stack_order: 1 }), null];
+assert(clockOrderMove(stuck) == null, '3 no empty slot keeps clock order');
+print('ok 3 a breaking job moves once, and a chosen slot stays');
 
 const seven = [];
 for (let i = 0; i < 7; i += 1) seven.push(job('j' + i, { time: '09:0' + Math.min(i, 5) }));

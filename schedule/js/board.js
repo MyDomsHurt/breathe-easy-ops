@@ -340,28 +340,69 @@ export function assignOpeningSlots(jobs, note) {
   return { patches, daySlots };
 }
 
-function stackTie(a, b) {
-  const sa = slotIndex(a);
-  const sb = slotIndex(b);
-  if (sa != null && sb != null && sa !== sb) return sa - sb;
-  if (sa != null && sb == null) return -1;
-  if (sa == null && sb != null) return 1;
-  return String(a.job_id || '').localeCompare(String(b.job_id || ''));
+const deliberateSlots = new Map();
+
+export function rememberPlacement(jobId, slot) {
+  const n = Number(slot);
+  if (!jobId || !Number.isFinite(n) || n < 0) return;
+  deliberateSlots.set(String(jobId), Math.floor(n));
 }
 
-/** Earliest time first. stack_order breaks a tie. Untimed jobs follow every timed job. */
-function compareCellTime(a, b) {
-  const ta = startMinutes(a);
-  const tb = startMinutes(b);
-  if (ta == null && tb == null) return stackTie(a, b);
-  if (ta == null) return 1;
-  if (tb == null) return -1;
-  if (ta !== tb) return ta - tb;
-  return stackTie(a, b);
+function placedByUser(job, index) {
+  if (!job) return false;
+  const remembered = deliberateSlots.get(String(job.job_id));
+  return remembered != null && remembered === index;
 }
 
-function chronoJobs(slots) {
-  return (slots || []).filter(Boolean).slice().sort(compareCellTime);
+function breaksSlotsAbove(slots, index) {
+  const job = slots[index];
+  const t = startMinutes(job);
+  if (t == null) return false;
+  for (let i = 0; i < index; i += 1) {
+    const above = slots[i];
+    if (!above) continue;
+    const at = startMinutes(above);
+    if (at != null && t < at) return true;
+  }
+  return false;
+}
+
+function keepsClock(slots, job, dest, from) {
+  const t = startMinutes(job);
+  if (t == null) return false;
+  let prev = null;
+  let next = null;
+  for (let i = 0; i < slots.length; i += 1) {
+    if (i === from) continue;
+    const other = slots[i];
+    if (!other) continue;
+    const m = startMinutes(other);
+    if (m == null) continue;
+    if (i < dest) prev = m;
+    else if (i > dest && next == null) next = m;
+  }
+  if (prev != null && t < prev) return false;
+  if (next != null && t > next) return false;
+  return true;
+}
+
+/** Move one job that is earlier than a timed job above it, into the earliest empty slot that keeps clock order. */
+export function clockOrderMove(slots, skipIds) {
+  const skip = skipIds instanceof Set ? skipIds : new Set(skipIds || []);
+  const list = slots || [];
+  const taken = new Set();
+  for (let i = 0; i < list.length; i += 1) if (list[i]) taken.add(i);
+  for (let i = 0; i < list.length; i += 1) {
+    const job = list[i];
+    if (!job || skip.has(job.job_id) || placedByUser(job, i)) continue;
+    if (!breaksSlotsAbove(list, i)) continue;
+    for (let dest = 0; dest < list.length; dest += 1) {
+      if (dest === i || taken.has(dest)) continue;
+      if (!keepsClock(list, job, dest, i)) continue;
+      return { job_id: job.job_id, stack_order: dest };
+    }
+  }
+  return null;
 }
 
 function outOfOrderIds(slots) {
@@ -394,6 +435,13 @@ function paintedSlots(jobs, note) {
   return { slots, plan, count };
 }
 
+export function clockOrderMoveFor(jobs, note, placedId) {
+  const painted = paintedSlots(jobs, note);
+  const skip = new Set();
+  if (placedId) skip.add(placedId);
+  return clockOrderMove(painted.slots, skip);
+}
+
 function paintedFloor(slots) {
   let max = -1;
   for (let i = 0; i < slots.length; i += 1) if (slots[i]) max = i;
@@ -418,13 +466,14 @@ function weekHoleHtml(date, team, leftover) {
 
 function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
   const bars = timedBarsForNote(lunchTime, note);
-  const jobs = chronoJobs(slots);
-  const orderIds = outOfOrderIds(jobs);
+  const orderIds = outOfOrderIds(slots);
   const out = [];
   if (allDayMeeting(note)) out.push(weekMarkBarHtml('meeting', '', 'Team meeting'));
   let bi = 0;
   let prevTimed = null;
   let prevJob = null;
+  let lastJob = -1;
+  for (let i = 0; i < slots.length; i += 1) if (slots[i]) lastJob = i;
   let flushed = false;
 
   function placeDue(m) {
@@ -434,12 +483,17 @@ function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
     }
   }
 
-  for (const j of jobs) {
-    const m = startMinutes(j);
-    if (m == null && !flushed) {
-      placeDue(null);
-      flushed = true;
+  for (let i = 0; i < slots.length; i += 1) {
+    const j = slots[i];
+    if (!j) {
+      if (i > lastJob && !flushed) {
+        placeDue(null);
+        flushed = true;
+      }
+      out.push(emptySlotHtml(date, team, i, true, full));
+      continue;
     }
+    const m = startMinutes(j);
     if (m != null) placeDue(m);
     if (!full && prevTimed != null && m != null && prevJob) {
       const leftover = m - (prevTimed + jobOnSiteMinutes(prevJob));
@@ -453,28 +507,24 @@ function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
     }
   }
   if (!flushed) placeDue(null);
-  for (let i = 0; i < slots.length; i += 1) {
-    if (!slots[i]) out.push(emptySlotHtml(date, team, i, true, full));
-  }
   return out.join('');
 }
 
 function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lunchSlot, note) {
   const time = normalizeLunch(lunchTime);
   const lunchMins = time ? startMinutes({ time }) : null;
+  const pin = Number.isFinite(Number(lunchSlot)) ? Number(lunchSlot) : null;
   const mark = timedDayMark(note);
   const markTime = mark ? normalizeLunch(mark.time) : '';
   const markMins = markTime ? startMinutes({ time: markTime }) : null;
   const markClock = mark ? markClockLabel(mark) : '';
   const week = mode === 'week';
-  const jobs = chronoJobs(slots);
-  const orderIds = outOfOrderIds(jobs);
+  const orderIds = outOfOrderIds(slots);
   const renderJob = (j) => boardCardHtml(j, conflicts.has(j.job_id) || orderIds.has(j.job_id), week);
   const out = [];
   if (allDayMeeting(note)) out.push(weekMarkBarHtml('meeting', '', 'Team meeting'));
   let placedLunch = !time;
   let placedMark = !markTime;
-  let flushed = false;
 
   function placeMarkIfDue(jobMins) {
     if (placedMark || markMins == null) return;
@@ -485,7 +535,7 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
   }
 
   function placeLunchIfDue(jobMins) {
-    if (placedLunch || !time) return;
+    if (placedLunch || !time || pin != null) return;
     if (jobMins == null || lunchMins <= jobMins) {
       out.push(lunchCardHtml(time, date, team));
       placedLunch = true;
@@ -493,7 +543,7 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
   }
 
   function placeDue(jobMins) {
-    const lunchDue = !placedLunch && time && (jobMins == null || lunchMins <= jobMins);
+    const lunchDue = !placedLunch && time && pin == null && (jobMins == null || lunchMins <= jobMins);
     const markDue = !placedMark && markMins != null && (jobMins == null || markMins <= jobMins);
     if (lunchDue && markDue) {
       if (lunchMins <= markMins) {
@@ -509,21 +559,22 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
     }
   }
 
-  for (const j of jobs) {
-    const t = startMinutes(j);
-    if (t == null && !flushed) {
-      placeDue(null);
-      flushed = true;
-    } else {
-      placeDue(t == null ? null : t);
-    }
-    out.push(renderJob(j));
-  }
-  if (!flushed) placeDue(null);
-  if (!placedLunch && time) out.push(lunchCardHtml(time, date, team));
   for (let i = 0; i < slots.length; i += 1) {
-    if (!slots[i]) out.push(emptySlotHtml(date, team, i, week, full));
+    if (!placedLunch && pin != null && i === pin) {
+      out.push(lunchCardHtml(time, date, team));
+      placedLunch = true;
+    }
+    const j = slots[i];
+    if (j) {
+      const t = startMinutes(j);
+      placeDue(t == null ? null : t);
+      out.push(renderJob(j));
+    } else {
+      out.push(emptySlotHtml(date, team, i, week, full));
+    }
   }
+  placeDue(null);
+  if (!placedLunch && time) out.push(lunchCardHtml(time, date, team));
   return out.join('');
 }
 

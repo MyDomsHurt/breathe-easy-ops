@@ -1,4 +1,4 @@
-import { assignOpeningSlots, clockOrderMove, rememberPlacement, rosterCellHtml } from './board.js';
+import { assignOpeningSlots, clockOrderMove, rememberPlacement, rosterCellHtml, unslottedBandStart } from './board.js';
 import { SLOT_DEFAULT, SLOT_MIN, daySlotsOf, slotFloor } from './capacity.js?v=5';
 import { fromScheduleJob } from '../../shared/job.js';
 import { CREW_SOURCE, crewNoteId } from './team-day.js';
@@ -52,16 +52,26 @@ const early = job('early', { time: '09:00' });
 const late = job('late', { time: '16:00' });
 const plan = assignOpeningSlots([late, early], null);
 assert(plan.patches.length === 2, '2 patches');
-assert(plan.patches[0].job_id === 'early' && plan.patches[0].stack_order === 0, '2 first slot');
-assert(plan.patches[1].job_id === 'late' && plan.patches[1].stack_order === 1, '2 second slot');
+assert(unslottedBandStart(early, 5) === 0, '2 before 11:00');
+assert(unslottedBandStart(job('mid', { time: '11:00' }), 5) === 2, '2 11:00 middle');
+assert(unslottedBandStart(job('two', { time: '14:00' }), 5) === 2, '2 14:00 middle');
+assert(unslottedBandStart(late, 5) === 3, '2 after 14:00');
+assert(plan.patches[0].job_id === 'early' && plan.patches[0].stack_order === 0, '2 morning slot');
+assert(plan.patches[1].job_id === 'late' && plan.patches[1].stack_order === 3, '2 late slot');
 assert(plan.daySlots === 5, '2 default count');
 assert(!('time' in plan.patches[0]), '2 patch has no time');
 assert(early.time === '09:00' && late.time === '16:00', '2 times stay');
 assert(early.stack_order == null && late.stack_order == null, '2 jobs not mutated');
 const html = rosterCellHtml([late, early], [late, early], date, team, 'week', [late, early], date);
 assert(html.indexOf('data-job="early"') < html.indexOf('data-job="late"'), '2 draw order');
-assert(html.indexOf('data-job="late"') < html.indexOf('data-empty-slot'), '2 blanks after');
+assert(html.indexOf('data-empty-slot') < html.indexOf('data-job="late"'), '2 early blanks before the late job');
 assert(early.time === '09:00' && late.stack_order == null, '2 paint does not write the job');
+const afternoon = job('aft', { time: '15:00' });
+const aftPlan = assignOpeningSlots([afternoon], null);
+assert(aftPlan.patches.length === 1 && aftPlan.patches[0].stack_order === 3, '2 15:00 visual slot');
+assert(afternoon.stack_order == null, '2 15:00 is not stored');
+const aftHtml = rosterCellHtml([afternoon], [afternoon], date, team, 'week', [afternoon], date);
+assert(aftHtml.indexOf('data-empty-slot') < aftHtml.indexOf('data-job="aft"'), '2 15:00 leaves the early slots empty');
 function readSrc(name) {
   if (typeof readFile !== 'function') fail('jsc readFile missing');
   const paths = ['schedule/js/' + name, name, './' + name];
@@ -88,7 +98,7 @@ assert(paintBody.indexOf('clockOrderMove') === -1, '2 paint does not check clock
 assert(paintBody.indexOf('updateJob') === -1, '2 paint does not write a job');
 assert(appSrc.indexOf('function settlePlacedDay') !== -1, '2 settle sits outside paint');
 assert(appSrc.indexOf('writeOpeningSlots') === -1, '2 app does not write opening slots');
-print('ok 2 first paint assigns time order from slot 1 and leaves the jobs unchanged');
+print('ok 2 an unslotted late job leaves the early slots empty');
 
 const kept = [
   job('pm', { time: '16:00', stack_order: 0 }),
@@ -127,10 +137,10 @@ const parked = job('parked', { time: '09:00' });
 const fixed = job('fixed', { time: '16:00', stack_order: 0 });
 const gap = job('gap', { time: '11:00', stack_order: 2 });
 const mixed = assignOpeningSlots([parked, fixed, gap], { day_slots: 5 });
-assert(mixed.patches.length === 1 && mixed.patches[0].job_id === 'parked' && mixed.patches[0].stack_order === 3, '5 append ' + JSON.stringify(mixed.patches));
+assert(mixed.patches.length === 1 && mixed.patches[0].job_id === 'parked' && mixed.patches[0].stack_order === 1, '5 earliest empty ' + JSON.stringify(mixed.patches));
 assert(mixed.daySlots == null, '5 stored 5 already fits');
 assert(fixed.stack_order === 0 && gap.stack_order === 2 && parked.stack_order == null, '5 occupied slots stay');
-print('ok 5 a job with no slot is written after the last occupied slot');
+print('ok 5 an unslotted morning job takes the earliest empty slot');
 
 assert(slotFloor([], date, team) === 1, '6 empty floor');
 assert(slotFloor(kept, date, team) === 2, '6 occupied floor');

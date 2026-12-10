@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "A job with no slot sits in the empty slot for its time, and early slots stay empty.",
+      "time": "14:57"
+    },
+    {
+      "date": "10 Dec",
       "description": "A chosen slot stays, and only a job that starts before the slots above it moves.",
       "time": "14:42"
     },

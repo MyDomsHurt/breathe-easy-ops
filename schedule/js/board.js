@@ -300,7 +300,16 @@ export function weekClockJobs(jobs) {
   });
 }
 
-/** Visual order only. Jobs with no slot fill the next free indexes in time order. Nothing is written. */
+/** First slot an unslotted job may use. Before 11:00 starts at 0, 11:00–14:00 at the middle, after 14:00 in the later part of the row. */
+export function unslottedBandStart(job, slotCount) {
+  const n = Math.max(1, Math.min(SLOT_MAX, Math.floor(Number(slotCount)) || SLOT_DEFAULT));
+  const t = startMinutes(job);
+  if (t == null || t < 11 * 60) return 0;
+  if (t <= 14 * 60) return Math.floor(n / 2);
+  return Math.min(n - 1, Math.floor((n * 2) / 3));
+}
+
+/** Visual order only. A stored slot stays. An unslotted job takes the earliest empty slot at or after its time band. Nothing is written. */
 export function assignOpeningSlots(jobs, note) {
   const list = (jobs || []).filter((j) => j && j.job_id);
   const taken = new Set();
@@ -315,25 +324,31 @@ export function assignOpeningSlots(jobs, note) {
     taken.add(i);
     if (i > highest) highest = i;
   }
-  const patches = [];
-  const ordered = weekClockJobs(open);
-  if (!taken.size) {
-    ordered.forEach((j, i) => {
-      patches.push({ job_id: j.job_id, stack_order: i });
-      highest = i;
-    });
-  } else {
-    let cursor = highest + 1;
-    for (const j of ordered) {
-      if (cursor >= SLOT_MAX) break;
-      patches.push({ job_id: j.job_id, stack_order: cursor });
-      highest = cursor;
-      cursor += 1;
-    }
-  }
-  const fit = Math.min(SLOT_MAX, Math.max(1, highest + 1));
   const stored = Number(note && note.day_slots);
   const hasStored = Number.isFinite(stored) && stored >= SLOT_MIN;
+  let count = hasStored ? Math.min(SLOT_MAX, Math.floor(stored)) : SLOT_DEFAULT;
+  if (highest + 1 > count) count = Math.min(SLOT_MAX, highest + 1);
+  const bandCount = count;
+  const patches = [];
+  for (const j of weekClockJobs(open)) {
+    const origin = unslottedBandStart(j, bandCount);
+    let dest = -1;
+    for (let i = origin; i < count; i += 1) {
+      if (!taken.has(i)) {
+        dest = i;
+        break;
+      }
+    }
+    if (dest < 0 && count < SLOT_MAX) {
+      dest = count;
+      count += 1;
+    }
+    if (dest < 0) break;
+    taken.add(dest);
+    patches.push({ job_id: j.job_id, stack_order: dest });
+    if (dest > highest) highest = dest;
+  }
+  const fit = Math.min(SLOT_MAX, Math.max(1, highest + 1));
   let daySlots = null;
   if (!hasStored) daySlots = Math.min(SLOT_MAX, Math.max(SLOT_DEFAULT, fit));
   else if (Math.floor(stored) < fit) daySlots = fit;

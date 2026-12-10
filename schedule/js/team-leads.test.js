@@ -161,8 +161,8 @@ assert(orderAt !== -1 && leadsAt > orderAt && boardAt > leadsAt, '4 section sits
 assert(html.indexOf('id="teamLeadAdd"') !== -1, '4 add form');
 assert(html.indexOf('>Add<') !== -1, '4 add button');
 assert(config.indexOf("export const TEAMS = ['Josh', 'Matthew', 'Tiago', 'Nick', 'Alun', 'Iggi'];") !== -1, '4 TEAMS stays');
-assert(html.indexOf('js/app.js?v=197') !== -1, '4 app cache');
+assert(html.indexOf('js/app.js?v=198') !== -1, '4 app cache');
 assert(html.indexOf('css/app.css?v=141') !== -1, '4 css cache');
-print('ok 4 Team leads sits under Team order; a hidden lead is left off the board; cache app.js?v=197 app.css?v=141');
+print('ok 4 Team leads sits under Team order; a hidden lead is left off the board; cache app.js?v=198 app.css?v=141');
 
 print('ok team-leads cases');

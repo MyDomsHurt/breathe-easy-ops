@@ -1,0 +1,113 @@
+import { assignOpeningSlots, rosterCellHtml } from './board.js';
+import { SLOT_DEFAULT, SLOT_MIN, daySlotsOf, slotFloor } from './capacity.js?v=5';
+import { fromScheduleJob } from '../../shared/job.js';
+import { CREW_SOURCE, crewNoteId } from './team-day.js';
+
+function fail(msg) {
+  print('FAIL ' + msg);
+  throw new Error(msg);
+}
+
+function assert(cond, msg) {
+  if (!cond) fail(msg);
+}
+
+const date = '2026-09-22';
+const team = 'Josh';
+
+function job(id, extra) {
+  return {
+    job_id: id,
+    date,
+    team_lead: team,
+    client_name: id,
+    source: 'test',
+    ...(extra || {}),
+  };
+}
+
+function crew(over) {
+  return {
+    job_id: crewNoteId(date, team),
+    date,
+    team_lead: team,
+    source: CREW_SOURCE,
+    client_name: '',
+    ...(over || {}),
+  };
+}
+
+assert(SLOT_MIN === 1 && SLOT_DEFAULT === 5, 'bounds');
+assert(daySlotsOf(null) === 5, 'missing note is 5');
+assert(daySlotsOf({ day_slots: 1 }) === 1, 'stored 1');
+assert(daySlotsOf({ day_slots: 5 }) === 5, 'stored 5');
+assert(daySlotsOf({ day_slots: 25 }) === 24, 'cap 24');
+assert(fromScheduleJob({ day_slots: 5 }).day_slots === 5, 'canonical 5');
+assert(fromScheduleJob({ day_slots: 1 }).day_slots === 1, 'canonical 1');
+assert(fromScheduleJob({ day_slots: 0 }).day_slots == null, 'canonical 0 drops');
+assert(fromScheduleJob({ day_slots: 24 }).day_slots === 24, 'canonical 24');
+print('ok 1 day_slots 1 to 24 persist and missing means 5');
+
+const early = job('early', { time: '09:00' });
+const late = job('late', { time: '16:00' });
+const plan = assignOpeningSlots([late, early], null);
+assert(plan.patches.length === 2, '2 patches');
+assert(plan.patches[0].job_id === 'early' && plan.patches[0].stack_order === 0, '2 first slot');
+assert(plan.patches[1].job_id === 'late' && plan.patches[1].stack_order === 1, '2 second slot');
+assert(plan.daySlots === 5, '2 default count');
+assert(!('time' in plan.patches[0]), '2 patch has no time');
+assert(early.time === '09:00' && late.time === '16:00', '2 times stay');
+assert(early.stack_order == null && late.stack_order == null, '2 jobs not mutated');
+const html = rosterCellHtml([late, early], [late, early], date, team, 'week', [late, early], date);
+assert(html.indexOf('data-job="early"') < html.indexOf('data-job="late"'), '2 draw order');
+assert(html.indexOf('data-job="late"') < html.indexOf('data-empty-slot'), '2 blanks after');
+assert(early.time === '09:00' && late.stack_order == null, '2 paint does not write the job');
+print('ok 2 first paint assigns time order from slot 1 and leaves the jobs unchanged');
+
+const kept = [
+  job('pm', { time: '16:00', stack_order: 0 }),
+  job('am', { time: '09:00', stack_order: 1 }),
+];
+const keptPlan = assignOpeningSlots(kept, { day_slots: 5 });
+assert(keptPlan.patches.length === 0 && keptPlan.daySlots == null, '3 no rewrite');
+const keptHtml = rosterCellHtml(kept, kept, date, team, 'week', kept, date);
+assert(keptHtml.indexOf('data-job="pm"') < keptHtml.indexOf('data-job="am"'), '3 slot order stays');
+assert((keptHtml.match(/time-conflict/g) || []).length >= 2, '3 out of order mark');
+assert(kept[0].time === '16:00' && kept[1].time === '09:00', '3 times stay');
+assert(kept[0].stack_order === 0 && kept[1].stack_order === 1, '3 slots stay');
+print('ok 3 a placed pair keeps its slots and marks the inverted times');
+
+const seven = [];
+for (let i = 0; i < 7; i += 1) seven.push(job('j' + i, { time: '09:0' + Math.min(i, 5) }));
+const sevenPlan = assignOpeningSlots(seven, null);
+assert(sevenPlan.daySlots === 7, '4 count ' + sevenPlan.daySlots);
+assert(sevenPlan.patches.length === 7, '4 every job');
+print('ok 4 more than five jobs widens the row');
+
+const parked = job('parked', { time: '09:00' });
+const fixed = job('fixed', { time: '16:00', stack_order: 0 });
+const gap = job('gap', { time: '11:00', stack_order: 2 });
+const mixed = assignOpeningSlots([parked, fixed, gap], { day_slots: 5 });
+assert(mixed.patches.length === 1 && mixed.patches[0].job_id === 'parked' && mixed.patches[0].stack_order === 3, '5 append ' + JSON.stringify(mixed.patches));
+assert(mixed.daySlots == null, '5 stored 5 already fits');
+assert(fixed.stack_order === 0 && gap.stack_order === 2 && parked.stack_order == null, '5 occupied slots stay');
+print('ok 5 a job with no slot is written after the last occupied slot');
+
+assert(slotFloor([], date, team) === 1, '6 empty floor');
+assert(slotFloor(kept, date, team) === 2, '6 occupied floor');
+const oneNote = [crew({ day_slots: 1 })];
+const oneHtml = rosterCellHtml(oneNote, oneNote, date, team, 'week', oneNote, date);
+assert((oneHtml.match(/data-empty-slot/g) || []).length === 1, '6 one slot');
+const removeAt = oneHtml.indexOf('data-remove-slot');
+const removeTag = oneHtml.slice(removeAt, oneHtml.indexOf('>', removeAt));
+assert(removeTag.indexOf('disabled') !== -1, '6 minus stays when the only slot is empty of jobs but at the minimum');
+const fullNote = [crew({ day_slots: 24 })];
+const fullHtml = rosterCellHtml(fullNote, fullNote, date, team, 'day', fullNote, date);
+assert((fullHtml.match(/data-empty-slot/g) || []).length === 24, '6 day 24');
+const addAt = fullHtml.indexOf('data-add-slot');
+const addTag = fullHtml.slice(addAt, fullHtml.indexOf('>', addAt));
+assert(addTag.indexOf('disabled') !== -1, '6 plus stops at 24');
+assert(fullHtml.indexOf('data-add-slot') < fullHtml.indexOf('job-chips'), '6 plus sits in the header');
+print('ok 6 remove stops at 1 and add stops at 24');
+
+print('ok slot-row cases');

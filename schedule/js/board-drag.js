@@ -80,6 +80,7 @@ export function pointerJobUp(opts) {
   const kind = jobDropKind(capturedId);
 
   if (moved && kind === 'job' && date && team) {
+    if (!Number.isFinite(slot)) return 'none';
     applyJobDrop(capturedId, deps);
     armClickSuppress(300, opts.now || Date.now());
     return 'move';

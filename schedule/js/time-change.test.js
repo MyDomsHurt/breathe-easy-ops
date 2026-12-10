@@ -1,5 +1,5 @@
 import { rosterCellHtml } from './board.js';
-import { addJob, getJob, initStore, updateJob } from './store.js?v=17';
+import { addJob, getJob, initStore, updateJob } from './store.js?v=18';
 
 function fail(msg) {
   print('FAIL ' + msg);
@@ -33,8 +33,8 @@ assert(booking.indexOf('class="when-line"') !== -1, '1 one line');
 assert(booking.indexOf('id="saveTentative"') !== -1, '1 bottom tentative stays');
 assert(booking.indexOf('id="saveBooking"') !== -1, '1 bottom save stays');
 assert(booking.indexOf('Proposed time ${from} was declined') !== -1, '1 decline sentence');
-assert(appSrc.indexOf("from './booking.js?v=95'") !== -1, '1 booking cache');
-assert(html.indexOf('js/app.js?v=191') !== -1, '1 app cache');
+assert(appSrc.indexOf("from './booking.js?v=96'") !== -1, '1 booking cache');
+assert(html.indexOf('js/app.js?v=192') !== -1, '1 app cache');
 print('ok 1 drawer time change');
 
 const date = '2026-12-15';

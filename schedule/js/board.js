@@ -1,9 +1,9 @@
 import { DISTRICTS, TEAM_META } from './config.js?v=4';
-import { conflictingJobIds, daySlotsOf, firstEmptySlotIndex, jobsForTeamDay, layoutSlots, slotFloor } from './capacity.js';
+import { SLOT_DEFAULT, SLOT_MAX, SLOT_MIN, conflictingJobIds, daySlotsOf, jobsForTeamDay, slotIndex } from './capacity.js?v=5';
 import { allDayMeeting, cellTeamMembers, findCrewNote, holidayNameOnDate, hongKongToday, isTeamDayFull, timedDayMark } from './team-day.js?v=5';
 import { acsLabel, esc, formatDay, formatTime24, isWeekend, jobStatus, jobTypeOf, normalizeLunch, noteCardHtml, notePlainText, parseAcs, parseISO, shortTime, startMinutes } from './utils.js?v=4';
 import { jobOnSiteMinutes } from './job-duration.js';
-import { jobShowsGhostHold } from './booking.js?v=95';
+import { jobShowsGhostHold } from './booking.js?v=96';
 
 function teamColor(name) {
   return TEAM_META[name]?.color || '#64748b';
@@ -283,9 +283,9 @@ function timedBarsForNote(lunchTime, note) {
   return bars;
 }
 
-function emptySlotHtml(date, team, index, slim) {
-  const cls = slim ? 'empty-slot empty-slot-slim' : 'empty-slot';
-  return `<button type="button" class="${cls}" data-book-date="${esc(date)}" data-book-team="${esc(team)}" data-empty-slot="1" data-slot="${index}" aria-label="Add booking"></button>`;
+function emptySlotHtml(date, team, index, slim, locked) {
+  const cls = [slim ? 'empty-slot empty-slot-slim' : 'empty-slot', locked ? 'is-locked' : ''].filter(Boolean).join(' ');
+  return `<button type="button" class="${cls}" data-book-date="${esc(date)}" data-book-team="${esc(team)}" data-empty-slot="1" data-slot="${index}" aria-label="Add booking"${locked ? ' disabled' : ''}></button>`;
 }
 
 export function weekClockJobs(jobs) {
@@ -300,23 +300,120 @@ export function weekClockJobs(jobs) {
   });
 }
 
+/** First paint: jobs with no slot take the next free indexes in time order. Occupied slots stay. */
+export function assignOpeningSlots(jobs, note) {
+  const list = (jobs || []).filter((j) => j && j.job_id);
+  const taken = new Set();
+  const open = [];
+  let highest = -1;
+  for (const j of list) {
+    const i = slotIndex(j);
+    if (i == null || taken.has(i)) {
+      open.push(j);
+      continue;
+    }
+    taken.add(i);
+    if (i > highest) highest = i;
+  }
+  const patches = [];
+  const ordered = weekClockJobs(open);
+  if (!taken.size) {
+    ordered.forEach((j, i) => {
+      patches.push({ job_id: j.job_id, stack_order: i });
+      highest = i;
+    });
+  } else {
+    let cursor = highest + 1;
+    for (const j of ordered) {
+      if (cursor >= SLOT_MAX) break;
+      patches.push({ job_id: j.job_id, stack_order: cursor });
+      highest = cursor;
+      cursor += 1;
+    }
+  }
+  const fit = Math.min(SLOT_MAX, Math.max(1, highest + 1));
+  const stored = Number(note && note.day_slots);
+  const hasStored = Number.isFinite(stored) && stored >= SLOT_MIN;
+  let daySlots = null;
+  if (!hasStored) daySlots = Math.min(SLOT_MAX, Math.max(SLOT_DEFAULT, fit));
+  else if (Math.floor(stored) < fit) daySlots = fit;
+  return { patches, daySlots };
+}
+
+function outOfOrderIds(slots) {
+  const ids = new Set();
+  let prev = null;
+  for (const j of slots || []) {
+    if (!j) continue;
+    const m = startMinutes(j);
+    if (m == null) continue;
+    if (prev && m < prev.m) {
+      ids.add(prev.job.job_id);
+      ids.add(j.job_id);
+    }
+    prev = { job: j, m };
+  }
+  return ids;
+}
+
+const openingWrites = [];
+
+function queueOpening(date, team, plan) {
+  if (!plan || (!plan.patches.length && plan.daySlots == null)) return;
+  openingWrites.push({ date, team, patches: plan.patches, daySlots: plan.daySlots });
+}
+
+export function takeOpeningSlotWrites() {
+  return openingWrites.splice(0, openingWrites.length);
+}
+
+function paintedSlots(jobs, note) {
+  const plan = assignOpeningSlots(jobs, note);
+  const count = plan.daySlots != null ? plan.daySlots : daySlotsOf(note);
+  const overlay = new Map();
+  for (const patch of plan.patches) overlay.set(patch.job_id, patch.stack_order);
+  const slots = Array(count).fill(null);
+  for (const j of jobs || []) {
+    const raw = overlay.has(j.job_id) ? overlay.get(j.job_id) : slotIndex(j);
+    if (raw == null || raw < 0 || raw >= slots.length || slots[raw]) continue;
+    slots[raw] = j;
+  }
+  return { slots, plan, count };
+}
+
+function paintedFloor(slots) {
+  let max = -1;
+  for (let i = 0; i < slots.length; i += 1) if (slots[i]) max = i;
+  return Math.max(SLOT_MIN, max + 1);
+}
+
+function firstPaintedEmpty(slots) {
+  for (let i = 0; i < slots.length; i += 1) if (!slots[i]) return i;
+  return slots.length;
+}
+
+function slotToolHtml(date, team, slots, floor) {
+  const addOff = slots >= SLOT_MAX ? ' disabled' : '';
+  const removeOff = slots <= floor ? ' disabled' : '';
+  return `<button type="button" class="add-slot-btn" data-add-slot="${esc(date)}" data-add-slot-team="${esc(team)}" data-add-slot-count="${slots}" title="Add a slot"${addOff}>+</button><button type="button" class="add-slot-btn" data-remove-slot="${esc(date)}" data-remove-slot-team="${esc(team)}" data-remove-slot-count="${slots}" data-remove-slot-floor="${floor}" title="Remove an empty slot"${removeOff}>−</button>`;
+}
+
 function weekHoleHtml(date, team, leftover) {
   const h = Math.min(120, Math.max(28, Math.round(leftover * 0.7)));
   return `<button type="button" class="week-hole" style="--hole-min:${h}px" data-book-date="${esc(date)}" data-book-team="${esc(team)}" data-week-hole="1" aria-label="Open time"></button>`;
 }
 
-function weekOpenAreaHtml(date, team) {
-  return `<button type="button" class="week-open-area" data-book-date="${esc(date)}" data-book-team="${esc(team)}" data-week-open="1" aria-label="Add booking"></button>`;
-}
-
-function renderWeekStack(jobs, lunchTime, conflicts, date, team, full, note) {
-  const ordered = weekClockJobs(jobs);
+function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
   const bars = timedBarsForNote(lunchTime, note);
+  const orderIds = outOfOrderIds(slots);
   const out = [];
   if (allDayMeeting(note)) out.push(weekMarkBarHtml('meeting', '', 'Team meeting'));
   let bi = 0;
   let prevTimed = null;
   let prevJob = null;
+  let lastJob = -1;
+  for (let i = 0; i < slots.length; i += 1) if (slots[i]) lastJob = i;
+  let flushed = false;
 
   function placeDue(m) {
     while (bi < bars.length && (m == null || bars[bi].mins <= m)) {
@@ -325,7 +422,16 @@ function renderWeekStack(jobs, lunchTime, conflicts, date, team, full, note) {
     }
   }
 
-  for (const j of ordered) {
+  for (let i = 0; i < slots.length; i += 1) {
+    const j = slots[i];
+    if (!j) {
+      if (i > lastJob && !flushed) {
+        placeDue(null);
+        flushed = true;
+      }
+      out.push(emptySlotHtml(date, team, i, true, full));
+      continue;
+    }
     const m = startMinutes(j);
     if (m != null) placeDue(m);
     if (!full && prevTimed != null && m != null && prevJob) {
@@ -333,14 +439,13 @@ function renderWeekStack(jobs, lunchTime, conflicts, date, team, full, note) {
       const lunchHoldsNext = bars.some((bar) => bar.key === 'lunch' && bar.mins > prevTimed && bar.mins <= m && m <= bar.mins + 90);
       if (!lunchHoldsNext && leftover >= 30) out.push(weekHoleHtml(date, team, leftover));
     }
-    out.push(boardCardHtml(j, conflicts.has(j.job_id), true));
+    out.push(boardCardHtml(j, conflicts.has(j.job_id) || orderIds.has(j.job_id), true));
     if (m != null) {
       prevTimed = m;
       prevJob = j;
     }
   }
-  placeDue(null);
-  if (!ordered.length && !full && !bars.length) out.push(weekOpenAreaHtml(date, team));
+  if (!flushed) placeDue(null);
   return out.join('');
 }
 
@@ -353,7 +458,8 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
   const markMins = markTime ? startMinutes({ time: markTime }) : null;
   const markClock = mark ? markClockLabel(mark) : '';
   const week = mode === 'week';
-  const renderJob = (j) => boardCardHtml(j, conflicts.has(j.job_id), week);
+  const orderIds = outOfOrderIds(slots);
+  const renderJob = (j) => boardCardHtml(j, conflicts.has(j.job_id) || orderIds.has(j.job_id), week);
   const out = [];
   if (allDayMeeting(note)) out.push(weekMarkBarHtml('meeting', '', 'Team meeting'));
   let placedLunch = !time;
@@ -402,8 +508,8 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
       const t = startMinutes(j);
       placeDue(t == null ? null : t);
       out.push(renderJob(j));
-    } else if (!full && !week) {
-      out.push(emptySlotHtml(date, team, i, false));
+    } else {
+      out.push(emptySlotHtml(date, team, i, week, full));
     }
   }
   placeDue(null);
@@ -437,15 +543,17 @@ function cellHtml(allJobs, displayJobs, date, team, mode, lookupJobs, today) {
   const lookup = lookupJobs || allJobs;
   const note = findCrewNote(lookup, date, team);
   const lunch = normalizeLunch(note && note.lunch);
-  const slots = daySlotsOf(note);
+  const painted = paintedSlots(shown, note);
+  queueOpening(date, team, painted.plan);
+  const slots = painted.count;
   const todayIso = today || calendarDay();
   const full = isTeamDayFull(lookup, date, team, todayIso);
-  const laid = layoutSlots(shown, slots);
+  const laid = painted.slots;
   const lunchSlotRaw = Number(note && note.lunch_slot);
   const lunchSlot = Number.isFinite(lunchSlotRaw) ? lunchSlotRaw : null;
   const week = mode === 'week';
   const body = week
-    ? renderWeekStack(shown, lunch, conflicts, date, team, full, note)
+    ? renderWeekStack(laid, lunch, conflicts, date, team, full, note)
     : renderSlotStack(laid, lunch, conflicts, mode, full, date, team, lunchSlot, note);
   const van = cellTeamMembers(lookup, date, team);
   const vanHi = isHi(note && note.highlight_members);
@@ -458,7 +566,7 @@ function cellHtml(allJobs, displayJobs, date, team, mode, lookupJobs, today) {
     : esc(full ? 'Closed' : 'Open');
   const addBtn = full
     ? ''
-    : `<button class="cell-add" data-book-date="${date}" data-book-team="${team}" data-slot="${firstEmptySlotIndex(list, date, team, null, slots)}" type="button" aria-label="Add booking">+</button>`;
+    : `<button class="cell-add" data-book-date="${date}" data-book-team="${team}" data-slot="${firstPaintedEmpty(laid)}" type="button" aria-label="Add booking">+</button>`;
   const vanBtn = week
     ? `<button type="button" class="cell-van${van ? '' : ' is-empty'}${vanHi ? ' hi' : ''}" data-edit-van="${esc(date)}" data-edit-van-team="${esc(team)}" data-van-value="${esc(van)}" title="${esc(van ? van : 'Set who is on the van')}">${esc(vanLabel)}</button><button type="button" class="hold-chip${vanHi ? ' on' : ''}" data-mark-van="${esc(date)}" data-mark-van-team="${esc(team)}" aria-pressed="${vanHi ? 'true' : 'false'}" title="Mark who's on" style="width:14px;height:14px;padding:0"></button>`
     : `<button type="button" class="cell-van${van ? '' : ' is-empty'}${vanHi ? ' hi' : ''}" data-edit-van="${esc(date)}" data-edit-van-team="${esc(team)}" data-van-value="${esc(van)}" title="${esc(van ? van : 'Set who is on the van')}">${esc(vanLabel)}</button>
@@ -471,11 +579,10 @@ function cellHtml(allJobs, displayJobs, date, team, mode, lookupJobs, today) {
     : `<div class="cell-lunch-row">
       <button type="button" class="cell-lunch${lunch ? '' : ' is-empty'}" data-edit-lunch="${esc(date)}" data-edit-lunch-team="${esc(team)}" data-lunch-value="${esc(lunch)}" title="Set lunch start">${lunch ? `Lunch ${esc(lunch)}` : 'Lunch'}</button>
     </div>`;
-  const floor = slotFloor(list, date, team);
+  const floor = paintedFloor(laid);
+  const slotTools = slotToolHtml(date, team, slots, floor);
   const dayTools = week ? '' : `<div class="cell-day-tools">
       <button type="button" class="day-full-btn${full ? ' on' : ''}" data-day-full="${esc(date)}" data-day-full-team="${esc(team)}" aria-pressed="${full ? 'true' : 'false'}">${full ? 'Closed' : 'Open'}</button>
-      <button type="button" class="add-slot-btn" data-add-slot="${esc(date)}" data-add-slot-team="${esc(team)}" data-add-slot-count="${slots}" title="Add a slot">+ slot</button>
-      <button type="button" class="add-slot-btn" data-remove-slot="${esc(date)}" data-remove-slot-team="${esc(team)}" data-remove-slot-count="${slots}" data-remove-slot-floor="${floor}" title="Remove an empty slot"${slots <= floor ? ' disabled' : ''}>− slot</button>
     </div>`;
   const todayCls = date === todayIso ? ' today' : '';
   return `<div class="roster-cell ${empty ? 'empty' : 'has-jobs'}${full ? ' is-full' : ''} ${week ? 'week-cell' : 'day-cell'}${todayCls}" data-date="${date}" data-team="${team}">
@@ -484,6 +591,7 @@ function cellHtml(allJobs, displayJobs, date, team, mode, lookupJobs, today) {
         <span class="cell-status">${status}</span>
         ${addBtn}
         ${weekLunchAdd}
+        ${slotTools}
       </div>
     </div>
     <div class="cell-van-row">

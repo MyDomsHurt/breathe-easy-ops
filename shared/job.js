@@ -260,7 +260,7 @@ function asFlag(value) {
 
 function asDaySlots(value) {
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 6) return null;
+  if (!Number.isFinite(n) || n < 1) return null;
   return Math.min(24, Math.floor(n));
 }
 

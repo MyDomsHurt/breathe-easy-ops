@@ -1,15 +1,15 @@
 import { DISTRICTS, JOB_TYPES, TEAMS } from './config.js?v=4';
 import { canPlaceJobOnTeamDay, dateMarkState, findCrewNote, hongKongToday, isCompanyDay, isCrewNote, isTeamDayFull } from './team-day.js?v=5';
 import { addDays, esc, formatDay, formatMoney, formatTime24, formatWeekLabel, jobTypeOf, mondayOf, normalizeLunch, notePlainText, parseAcs, parseISO, shortTime, weekDays, workWeekDays } from './utils.js?v=4';
-import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore, writeJob } from './store.js?v=17';
+import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecLoad, applySeptemberFixes, applySeptemberLoad, clearDateMark, getJob, listContactsForPhoneClean, listJobsForTimeClean, placeJobInSlot, redo, removeJob, setDateMark, setTeamDayFull, setTeamDayHighlight, setTeamDayLunch, setTeamDayMembers, setTeamDaySlots, subscribe, initStore, undo, updateJob, usingFirestore, writeJob, writeOpeningSlots } from './store.js?v=18';
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
-import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots, slotIndex } from './capacity.js?v=4';
-import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=52';
-import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=2';
-import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=95';
+import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots } from './capacity.js?v=5';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, takeOpeningSlotWrites, weekDragSlotsHtml } from './board.js?v=53';
+import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=3';
+import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=96';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
-import { exportMasterRoster } from './export-roster.js?v=36';
+import { exportMasterRoster } from './export-roster.js?v=37';
 import { initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
 import { fillContactFilterSelect, importHubspotFile, renderContacts, showContactSelection } from './contacts.js?v=10';
 import {
@@ -760,6 +760,8 @@ function paintBoard() {
     renderDayBoard(mount, { jobs: rosterJobs, chipJobs: jobs, date: state.day, teams, lookupJobs: allJobs(), today: TODAY });
   }
   restoreBoardScroll(saved);
+  const opening = takeOpeningSlotWrites();
+  if (opening.length) writeOpeningSlots(opening);
 }
 
 function contactFilterOpts() {
@@ -2201,8 +2203,11 @@ function bindBoardClicks() {
     if (addSlot) {
       e.preventDefault();
       e.stopPropagation();
-      const n = Number(addSlot.dataset.addSlotCount) || 6;
-      setTeamDaySlots(addSlot.dataset.addSlot, addSlot.dataset.addSlotTeam, n + 1);
+      if (addSlot.disabled) return;
+      const n = Number(addSlot.dataset.addSlotCount);
+      const count = Number.isFinite(n) && n >= 1 ? Math.floor(n) : 5;
+      if (count >= 24) return;
+      setTeamDaySlots(addSlot.dataset.addSlot, addSlot.dataset.addSlotTeam, count + 1);
       paint();
       return;
     }
@@ -2211,9 +2216,12 @@ function bindBoardClicks() {
       e.preventDefault();
       e.stopPropagation();
       if (removeSlot.disabled) return;
-      const n = Number(removeSlot.dataset.removeSlotCount) || 6;
-      const floor = Number(removeSlot.dataset.removeSlotFloor) || 6;
-      setTeamDaySlots(removeSlot.dataset.removeSlot, removeSlot.dataset.removeSlotTeam, Math.max(floor, n - 1));
+      const n = Number(removeSlot.dataset.removeSlotCount);
+      const floor = Number(removeSlot.dataset.removeSlotFloor);
+      const count = Number.isFinite(n) && n >= 1 ? Math.floor(n) : 5;
+      const min = Number.isFinite(floor) && floor >= 1 ? Math.floor(floor) : 1;
+      if (count <= min) return;
+      setTeamDaySlots(removeSlot.dataset.removeSlot, removeSlot.dataset.removeSlotTeam, count - 1);
       paint();
       return;
     }
@@ -2267,17 +2275,17 @@ function bindBoardClicks() {
       return;
     }
     const add = e.target.closest('[data-book-date][data-book-team]');
-    const cell = e.target.closest('[data-date][data-team]');
-    const date = add?.dataset.bookDate || cell?.dataset.date;
-    const team = add?.dataset.bookTeam || cell?.dataset.team;
+    if (!add || add.dataset.slot == null || add.dataset.slot === '') return;
+    const date = add.dataset.bookDate;
+    const team = add.dataset.bookTeam;
     if (!date || !team) return;
     if (isTeamDayFull(allJobs(), date, team)) return;
-    const slotRaw = add && add.dataset.slot;
-    const slot = Number(slotRaw);
+    const slot = Number(add.dataset.slot);
+    if (!Number.isFinite(slot)) return;
     openBooking({
       date,
       team_lead: team,
-      stack_order: Number.isFinite(slot) ? slot : firstEmptySlotIndex(allJobs(), date, team),
+      stack_order: slot,
     });
   });
 }
@@ -2323,22 +2331,16 @@ function highlightDropTarget(el) {
 
 function pointerDropEl(e) {
   const empty = e.target.closest('[data-empty-slot]');
-  if (empty) return empty;
-  return e.target.closest('[data-job]');
+  if (empty && !empty.classList.contains('is-locked')) return empty;
+  if (dragKind === 'lunch') return e.target.closest('[data-job]');
+  return null;
 }
 
-function slotFromPoint(e, date, team, exceptId) {
-  const emptyOver = e.target.closest('[data-empty-slot]');
-  if (emptyOver) {
-    const n = Number(emptyOver.dataset.slot);
-    if (Number.isFinite(n)) return n;
-  }
-  const overJob = e.target.closest('[data-job]');
-  if (overJob && overJob.dataset.job !== exceptId) {
-    const i = slotIndex(getJob(overJob.dataset.job));
-    if (i != null) return i;
-  }
-  return firstEmptySlotIndex(allJobs(), date, team, exceptId);
+function slotFromPoint(e) {
+  const emptyOver = e.target && e.target.closest ? e.target.closest('[data-empty-slot]') : null;
+  if (!emptyOver || emptyOver.classList.contains('is-locked')) return null;
+  const n = Number(emptyOver.dataset.slot);
+  return Number.isFinite(n) ? n : null;
 }
 
 function laidSlotsFor(date, team) {
@@ -2492,9 +2494,14 @@ function bindBoardDrag() {
       finishDropCapture();
       return;
     }
-    const slot = hint && Number.isFinite(hint.slot)
-      ? hint.slot
-      : firstEmptySlotIndex(allJobs(), date, team, id === 'new-appointment' ? null : id);
+    const hinted = hint && Number.isFinite(hint.slot) ? hint.slot : null;
+    const slot = hinted != null
+      ? hinted
+      : slotFromPoint(e);
+    if (!Number.isFinite(slot)) {
+      finishDropCapture();
+      return;
+    }
     const result = applyJobDrop(id, {
       date,
       team,

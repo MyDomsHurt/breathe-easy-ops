@@ -107,7 +107,8 @@ let html = weekHtml(jobs, date);
 assert(weekCellTitle(date, true, false, 0).indexOf('Open') !== -1, '1 title Open fn');
 assert(html.indexOf('Open') !== -1, '1 Open in html');
 assert(html.indexOf('cell-add') !== -1, '1 + present before lock');
-assert(html.indexOf('empty-slot') === -1, '1 week rest has empty slots');
+assert((html.match(/data-empty-slot/g) || []).length === 5, '1 five open slots');
+assert(html.indexOf('is-locked') === -1, '1 open blanks');
 assert(html.indexOf('is-full') === -1, '1 not full yet');
 toggleLock(jobs, date, true);
 html = weekHtml(jobs, date);
@@ -116,8 +117,9 @@ assert(html.indexOf('Closed') !== -1, '1 Closed in html');
 assert(html.indexOf('Locked') === -1, '1 Locked gone');
 assert(html.indexOf('is-full') !== -1, '1 grey is-full');
 assert(html.indexOf('cell-add') === -1, '1 no +');
-assert(html.indexOf('empty-slot') === -1, '1 no empty slots');
-print('ok 1 week close Closed no + no slots');
+assert(html.indexOf('empty-slot') !== -1, '1 locked slots stay');
+assert(html.indexOf('is-locked') !== -1, '1 blanks locked');
+print('ok 1 week close Closed no + locked slots');
 
 // 2. Toggle again → Open or count, + comes back.
 toggleLock(jobs, date, false);
@@ -127,7 +129,7 @@ assert(html.indexOf('Open') !== -1, '2 Open');
 assert(html.indexOf('>Open</button>') !== -1, '2 week Open is the button');
 assert(html.indexOf('class="cell-lock"') !== -1, '2 week Open has cell-lock');
 assert(html.indexOf('cell-add') !== -1, '2 + back');
-assert(html.indexOf('empty-slot') === -1, '2 week rest has empty slots');
+assert((html.match(/data-empty-slot/g) || []).length === 5, '2 five slots');
 assert(html.indexOf('is-full') === -1, '2 not full class');
 assert(weekCellTitle(date, false, false, 4).indexOf('Open') !== -1, '2 Open with jobs');
 assert(dayHtml(jobs, date).indexOf('>Open</button>') !== -1, '2 day Open');
@@ -219,12 +221,15 @@ assert(html.indexOf('Locked') === -1, '5 week Locked gone');
 assert(html.indexOf('day-full-btn') === -1, '5 week day-full-btn');
 assert(html.indexOf('+ slot') === -1, '5 + slot');
 assert(html.indexOf('− slot') === -1, '5 minus slot');
+assert(html.indexOf('data-add-slot') !== -1, '5 week slot plus');
+assert(html.indexOf('data-remove-slot') !== -1, '5 week slot minus');
 assert(html.indexOf('>Mark<') === -1, '5 Mark');
 const day = dayHtml(jobs, date);
 assert(day.indexOf('day-full-btn') !== -1, '5 day view keeps close button');
 assert(day.indexOf('>Closed</button>') !== -1, '5 day view label Closed');
 assert(day.indexOf('Locked') === -1, '5 day Locked gone');
-assert(day.indexOf('+ slot') !== -1, '5 day view keeps + slot');
+assert(day.indexOf('data-add-slot') !== -1, '5 day view keeps slot plus');
+assert(day.indexOf('+ slot') === -1, '5 day plus is the short mark');
 print('ok 5 week Closed/Open button, day tools stay');
 
 // 6. Past team-day with no crew note is locked. Drop and save blocked.

@@ -3,7 +3,8 @@ import { startMinutes, timeToMinutes } from './utils.js';
 import { cellTeamMembers, findCrewNote, isCrewNote } from './team-day.js';
 
 export const SLOT_MAX = 24;
-export const SLOT_MIN = 6;
+export const SLOT_MIN = 1;
+export const SLOT_DEFAULT = 5;
 
 export function sortByTime(jobs) {
   return jobs.slice().sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
@@ -55,7 +56,7 @@ export function slotIndex(job) {
 export function daySlotsOf(note) {
   const n = Number(note && note.day_slots);
   if (Number.isFinite(n) && n >= SLOT_MIN) return Math.min(SLOT_MAX, Math.floor(n));
-  return SLOT_MIN;
+  return SLOT_DEFAULT;
 }
 
 export function slotCountFor(jobs, date, team) {
@@ -120,8 +121,7 @@ export function maxOccupiedSlot(jobs, date, team) {
 }
 
 export function slotFloor(jobs, date, team) {
-  const list = (jobs || []).filter((j) => !isCrewNote(j) && j.date === date && j.team_lead === team);
-  return Math.max(SLOT_MIN, list.length, maxOccupiedSlot(jobs, date, team) + 1);
+  return Math.max(SLOT_MIN, maxOccupiedSlot(jobs, date, team) + 1);
 }
 
 /** Place movingId at targetIndex. Occupant and the run after it shift down one. */

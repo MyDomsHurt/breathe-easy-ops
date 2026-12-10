@@ -44,7 +44,8 @@ const html1 = rosterCellHtml(latePair, latePair, date, team, 'week', latePair, d
 assert(countClass(html1, 'week-hole') === 1, '1 hole count ' + countClass(html1, 'week-hole'));
 assert(html1.indexOf('data-job="am"') < html1.indexOf('class="week-hole"'), '1 hole after 09:00');
 assert(html1.indexOf('class="week-hole"') < html1.indexOf('data-job="pm"'), '1 hole before 16:00');
-assert(html1.indexOf('empty-slot') === -1, '1 empty-slot rows');
+assert(html1.indexOf('data-job="pm"') < html1.indexOf('data-empty-slot'), '1 empties after the jobs');
+assert((html1.match(/data-empty-slot/g) || []).length === 3, '1 three blanks');
 print('ok 1 09:00 and 16:00 have one hole');
 
 // 2. 09:00 and 10:00 with no ACS still have no hole (leftover 15).
@@ -54,12 +55,12 @@ assert(countClass(html2, 'week-hole') === 0, '2 unexpected hole');
 assert(html2.indexOf('data-job="nine"') < html2.indexOf('data-job="ten"'), '2 order');
 print('ok 2 09:00 and 10:00 have no hole');
 
-// 3. Open day, no jobs → one open area, zero empty-slot rows.
+// 3. Open day, no jobs → five clickable empty slots, no open-area block.
 const html3 = rosterCellHtml([], [], date, team, 'week', [], date);
 assert(html3.indexOf('Open') !== -1, '3 Open header');
-assert(countClass(html3, 'week-open-area') === 1, '3 open area count');
-assert(html3.indexOf('empty-slot') === -1, '3 empty-slot rows');
-print('ok 3 empty Open day is one open area');
+assert(countClass(html3, 'week-open-area') === 0, '3 open area count');
+assert((html3.match(/data-empty-slot/g) || []).length === 5, '3 five slots');
+print('ok 3 empty Open day is five slots');
 
 // 4. 16:00 listed before 09:00 in the data → 09:00 still draws above 16:00.
 const reversed = [job('late', '16:00'), job('early', '09:00')];

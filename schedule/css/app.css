@@ -1097,8 +1097,18 @@ button, input, select, textarea { font-family: inherit; }
 .cell-head-left {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
+}
+.cell-head-left .add-slot-btn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 4px;
+  flex: 0 0 auto;
+  line-height: 16px;
+  text-align: center;
 }
 
 .cell-add {

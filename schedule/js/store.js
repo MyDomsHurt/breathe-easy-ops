@@ -14,12 +14,12 @@ import {
   defaultAdapter,
   loadExistingCanonicalJobs,
 } from '../../shared/store.js?v=4';
-import { appendChange, asChanges, fromScheduleJob } from '../../shared/job.js';
+import { appendChange, asChanges, fromScheduleJob } from '../../shared/job.js?v=1';
 import { matchHubspotIdByPhone, parsePhone } from '../../shared/phone-parse.js';
 import { allContacts } from './contacts-store.js?v=1';
 import { CONTACTS_COLLECTION, isJeffEmail, isOfficeEmail, JOBS_COLLECTION, shouldUseFirestore } from '../../shared/firebase-config.js';
 import { CREW_SOURCE, canPlaceJobOnTeamDay, cellTeamMembers, crewNoteId, dayMarkOf, hongKongToday, isClosingDayMark, isCompanyDay, isCrewNote } from './team-day.js?v=5';
-import { planSlotTake, slotCountFor, slotFloor } from './capacity.js';
+import { planSlotTake, slotCountFor, slotFloor, slotIndex } from './capacity.js?v=5';
 
 const listeners = new Set();
 
@@ -617,6 +617,38 @@ export function clearDateMark(date, actorEmail) {
     writeCrewNote(d, team, EMPTY_MARK);
   }
   recording = true;
+  emit();
+}
+
+export function writeOpeningSlots(rows) {
+  if (!ops || !Array.isArray(rows) || !rows.length) return;
+  holdEmit += 1;
+  const wasRecording = recording;
+  recording = false;
+  try {
+    for (const row of rows) {
+      if (!row) continue;
+      for (const patch of row.patches || []) {
+        const prev = getJob(patch.job_id);
+        if (!prev || isCrewNote(prev) || isCompanyDay(prev)) continue;
+        if (slotIndex(prev) != null) continue;
+        const slot = slotIndex({ stack_order: patch.stack_order });
+        if (slot == null) continue;
+        writeJob(toCanonical({ ...prev, stack_order: slot }, prev), null);
+      }
+      if (row.daySlots == null || !row.date || !row.team) continue;
+      const note = getJob(crewNoteId(row.date, row.team));
+      const stored = Number(note && note.day_slots);
+      const has = !!note && Number.isFinite(stored) && stored >= 1;
+      const want = Math.floor(Number(row.daySlots));
+      if (!Number.isFinite(want) || want < 1) continue;
+      if (has && Math.floor(stored) >= want) continue;
+      setTeamDaySlots(row.date, row.team, want);
+    }
+  } finally {
+    recording = wasRecording;
+    holdEmit -= 1;
+  }
   emit();
 }
 

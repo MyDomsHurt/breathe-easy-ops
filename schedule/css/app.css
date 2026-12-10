@@ -367,6 +367,28 @@ button, input, select, textarea { font-family: inherit; }
   box-shadow: 0 1px 2px rgba(15,39,68,.08);
 }
 
+.nav-switch button[data-nav="payments"] {
+  position: relative;
+}
+.nav-pay-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 1;
+}
+.nav-pay-badge[hidden] { display: none; }
+
 .header-spacer { flex: 1; }
 
 .header-search {

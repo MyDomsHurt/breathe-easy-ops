@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "The Payments tab shows how many jobs are Invoice.",
+      "time": "16:46"
+    },
+    {
+      "date": "10 Dec",
       "description": "Empty slots are quiet wells, and a closed day shows jobs and lunch only.",
       "time": "16:41"
     },

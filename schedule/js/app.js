@@ -845,6 +845,30 @@ function paymentKey(job) {
   return '';
 }
 
+function invoicePaymentCount() {
+  let count = 0;
+  allJobs().forEach((job) => {
+    if (!job || job.deleted === true || job.deleted === 'true') return;
+    if (isCrewNote(job) || isCompanyDay(job) || isCancelledJob(job)) return;
+    if (paymentKey(job) === 'invoice') count += 1;
+  });
+  return count;
+}
+
+function paintPaymentsNav() {
+  const btn = document.querySelector('[data-nav="payments"]');
+  if (!btn) return;
+  let badge = btn.querySelector('.nav-pay-badge');
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.className = 'nav-pay-badge';
+    btn.appendChild(badge);
+  }
+  const count = invoicePaymentCount();
+  badge.textContent = String(count);
+  badge.hidden = count === 0;
+}
+
 function paymentAmountText(job) {
   if (!job || job.amount == null || job.amount === '') return '';
   const n = Number(job.amount);
@@ -959,6 +983,7 @@ function paint() {
   document.querySelectorAll('[data-nav]').forEach((el) => {
     el.classList.toggle('on', el.dataset.nav === state.view);
   });
+  paintPaymentsNav();
 
   if (state.view === 'board') {
     paintBoard();

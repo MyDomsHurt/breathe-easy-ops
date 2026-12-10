@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "Hiding a team lead only drops that row on this browser.",
+      "time": "10:18"
+    },
+    {
+      "date": "10 Dec",
       "description": "Settings can hide a team lead without removing the lead or the jobs.",
       "time": "09:52"
     },

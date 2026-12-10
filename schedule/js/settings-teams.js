@@ -1,17 +1,15 @@
 /**
- * Shared office lead list. Doc settings/office-teams.
- * added_leads holds names beyond TEAMS. hidden_leads is visibility only.
- * Never reads or writes jobs. Never changes the TEAMS array.
+ * Hidden lead names for this login.
+ * sessionStorage only. Loaded when the schedule starts.
+ * Add keeps a name in memory and does not store it.
+ * Does not write a document. Does not change the TEAMS array.
  */
 
 import { TEAMS } from './config.js';
 
-const SETTINGS_COLLECTION = 'settings';
-const OFFICE_TEAMS_DOC = 'office-teams';
-
 let added = [];
 let hidden = [];
-let unsub = null;
+let loginEmail = '';
 const listeners = new Set();
 
 export function cleanLeadName(raw) {
@@ -69,15 +67,6 @@ export function knownLeadNames() {
   return knownLeadNamesFrom(added);
 }
 
-function applyDoc(data) {
-  const body = data || {};
-  added = sanitizeLeadList(body.added_leads).filter((name) => !canonicalName(name, TEAMS));
-  const known = knownLeadNamesFrom(added);
-  hidden = sanitizeLeadList(body.hidden_leads)
-    .map((name) => canonicalName(name, known))
-    .filter(Boolean);
-}
-
 function notify() {
   const snapshot = { added: added.slice(), hidden: hidden.slice() };
   listeners.forEach((fn) => {
@@ -85,68 +74,68 @@ function notify() {
   });
 }
 
-function usingFirestore() {
+function browserStore() {
   try {
-    return typeof firebase !== 'undefined'
-      && firebase.apps
-      && firebase.apps.length
-      && typeof firebase.firestore === 'function';
-  } catch {
-    return false;
+    const store = globalThis.sessionStorage;
+    if (store && typeof store.getItem === 'function' && typeof store.setItem === 'function') return store;
+  } catch (err) {
+    return null;
+  }
+  return null;
+}
+
+function hiddenKey() {
+  const who = String(loginEmail || '').trim().toLowerCase();
+  return who ? 'be-hidden-leads:' + who : 'be-hidden-leads';
+}
+
+function readStoredHidden() {
+  const store = browserStore();
+  if (!store) return [];
+  try {
+    const raw = store.getItem(hiddenKey());
+    const parsed = raw ? JSON.parse(raw) : [];
+    return sanitizeLeadList(parsed)
+      .map((name) => canonicalName(name, knownLeadNames()))
+      .filter(Boolean);
+  } catch (err) {
+    return [];
   }
 }
 
-function officeRef() {
-  if (!usingFirestore()) throw new Error('Sign in to save team leads');
-  return firebase.firestore().collection(SETTINGS_COLLECTION).doc(OFFICE_TEAMS_DOC);
+function writeStoredHidden(names) {
+  const store = browserStore();
+  if (!store) return;
+  store.setItem(hiddenKey(), JSON.stringify(names));
 }
 
-export function subscribeOfficeTeams(fn) {
+export function subscribeHiddenLeads(fn) {
   if (typeof fn === 'function') listeners.add(fn);
   return () => listeners.delete(fn);
 }
 
-export function initOfficeTeams() {
-  if (unsub) return Promise.resolve({ added: added.slice(), hidden: hidden.slice() });
-  if (!usingFirestore()) {
-    applyDoc(null);
-    notify();
-    return Promise.resolve({ added: [], hidden: [] });
-  }
-  return new Promise((resolve) => {
-    unsub = officeRef().onSnapshot(
-      (snap) => {
-        applyDoc(snap.exists ? snap.data() : null);
-        notify();
-        resolve({ added: added.slice(), hidden: hidden.slice() });
-      },
-      (err) => {
-        console.error('Firestore office teams snapshot failed', err);
-        applyDoc(null);
-        notify();
-        resolve({ added: [], hidden: [] });
-      },
-    );
-  });
+export function initHiddenLeads(email) {
+  loginEmail = String(email || '').trim().toLowerCase();
+  hidden = readStoredHidden();
+  notify();
+  return { added: added.slice(), hidden: hidden.slice() };
 }
 
-export async function writeHiddenLeads(next) {
+export function setHiddenLeads(next) {
   const hiddenNext = sanitizeLeadList(next)
     .map((name) => canonicalName(name, knownLeadNames()))
     .filter(Boolean);
-  await officeRef().set({ hidden_leads: hiddenNext }, { merge: true });
+  writeStoredHidden(hiddenNext);
   hidden = hiddenNext;
   notify();
   return hidden.slice();
 }
 
-export async function addLeadName(raw) {
+export function addLeadName(raw) {
   const name = cleanLeadName(raw);
   if (!name) throw new Error('Enter a lead name');
   if (canonicalName(name, knownLeadNames())) throw new Error('That lead is already listed');
-  const next = added.concat([name]);
-  await officeRef().set({ added_leads: next }, { merge: true });
-  added = next;
+  added = added.concat([name]);
   notify();
   return name;
 }

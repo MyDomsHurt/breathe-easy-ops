@@ -32,11 +32,11 @@ import {
   addLeadName,
   addedLeadNames,
   hiddenLeadNames,
-  initOfficeTeams,
+  initHiddenLeads,
   knownLeadNames,
-  subscribeOfficeTeams,
-  writeHiddenLeads,
-} from './settings-teams.js?v=1';
+  setHiddenLeads,
+  subscribeHiddenLeads,
+} from './settings-teams.js?v=2';
 import {
   markSeptemberLoadDone,
   planSeptemberLines,
@@ -4092,7 +4092,8 @@ function bindSettingsPanel() {
       if (hiding) next.push(name);
       leads.querySelectorAll('[data-lead-hide]').forEach((el) => { el.disabled = true; });
       try {
-        await writeHiddenLeads(next);
+        setHiddenLeads(next);
+        syncTeamsForLeads();
         paint();
         paintSettingsPanel();
       } catch (err) {
@@ -4113,8 +4114,9 @@ function bindSettingsPanel() {
       }
       const input = $('teamLeadName');
       try {
-        await addLeadName(input ? input.value : '');
+        addLeadName(input ? input.value : '');
         if (input) input.value = '';
+        syncTeamsForLeads();
         paint();
         paintSettingsPanel();
       } catch (err) {
@@ -4675,7 +4677,7 @@ subscribeSettings(() => {
   const root = $('settingsRoot');
   if (root && !root.hidden) paintSettingsPanel();
 });
-subscribeOfficeTeams(() => {
+subscribeHiddenLeads(() => {
   syncTeamsForLeads();
   paint();
   const root = $('settingsRoot');
@@ -4688,7 +4690,7 @@ startScheduleAuth()
     bindOwnerTools();
     await initStore(user);
     await initSettingsStore();
-    await initOfficeTeams();
+    initHiddenLeads(signedInEmail);
     if (isOwnerUser(signedInEmail)) {
       await readSeptemberLoadDone();
       await readTimesCleanedDone();

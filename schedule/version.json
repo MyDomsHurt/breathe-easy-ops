@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "The Deposit badge on the board is pink.",
+      "time": "13:01"
+    },
+    {
+      "date": "10 Dec",
       "description": "Hiding a team lead only drops that row on this browser.",
       "time": "10:18"
     },

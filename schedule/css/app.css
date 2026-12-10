@@ -1920,6 +1920,11 @@ button, input, select, textarea { font-family: inherit; }
   color: #64748b;
   border: 1px solid #e2e8f0;
 }
+.job-card-detailed .compact-pay.is-deposit {
+  background: #fbcfe8;
+  color: #9d174d;
+  border: 1px solid #f9a8d4;
+}
 .job-card-detailed .compact-pay.is-invoice {
   background: #FFFF00;
   color: #713f12;

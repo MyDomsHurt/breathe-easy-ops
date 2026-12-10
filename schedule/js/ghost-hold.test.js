@@ -328,13 +328,16 @@ assert(tentCard.indexOf('background: #fef08a') !== -1 && tentCard.indexOf('color
 assert(tentCard.indexOf('padding:') === -1, '10 tentative padding stays');
 const strip = css.slice(css.indexOf('.time-strip-seg.is-early-start'), css.indexOf('.job-card.job-card-detailed:hover'));
 assert(strip.indexOf('#6fcf97') !== -1 && strip.indexOf('#8a7a72') !== -1, '10 status strip stays');
+const deposit = css.slice(css.indexOf('.compact-pay.is-deposit'), css.indexOf('.compact-pay.is-invoice'));
+assert(deposit.indexOf('background: #fbcfe8') !== -1 && deposit.indexOf('color: #9d174d') !== -1, '10 deposit is pink');
 const invoice = css.slice(css.indexOf('.compact-pay.is-invoice'), css.indexOf('.week-cell .job-card.job-card-detailed {'));
 assert(invoice.indexOf('#FFFF00') !== -1, '10 invoice yellow stays');
+assert(invoice.indexOf('#fbcfe8') === -1, '10 invoice stays yellow');
 assert(appSrc.indexOf("from './booking.js?v=94'") !== -1, '10 booking cache');
 assert(appSrc.indexOf("from './board.js?v=51'") !== -1, '10 board cache');
 assert(boardSrc.indexOf("from './booking.js?v=94'") !== -1, '10 board uses the same booking module');
 assert(html.indexOf('js/app.js?v=190') !== -1, '10 app cache');
-assert(html.indexOf('css/app.css?v=139') !== -1, '10 css cache');
+assert(html.indexOf('css/app.css?v=140') !== -1, '10 css cache');
 print('ok 10 reschedule tint, save, and cache stay apart from the hold');
 
 print('ok ghost-hold cases');

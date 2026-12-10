@@ -1351,38 +1351,37 @@ button, input, select, textarea { font-family: inherit; }
 .empty-slot {
   display: block;
   width: 100%;
-  min-height: 28px;
-  border: 1px solid #c5d0dc;
-  border-radius: 6px;
-  background: #e7eef3;
-  box-shadow: inset 0 1px 2px rgba(51, 65, 85, 0.16);
+  min-height: 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  box-shadow: inset 0 1px 3px rgba(15, 39, 68, 0.04);
   cursor: pointer;
   padding: 0;
+  appearance: none;
 }
-.empty-slot:hover { border-color: #94a3b8; background: #eef4f8; }
+.empty-slot:hover { border-color: #cbd5e1; background: #f8fafc; }
 .empty-slot.is-locked {
   cursor: not-allowed;
-  opacity: 0.45;
-  border-color: #94a3b8;
-  background: #e2e8f0;
-  box-shadow: inset 0 1px 2px rgba(51, 65, 85, 0.1);
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  box-shadow: inset 0 1px 3px rgba(15, 39, 68, 0.04);
 }
-.day-cell .empty-slot { min-height: 40px; }
+.day-cell .empty-slot { min-height: 44px; }
 .week-cell .empty-slot-slim,
 .empty-slot.empty-slot-slim {
-  min-height: 20px;
-  height: 20px;
+  min-height: 44px;
   margin: 0;
   padding: 0;
-  border: 1px solid #c5d0dc;
-  border-radius: 4px;
-  background: #e7eef3;
-  box-shadow: inset 0 1px 2px rgba(51, 65, 85, 0.16);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  box-shadow: inset 0 1px 3px rgba(15, 39, 68, 0.04);
 }
 .week-cell .empty-slot-slim:hover,
 .empty-slot.empty-slot-slim:hover {
-  border-color: #94a3b8;
-  background: #eef4f8;
+  border-color: #cbd5e1;
+  background: #f8fafc;
 }
 .week-cell .empty-slot-slim.drop-ok,
 .empty-slot.empty-slot-slim.drop-ok {

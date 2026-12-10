@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "Empty slots are quiet wells, and a closed day shows jobs and lunch only.",
+      "time": "16:41"
+    },
+    {
+      "date": "10 Dec",
       "description": "Empty slots are a light well you can drop a job into.",
       "time": "16:28"
     },

@@ -5,7 +5,7 @@ import { allJobs, applyCleanAcs, applyCleanPhones, applyCleanTimes, applyOctDecL
 import { isOfficeEmail, JOBS_COLLECTION } from '../../shared/firebase-config.js';
 import { startScheduleAuth } from './auth.js';
 import { daySlotsOf, firstEmptySlotIndex, hasTimeConflict, jobsForTeamDay, layoutSlots } from './capacity.js?v=5';
-import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=61';
+import { boardCardHtml, clientCardName, pulseRemaining, renderDayBoard, renderWeekBoard, weekDragSlotsHtml } from './board.js?v=62';
 import { applyJobDrop, armClickSuppress, beginDrag, capturedDragId, clearCapturedDrag, consumeClickSuppress, jobDropKind, pointerJobUp, pointerMoved, resolveDropId } from './board-drag.js?v=3';
 import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm, keepLinkedJob, linkedGhostPartner, newBookingPrefill, openBooking, swapTeamDay, toggleJobTimeFlag } from './booking.js?v=96';
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';

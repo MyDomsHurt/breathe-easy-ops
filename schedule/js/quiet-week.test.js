@@ -56,14 +56,21 @@ assert(hasHtml.indexOf('data-job="b"') < hasHtml.indexOf('data-empty-slot'), '2 
 assert((hasHtml.match(/data-empty-slot/g) || []).length === 3, '2 three blanks');
 print('ok 2 week has-jobs keeps empties after the cards');
 
-// 3. Week Full cell still draws the slots, locked.
-const fullJobs = [job('a'), crew({ day_full: true })];
+// 3. A Closed day keeps the job and lunch, and draws no empty-slot buttons.
+const fullJobs = [job('a', { stack_order: 0, time: '09:00' }), crew({ day_full: true, lunch: '12:30' })];
 const fullHtml = rosterCellHtml(fullJobs, fullJobs, date, team, 'week', fullJobs, date);
 assert(fullHtml.indexOf('is-full') !== -1, '3 is-full');
-assert(fullHtml.indexOf('empty-slot') !== -1, '3 full empty-slot');
-assert(fullHtml.indexOf('is-locked') !== -1, '3 locked blank');
+assert(fullHtml.indexOf('data-job="a"') !== -1, '3 job stays');
+assert(fullHtml.indexOf('lunch-card') !== -1, '3 lunch stays');
+assert(fullHtml.indexOf('empty-slot') === -1, '3 no empty-slot');
+assert(fullHtml.indexOf('data-empty-slot') === -1, '3 no empty button');
 assert(fullHtml.indexOf('cell-add') === -1, '3 no header add');
-print('ok 3 week Full draws locked empty slots');
+const fullDay = rosterCellHtml(fullJobs, fullJobs, date, team, 'day', fullJobs, date);
+assert(fullDay.indexOf('data-job="a"') !== -1, '3 day job stays');
+assert(fullDay.indexOf('lunch-card') !== -1, '3 day lunch stays');
+assert(fullDay.indexOf('empty-slot') === -1, '3 day no empty-slot');
+assert(fullDay.indexOf('data-empty-slot') === -1, '3 day no empty button');
+print('ok 3 Closed day keeps jobs and lunch and hides empty slots');
 
 // 4. Day view still has empty-slot buttons.
 const dayHtml = rosterCellHtml([], [], date, team, 'day', [], date);

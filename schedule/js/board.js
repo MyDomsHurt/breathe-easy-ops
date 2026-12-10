@@ -373,7 +373,7 @@ function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
         placeDue(null);
         flushed = true;
       }
-      out.push(emptySlotHtml(date, team, i, true, full));
+      if (!full) out.push(emptySlotHtml(date, team, i, true, full));
       continue;
     }
     const m = startMinutes(j);
@@ -443,7 +443,7 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
       const t = startMinutes(j);
       placeDue(t == null ? null : t);
       out.push(renderJob(j));
-    } else {
+    } else if (!full) {
       out.push(emptySlotHtml(date, team, i, week, full));
     }
   }

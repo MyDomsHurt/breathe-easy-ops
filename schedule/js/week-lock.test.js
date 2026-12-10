@@ -117,9 +117,10 @@ assert(html.indexOf('Closed') !== -1, '1 Closed in html');
 assert(html.indexOf('Locked') === -1, '1 Locked gone');
 assert(html.indexOf('is-full') !== -1, '1 grey is-full');
 assert(html.indexOf('cell-add') === -1, '1 no +');
-assert(html.indexOf('empty-slot') !== -1, '1 locked slots stay');
-assert(html.indexOf('is-locked') !== -1, '1 blanks locked');
-print('ok 1 week close Closed no + locked slots');
+assert(html.indexOf('empty-slot') === -1, '1 no empty slots');
+assert(html.indexOf('data-empty-slot') === -1, '1 no empty buttons');
+assert(html.indexOf('is-locked') === -1, '1 no locked blanks');
+print('ok 1 week close Closed no + no empty slots');
 
 // 2. Toggle again → Open or count, + comes back.
 toggleLock(jobs, date, false);

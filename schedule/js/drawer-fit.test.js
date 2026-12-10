@@ -74,9 +74,9 @@ assert(css.indexOf('width: 300px') !== -1, '4 log width stays');
 print('ok 4 three panels unchanged');
 
 assert(html.indexOf('css/app.css?v=141') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=192') !== -1, '5 app cache');
+assert(html.indexOf('js/app.js?v=193') !== -1, '5 app cache');
 assert(appSrc.indexOf("from './booking.js?v=96'") !== -1, '5 booking cache');
-print('ok 5 cache app.css?v=141 app.js?v=192');
+print('ok 5 cache app.css?v=141 app.js?v=193');
 const flagMark = css.slice(css.indexOf('.word-flag[data-flag="earlyStart"].is-on::after'), css.indexOf('.word-flag.is-collab'));
 assert(flagMark.indexOf('content: " ✓"') !== -1, '6 checked timing flags show a check');
 assert(flagMark.indexOf('margin-left: auto') !== -1, '6 the check sits on the right');

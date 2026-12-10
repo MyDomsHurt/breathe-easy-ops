@@ -300,7 +300,7 @@ export function weekClockJobs(jobs) {
   });
 }
 
-/** First paint: jobs with no slot take the next free indexes in time order. Occupied slots stay. */
+/** Visual order only. Jobs with no slot fill the next free indexes in time order. Nothing is written. */
 export function assignOpeningSlots(jobs, note) {
   const list = (jobs || []).filter((j) => j && j.job_id);
   const taken = new Set();
@@ -354,17 +354,6 @@ function outOfOrderIds(slots) {
     prev = { job: j, m };
   }
   return ids;
-}
-
-const openingWrites = [];
-
-function queueOpening(date, team, plan) {
-  if (!plan || (!plan.patches.length && plan.daySlots == null)) return;
-  openingWrites.push({ date, team, patches: plan.patches, daySlots: plan.daySlots });
-}
-
-export function takeOpeningSlotWrites() {
-  return openingWrites.splice(0, openingWrites.length);
 }
 
 function paintedSlots(jobs, note) {
@@ -544,7 +533,6 @@ function cellHtml(allJobs, displayJobs, date, team, mode, lookupJobs, today) {
   const note = findCrewNote(lookup, date, team);
   const lunch = normalizeLunch(note && note.lunch);
   const painted = paintedSlots(shown, note);
-  queueOpening(date, team, painted.plan);
   const slots = painted.count;
   const todayIso = today || calendarDay();
   const full = isTeamDayFull(lookup, date, team, todayIso);

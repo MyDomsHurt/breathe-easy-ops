@@ -62,6 +62,28 @@ const html = rosterCellHtml([late, early], [late, early], date, team, 'week', [l
 assert(html.indexOf('data-job="early"') < html.indexOf('data-job="late"'), '2 draw order');
 assert(html.indexOf('data-job="late"') < html.indexOf('data-empty-slot'), '2 blanks after');
 assert(early.time === '09:00' && late.stack_order == null, '2 paint does not write the job');
+function readSrc(name) {
+  if (typeof readFile !== 'function') fail('jsc readFile missing');
+  const paths = ['schedule/js/' + name, name, './' + name];
+  for (const p of paths) {
+    try {
+      const s = readFile(p);
+      if (s != null && String(s).length) return String(s);
+    } catch (e) {}
+  }
+  fail('cannot read ' + name);
+}
+const boardSrc = readSrc('board.js');
+const appSrc = readSrc('app.js');
+assert(boardSrc.indexOf('queueOpening') === -1, '2 paint does not queue slots');
+assert(boardSrc.indexOf('openingWrites') === -1, '2 no opening queue');
+assert(boardSrc.indexOf('takeOpeningSlotWrites') === -1, '2 board does not take opening writes');
+const paintAt = appSrc.indexOf('function paintBoard');
+const paintEnd = appSrc.indexOf('function contactFilterOpts');
+const paintBody = appSrc.slice(paintAt, paintEnd);
+assert(paintBody.indexOf('writeOpeningSlots') === -1, '2 paint does not write slots');
+assert(paintBody.indexOf('takeOpeningSlotWrites') === -1, '2 render does not take opening writes');
+assert(appSrc.indexOf('writeOpeningSlots') === -1, '2 app does not write opening slots');
 print('ok 2 first paint assigns time order from slot 1 and leaves the jobs unchanged');
 
 const kept = [

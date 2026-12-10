@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "The board no longer writes slots while it paints.",
+      "time": "14:17"
+    },
+    {
+      "date": "10 Dec",
       "description": "Each team day shows a fixed row of slots.",
       "time": "14:10"
     },

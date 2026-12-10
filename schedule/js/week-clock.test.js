@@ -44,7 +44,7 @@ const html1 = rosterCellHtml(latePair, latePair, date, team, 'week', latePair, d
 assert(countClass(html1, 'week-hole') === 1, '1 hole count ' + countClass(html1, 'week-hole'));
 assert(html1.indexOf('data-job="am"') < html1.indexOf('class="week-hole"'), '1 hole after 09:00');
 assert(html1.indexOf('class="week-hole"') < html1.indexOf('data-job="pm"'), '1 hole before 16:00');
-assert(html1.indexOf('data-empty-slot') < html1.indexOf('data-job="pm"'), '1 early blanks before 16:00');
+assert(html1.indexOf('data-job="pm"') < html1.indexOf('data-empty-slot'), '1 empties after the jobs');
 assert((html1.match(/data-empty-slot/g) || []).length === 3, '1 three blanks');
 print('ok 1 09:00 and 16:00 have one hole');
 

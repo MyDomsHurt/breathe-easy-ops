@@ -300,55 +300,44 @@ export function weekClockJobs(jobs) {
   });
 }
 
-/** First slot an unslotted job may use. Before 11:00 starts at 0, 11:00–14:00 at the middle, after 14:00 in the later part of the row. */
-export function unslottedBandStart(job, slotCount) {
-  const n = Math.max(1, Math.min(SLOT_MAX, Math.floor(Number(slotCount)) || SLOT_DEFAULT));
-  const t = startMinutes(job);
-  if (t == null || t < 11 * 60) return 0;
-  if (t <= 14 * 60) return Math.floor(n / 2);
-  return Math.min(n - 1, Math.floor((n * 2) / 3));
+/** Earliest start first. A stored slot breaks ties when the times match. */
+export function visualClockJobs(jobs) {
+  return (jobs || []).filter((j) => j && j.job_id).slice().sort((a, b) => {
+    const ta = startMinutes(a);
+    const tb = startMinutes(b);
+    if (ta != null && tb != null && ta !== tb) return ta - tb;
+    if (ta != null && tb == null) return -1;
+    if (ta == null && tb != null) return 1;
+    const sa = slotIndex(a);
+    const sb = slotIndex(b);
+    if (sa != null && sb != null && sa !== sb) return sa - sb;
+    if (sa != null && sb == null) return -1;
+    if (sa == null && sb != null) return 1;
+    return String(a.job_id || '').localeCompare(String(b.job_id || ''));
+  });
 }
 
-/** Visual order only. A stored slot stays. An unslotted job takes the earliest empty slot at or after its time band. Nothing is written. */
+/** Visual order only. A stored slot stays when it still follows time order. Nothing is written. */
 export function assignOpeningSlots(jobs, note) {
-  const list = (jobs || []).filter((j) => j && j.job_id);
   const taken = new Set();
-  const open = [];
   let highest = -1;
-  for (const j of list) {
-    const i = slotIndex(j);
-    if (i == null || taken.has(i)) {
-      open.push(j);
-      continue;
-    }
-    taken.add(i);
-    if (i > highest) highest = i;
-  }
-  const stored = Number(note && note.day_slots);
-  const hasStored = Number.isFinite(stored) && stored >= SLOT_MIN;
-  let count = hasStored ? Math.min(SLOT_MAX, Math.floor(stored)) : SLOT_DEFAULT;
-  if (highest + 1 > count) count = Math.min(SLOT_MAX, highest + 1);
-  const bandCount = count;
+  let cursor = 0;
   const patches = [];
-  for (const j of weekClockJobs(open)) {
-    const origin = unslottedBandStart(j, bandCount);
-    let dest = -1;
-    for (let i = origin; i < count; i += 1) {
-      if (!taken.has(i)) {
-        dest = i;
-        break;
-      }
+  for (const j of visualClockJobs(jobs)) {
+    const storedSlot = slotIndex(j);
+    let dest = cursor;
+    if (storedSlot != null && storedSlot >= cursor && storedSlot < SLOT_MAX && !taken.has(storedSlot)) {
+      dest = storedSlot;
     }
-    if (dest < 0 && count < SLOT_MAX) {
-      dest = count;
-      count += 1;
-    }
-    if (dest < 0) break;
+    if (dest >= SLOT_MAX) break;
     taken.add(dest);
-    patches.push({ job_id: j.job_id, stack_order: dest });
+    if (storedSlot !== dest) patches.push({ job_id: j.job_id, stack_order: dest });
     if (dest > highest) highest = dest;
+    cursor = dest + 1;
   }
   const fit = Math.min(SLOT_MAX, Math.max(1, highest + 1));
+  const stored = Number(note && note.day_slots);
+  const hasStored = Number.isFinite(stored) && stored >= SLOT_MIN;
   let daySlots = null;
   if (!hasStored) daySlots = Math.min(SLOT_MAX, Math.max(SLOT_DEFAULT, fit));
   else if (Math.floor(stored) < fit) daySlots = fit;
@@ -437,12 +426,13 @@ function outOfOrderIds(slots) {
 }
 
 function paintedSlots(jobs, note) {
-  const plan = assignOpeningSlots(jobs, note);
+  const ordered = visualClockJobs(jobs);
+  const plan = assignOpeningSlots(ordered, note);
   const count = plan.daySlots != null ? plan.daySlots : daySlotsOf(note);
   const overlay = new Map();
   for (const patch of plan.patches) overlay.set(patch.job_id, patch.stack_order);
   const slots = Array(count).fill(null);
-  for (const j of jobs || []) {
+  for (const j of ordered) {
     const raw = overlay.has(j.job_id) ? overlay.get(j.job_id) : slotIndex(j);
     if (raw == null || raw < 0 || raw >= slots.length || slots[raw]) continue;
     slots[raw] = j;

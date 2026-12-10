@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "Jobs on a team day are drawn from the earliest time.",
+      "time": "15:04"
+    },
+    {
+      "date": "10 Dec",
       "description": "A job with no slot sits in the empty slot for its time, and early slots stay empty.",
       "time": "14:57"
     },

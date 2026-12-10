@@ -110,7 +110,7 @@ assert(appSrc.indexOf(".closest('#boardMount .roster-cell[data-date][data-team]'
 assert(appSrc.indexOf("showSwapLine('Swapped ' + from + ' and ' + to + ' on ' + formatDay(date))") !== -1, '4 confirmation line');
 assert(appSrc.indexOf('3000') !== -1, '4 the line waits three seconds');
 assert(appSrc.indexOf("from './booking.js?v=96'") !== -1, '4 booking cache');
-assert(appSrc.indexOf("from './board.js?v=54'") !== -1, '4 board cache');
+assert(appSrc.indexOf("from './board.js?v=55'") !== -1, '4 board cache');
 print('ok 4 day menu wiring');
 
 print('ok swap-day cases');

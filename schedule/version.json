@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "Each team day lists jobs and lunch from the earliest time.",
+      "time": "14:27"
+    },
+    {
+      "date": "10 Dec",
       "description": "The board no longer writes slots while it paints.",
       "time": "14:17"
     },

@@ -340,6 +340,30 @@ export function assignOpeningSlots(jobs, note) {
   return { patches, daySlots };
 }
 
+function stackTie(a, b) {
+  const sa = slotIndex(a);
+  const sb = slotIndex(b);
+  if (sa != null && sb != null && sa !== sb) return sa - sb;
+  if (sa != null && sb == null) return -1;
+  if (sa == null && sb != null) return 1;
+  return String(a.job_id || '').localeCompare(String(b.job_id || ''));
+}
+
+/** Earliest time first. stack_order breaks a tie. Untimed jobs follow every timed job. */
+function compareCellTime(a, b) {
+  const ta = startMinutes(a);
+  const tb = startMinutes(b);
+  if (ta == null && tb == null) return stackTie(a, b);
+  if (ta == null) return 1;
+  if (tb == null) return -1;
+  if (ta !== tb) return ta - tb;
+  return stackTie(a, b);
+}
+
+function chronoJobs(slots) {
+  return (slots || []).filter(Boolean).slice().sort(compareCellTime);
+}
+
 function outOfOrderIds(slots) {
   const ids = new Set();
   let prev = null;
@@ -394,14 +418,13 @@ function weekHoleHtml(date, team, leftover) {
 
 function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
   const bars = timedBarsForNote(lunchTime, note);
-  const orderIds = outOfOrderIds(slots);
+  const jobs = chronoJobs(slots);
+  const orderIds = outOfOrderIds(jobs);
   const out = [];
   if (allDayMeeting(note)) out.push(weekMarkBarHtml('meeting', '', 'Team meeting'));
   let bi = 0;
   let prevTimed = null;
   let prevJob = null;
-  let lastJob = -1;
-  for (let i = 0; i < slots.length; i += 1) if (slots[i]) lastJob = i;
   let flushed = false;
 
   function placeDue(m) {
@@ -411,17 +434,12 @@ function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
     }
   }
 
-  for (let i = 0; i < slots.length; i += 1) {
-    const j = slots[i];
-    if (!j) {
-      if (i > lastJob && !flushed) {
-        placeDue(null);
-        flushed = true;
-      }
-      out.push(emptySlotHtml(date, team, i, true, full));
-      continue;
-    }
+  for (const j of jobs) {
     const m = startMinutes(j);
+    if (m == null && !flushed) {
+      placeDue(null);
+      flushed = true;
+    }
     if (m != null) placeDue(m);
     if (!full && prevTimed != null && m != null && prevJob) {
       const leftover = m - (prevTimed + jobOnSiteMinutes(prevJob));
@@ -435,24 +453,28 @@ function renderWeekStack(slots, lunchTime, conflicts, date, team, full, note) {
     }
   }
   if (!flushed) placeDue(null);
+  for (let i = 0; i < slots.length; i += 1) {
+    if (!slots[i]) out.push(emptySlotHtml(date, team, i, true, full));
+  }
   return out.join('');
 }
 
 function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lunchSlot, note) {
   const time = normalizeLunch(lunchTime);
   const lunchMins = time ? startMinutes({ time }) : null;
-  const pin = Number.isFinite(Number(lunchSlot)) ? Number(lunchSlot) : null;
   const mark = timedDayMark(note);
   const markTime = mark ? normalizeLunch(mark.time) : '';
   const markMins = markTime ? startMinutes({ time: markTime }) : null;
   const markClock = mark ? markClockLabel(mark) : '';
   const week = mode === 'week';
-  const orderIds = outOfOrderIds(slots);
+  const jobs = chronoJobs(slots);
+  const orderIds = outOfOrderIds(jobs);
   const renderJob = (j) => boardCardHtml(j, conflicts.has(j.job_id) || orderIds.has(j.job_id), week);
   const out = [];
   if (allDayMeeting(note)) out.push(weekMarkBarHtml('meeting', '', 'Team meeting'));
   let placedLunch = !time;
   let placedMark = !markTime;
+  let flushed = false;
 
   function placeMarkIfDue(jobMins) {
     if (placedMark || markMins == null) return;
@@ -463,7 +485,7 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
   }
 
   function placeLunchIfDue(jobMins) {
-    if (placedLunch || !time || pin != null) return;
+    if (placedLunch || !time) return;
     if (jobMins == null || lunchMins <= jobMins) {
       out.push(lunchCardHtml(time, date, team));
       placedLunch = true;
@@ -471,7 +493,7 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
   }
 
   function placeDue(jobMins) {
-    const lunchDue = !placedLunch && time && pin == null && (jobMins == null || lunchMins <= jobMins);
+    const lunchDue = !placedLunch && time && (jobMins == null || lunchMins <= jobMins);
     const markDue = !placedMark && markMins != null && (jobMins == null || markMins <= jobMins);
     if (lunchDue && markDue) {
       if (lunchMins <= markMins) {
@@ -487,22 +509,21 @@ function renderSlotStack(slots, lunchTime, conflicts, mode, full, date, team, lu
     }
   }
 
-  for (let i = 0; i < slots.length; i += 1) {
-    if (!placedLunch && pin != null && i === pin) {
-      out.push(lunchCardHtml(time, date, team));
-      placedLunch = true;
-    }
-    const j = slots[i];
-    if (j) {
-      const t = startMinutes(j);
-      placeDue(t == null ? null : t);
-      out.push(renderJob(j));
+  for (const j of jobs) {
+    const t = startMinutes(j);
+    if (t == null && !flushed) {
+      placeDue(null);
+      flushed = true;
     } else {
-      out.push(emptySlotHtml(date, team, i, week, full));
+      placeDue(t == null ? null : t);
     }
+    out.push(renderJob(j));
   }
-  placeDue(null);
+  if (!flushed) placeDue(null);
   if (!placedLunch && time) out.push(lunchCardHtml(time, date, team));
+  for (let i = 0; i < slots.length; i += 1) {
+    if (!slots[i]) out.push(emptySlotHtml(date, team, i, week, full));
+  }
   return out.join('');
 }
 

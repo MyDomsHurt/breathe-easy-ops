@@ -93,11 +93,28 @@ const kept = [
 const keptPlan = assignOpeningSlots(kept, { day_slots: 5 });
 assert(keptPlan.patches.length === 0 && keptPlan.daySlots == null, '3 no rewrite');
 const keptHtml = rosterCellHtml(kept, kept, date, team, 'week', kept, date);
-assert(keptHtml.indexOf('data-job="pm"') < keptHtml.indexOf('data-job="am"'), '3 slot order stays');
-assert((keptHtml.match(/time-conflict/g) || []).length >= 2, '3 out of order mark');
+assert(keptHtml.indexOf('data-job="am"') < keptHtml.indexOf('data-job="pm"'), '3 earliest time is first');
+assert((keptHtml.match(/time-conflict/g) || []).length === 0, '3 time order has no conflict mark');
 assert(kept[0].time === '16:00' && kept[1].time === '09:00', '3 times stay');
 assert(kept[0].stack_order === 0 && kept[1].stack_order === 1, '3 slots stay');
-print('ok 3 a placed pair keeps its slots and marks the inverted times');
+const tied = [
+  job('later-slot', { time: '09:00', stack_order: 2 }),
+  job('earlier-slot', { time: '09:00', stack_order: 0 }),
+];
+const tiedHtml = rosterCellHtml(tied, tied, date, team, 'week', tied, date);
+assert(tiedHtml.indexOf('data-job="earlier-slot"') < tiedHtml.indexOf('data-job="later-slot"'), '3 same time uses stack_order');
+const lunchJobs = kept.concat([crew({ lunch: '13:00' })]);
+const lunchHtml = rosterCellHtml(lunchJobs, lunchJobs, date, team, 'week', lunchJobs, date);
+const iAm = lunchHtml.indexOf('data-job="am"');
+const iLunch = lunchHtml.indexOf('lunch-card');
+const iPm = lunchHtml.indexOf('data-job="pm"');
+assert(iAm !== -1 && iLunch !== -1 && iPm !== -1 && iAm < iLunch && iLunch < iPm, '3 lunch sits between the times');
+const dayHtml = rosterCellHtml(lunchJobs, lunchJobs, date, team, 'day', lunchJobs, date);
+const dAm = dayHtml.indexOf('data-job="am"');
+const dLunch = dayHtml.indexOf('data-lunch-card');
+const dPm = dayHtml.indexOf('data-job="pm"');
+assert(dAm !== -1 && dLunch !== -1 && dPm !== -1 && dAm < dLunch && dLunch < dPm, '3 day lunch follows the clock');
+print('ok 3 clock order wins, and the same time keeps stack order');
 
 const seven = [];
 for (let i = 0; i < 7; i += 1) seven.push(job('j' + i, { time: '09:0' + Math.min(i, 5) }));

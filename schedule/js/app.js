@@ -29,6 +29,15 @@ import { isSundayDate, readJobLink } from './contact-jobs.js?v=4';
 import { moveTeam, visibleTeamOrder } from './team-order.js?v=1';
 import { initSettingsStore, subscribeSettings, teamOrder, writeTeamOrder } from './settings-store.js?v=2';
 import {
+  addLeadName,
+  addedLeadNames,
+  hiddenLeadNames,
+  initOfficeTeams,
+  knownLeadNames,
+  subscribeOfficeTeams,
+  writeHiddenLeads,
+} from './settings-teams.js?v=1';
+import {
   markSeptemberLoadDone,
   planSeptemberLines,
   planSeptemberLoad,
@@ -115,6 +124,7 @@ const state = {
   contactJobsOpen: false,
 };
 
+const teamFilterOff = new Set();
 let pendingJobLink = null;
 let applyingJobLink = false;
 
@@ -651,14 +661,42 @@ function isCancelledJob(job) {
   return !!(job && (job.cancelled === true || job.cancelled === 'true'));
 }
 
+function knownBoardOrder() {
+  const hidden = new Set(hiddenLeadNames().map((name) => name.toLowerCase()));
+  const names = [];
+  const seen = new Set();
+  teamOrder().concat(addedLeadNames()).forEach((name) => {
+    const key = String(name || '').toLowerCase();
+    if (!key || seen.has(key) || hidden.has(key)) return;
+    seen.add(key);
+    names.push(name);
+  });
+  return names;
+}
+
+function selectedLeadNames() {
+  const known = knownBoardOrder();
+  if (!state.teams.length) return known;
+  return visibleTeamOrder(known, state.teams, known);
+}
+
+function syncTeamsForLeads() {
+  const hidden = new Set(hiddenLeadNames().map((name) => name.toLowerCase()));
+  state.teams = knownLeadNames().filter((name) => {
+    const key = name.toLowerCase();
+    return !hidden.has(key) && !teamFilterOff.has(key);
+  });
+}
+
 function teamJobs() {
   const dates = new Set(visibleDates());
+  const allowed = new Set(selectedLeadNames());
   return allJobs().filter((j) => (
     !isCrewNote(j)
     && !isCompanyDay(j)
     && !isCancelledJob(j)
     && dates.has(j.date)
-    && (!state.teams.length || state.teams.includes(j.team_lead))
+    && allowed.has(j.team_lead)
   ));
 }
 
@@ -671,7 +709,7 @@ function filteredJobs() {
 }
 
 function visibleBoardTeams() {
-  return visibleTeamOrder(teamOrder(), state.teams);
+  return selectedLeadNames();
 }
 
 function boardScrollState() {
@@ -1984,7 +2022,7 @@ function openCardMenu(job, x, y, kind) {
   menu.dataset.swapDate = job && job.date ? job.date : '';
   menu.dataset.swapTeam = job && job.team_lead ? job.team_lead : '';
   menu.innerHTML = kind === 'day'
-    ? dayMenuHtml(job && job.team_lead, teamOrder())
+    ? dayMenuHtml(job && job.team_lead, knownBoardOrder())
     : cardMenuHtml(job, allJobs());
   document.body.appendChild(menu);
   placeCardMenu(menu, x, y);
@@ -2800,17 +2838,33 @@ function paintCleanAcs() {
   if (applyBtn) applyBtn.hidden = false;
 }
 
+function paintTeamLeads() {
+  const list = $('teamLeadsList');
+  if (!list) return;
+  const hidden = new Set(hiddenLeadNames().map((name) => name.toLowerCase()));
+  list.innerHTML = knownLeadNames().map((name) => {
+    const isHidden = hidden.has(name.toLowerCase());
+    const label = isHidden ? 'Show' : 'Hide';
+    return `<div class="team-leads-row${isHidden ? ' is-hidden' : ''}">`
+      + `<span class="team-leads-name">${escAttr(name)}</span>`
+      + `<button type="button" class="ghost-btn" data-lead-hide="${escAttr(name)}">${label}</button>`
+      + `</div>`;
+  }).join('');
+}
+
 function paintSettingsPanel() {
   const list = $('teamOrderList');
-  if (!list) return;
-  const order = teamOrder();
-  list.innerHTML = order.map((name, i) => (
-    `<div class="team-order-row">`
-    + `<span class="team-order-name">${name}</span>`
-    + `<button type="button" class="ghost-btn" data-move="-1" data-team="${name}"${i === 0 ? ' disabled' : ''} aria-label="Move ${name} up">Up</button>`
-    + `<button type="button" class="ghost-btn" data-move="1" data-team="${name}"${i === order.length - 1 ? ' disabled' : ''} aria-label="Move ${name} down">Down</button>`
-    + `</div>`
-  )).join('');
+  if (list) {
+    const order = teamOrder();
+    list.innerHTML = order.map((name, i) => (
+      `<div class="team-order-row">`
+      + `<span class="team-order-name">${name}</span>`
+      + `<button type="button" class="ghost-btn" data-move="-1" data-team="${name}"${i === 0 ? ' disabled' : ''} aria-label="Move ${name} up">Up</button>`
+      + `<button type="button" class="ghost-btn" data-move="1" data-team="${name}"${i === order.length - 1 ? ' disabled' : ''} aria-label="Move ${name} down">Down</button>`
+      + `</div>`
+    )).join('');
+  }
+  paintTeamLeads();
   paintSeptemberLoad();
   paintOctDecLoad();
   paintCheckSeptember();
@@ -3515,7 +3569,7 @@ function filterButtonLabel(singular, plural, selected, total, emptyMeansAll) {
 function paintTeamFilterMenu() {
   const menu = $('teamFilterMenu');
   if (!menu) return;
-  const order = teamOrder();
+  const order = knownBoardOrder();
   const key = order.join('|');
   if (menu.dataset.order === key) return;
   menu.dataset.order = key;
@@ -3527,7 +3581,7 @@ function syncFilterUi() {
   const teamBtn = $('teamFilterBtn');
   if (teamBtn) {
     const vis = visibleBoardTeams();
-    const total = teamOrder().length;
+    const total = knownBoardOrder().length;
     teamBtn.textContent = filterButtonLabel('Team', 'teams', vis, total, false);
     teamBtn.classList.toggle('is-subset', vis.length !== total);
   }
@@ -3583,12 +3637,14 @@ function bindFilters() {
       if (!input) return;
       const t = input.value;
       if (input.checked) {
+        teamFilterOff.delete(t.toLowerCase());
         if (!state.teams.includes(t)) state.teams = [...state.teams, t];
       } else {
         if (visibleBoardTeams().length <= 1) {
           input.checked = true;
           return;
         }
+        teamFilterOff.add(t.toLowerCase());
         state.teams = state.teams.filter((x) => x !== t);
       }
       paint();
@@ -4017,6 +4073,53 @@ function bindSettingsPanel() {
         console.error(err);
         toast((err && err.message) || 'Could not save team order');
         paintSettingsPanel();
+      }
+    });
+  }
+  const leads = $('teamLeadsList');
+  if (leads && !leads.dataset.bound) {
+    leads.dataset.bound = '1';
+    leads.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-lead-hide]');
+      if (!btn || btn.disabled) return;
+      if (!signedInEmail) {
+        toast('Sign in to hide a lead');
+        return;
+      }
+      const name = btn.dataset.leadHide;
+      const hiding = !hiddenLeadNames().some((item) => item.toLowerCase() === name.toLowerCase());
+      const next = hiddenLeadNames().filter((item) => item.toLowerCase() !== name.toLowerCase());
+      if (hiding) next.push(name);
+      leads.querySelectorAll('[data-lead-hide]').forEach((el) => { el.disabled = true; });
+      try {
+        await writeHiddenLeads(next);
+        paint();
+        paintSettingsPanel();
+      } catch (err) {
+        console.error(err);
+        toast((err && err.message) || 'Could not hide that lead');
+        paintSettingsPanel();
+      }
+    });
+  }
+  const addForm = $('teamLeadAdd');
+  if (addForm && !addForm.dataset.bound) {
+    addForm.dataset.bound = '1';
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!signedInEmail) {
+        toast('Sign in to add a lead');
+        return;
+      }
+      const input = $('teamLeadName');
+      try {
+        await addLeadName(input ? input.value : '');
+        if (input) input.value = '';
+        paint();
+        paintSettingsPanel();
+      } catch (err) {
+        console.error(err);
+        toast((err && err.message) || 'Could not add that lead');
       }
     });
   }
@@ -4572,6 +4675,12 @@ subscribeSettings(() => {
   const root = $('settingsRoot');
   if (root && !root.hidden) paintSettingsPanel();
 });
+subscribeOfficeTeams(() => {
+  syncTeamsForLeads();
+  paint();
+  const root = $('settingsRoot');
+  if (root && !root.hidden) paintSettingsPanel();
+});
 
 startScheduleAuth()
   .then(async (user) => {
@@ -4579,6 +4688,7 @@ startScheduleAuth()
     bindOwnerTools();
     await initStore(user);
     await initSettingsStore();
+    await initOfficeTeams();
     if (isOwnerUser(signedInEmail)) {
       await readSeptemberLoadDone();
       await readTimesCleanedDone();

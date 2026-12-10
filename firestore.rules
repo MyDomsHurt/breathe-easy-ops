@@ -58,6 +58,7 @@ service cloud.firestore {
 
     match /settings/{id} {
       allow read, write: if signedIn() && id == email();
+      allow read, write: if id == 'office-teams' && (isOffice() || isJosh());
     }
 
     match /technician_notes/{noteId} {

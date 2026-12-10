@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/app.css?v=137" />
+  <link rel="stylesheet" href="css/app.css?v=138" />
 </head>
 <body>
   <div id="loginScreen" class="login-screen">
@@ -146,6 +146,14 @@
         <h3>Team order</h3>
         <div id="teamOrderList" class="team-order-list"></div>
       </section>
+      <section class="settings-block" id="teamLeadsBlock">
+        <h3>Team leads</h3>
+        <div id="teamLeadsList" class="team-leads-list"></div>
+        <form id="teamLeadAdd" class="team-lead-add">
+          <input id="teamLeadName" type="text" maxlength="40" placeholder="New lead" aria-label="New lead name" autocomplete="off" />
+          <button type="submit" class="ghost-btn">Add</button>
+        </form>
+      </section>
       <section class="settings-block" id="boardPrefsBlock">
         <h3>Board</h3>
         <button class="ghost-btn" id="sundayToggle" type="button" aria-pressed="false">Sunday</button>
@@ -210,6 +218,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-  <script type="module" src="js/app.js?v=188"></script>
+  <script type="module" src="js/app.js?v=189"></script>
 </body>
 </html>

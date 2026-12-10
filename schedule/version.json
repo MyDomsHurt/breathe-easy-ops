@@ -1,6 +1,11 @@
 {
   "changes": [
     {
+      "date": "10 Dec",
+      "description": "Settings can hide a team lead without removing the lead or the jobs.",
+      "time": "09:52"
+    },
+    {
       "date": "09 Dec",
       "description": "A contact click only changes the selection.",
       "time": "15:47"

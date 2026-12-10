@@ -3976,6 +3976,44 @@ p.hubspot-id-line {
 }
 .team-order-row .ghost-btn { padding: 4px 8px; font-size: 12px; }
 .team-order-row .ghost-btn:disabled { opacity: 0.35; cursor: default; }
+.team-leads-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.team-leads-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.team-leads-row.is-hidden { opacity: 0.55; }
+.team-leads-name {
+  font-size: 13px;
+  font-weight: 650;
+  min-width: 0;
+}
+.team-leads-row .ghost-btn { padding: 4px 8px; font-size: 12px; }
+.team-leads-row .ghost-btn:disabled { opacity: 0.35; cursor: default; }
+.team-lead-add {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.team-lead-add input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+}
 .settings-block + .settings-block { margin-top: 16px; }
 .september-load-actions {
   display: flex;

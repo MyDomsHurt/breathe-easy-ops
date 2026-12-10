@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "10 Dec",
+      "description": "The drawer can store more than one payment on a job.",
+      "time": "13:21"
+    },
+    {
+      "date": "10 Dec",
       "description": "The Deposit badge on the board is pink.",
       "time": "13:01"
     },

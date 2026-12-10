@@ -158,6 +158,7 @@ const GHOST_SKIP_KEYS = new Set([
   'receipt',
   'payment',
   'payment_status',
+  'transactions',
   'hubspot_deal_id',
   'deal_id',
   'hs_deal_id',
@@ -436,7 +437,11 @@ const PAYMENT_ALIASES = {
   check: 'Cheque',
 };
 
-const PAYMENT_CHOICES = ['Unpaid', 'Paid', ...PAYMENTS.filter((p) => p !== 'Unpaid' && p !== 'Paid')];
+function paymentChoices(current) {
+  const list = PAYMENTS.slice();
+  if (current === 'Paid' && list.indexOf('Paid') === -1) list.push('Paid');
+  return list;
+}
 
 function normalizePaymentLabel(raw, status) {
   const s = String(raw || '').trim();
@@ -455,13 +460,78 @@ function paymentStatusFromLabel(label) {
   return s === 'unpaid' ? 'UNPAID' : 'PAID';
 }
 
-function applyReceiptMarksPaid(formState) {
-  const receipt = storedDocRef('receipt', formState.receipt);
-  if (!receipt) return formState;
-  const pay = String(formState.payment == null ? '' : formState.payment).trim();
-  if (pay.toLowerCase() === 'free') return formState;
-  if (!pay || pay.toLowerCase() === 'unpaid') formState.payment = 'Paid';
-  return formState;
+function blankTransaction() {
+  return { payment: '', amount: '', invoice: '', receipt: '', credit_note: '' };
+}
+
+function transactionFromRaw(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  let amount = '';
+  if (src.amount != null && src.amount !== '') {
+    const n = Number(src.amount);
+    if (Number.isFinite(n)) amount = n;
+  }
+  return {
+    payment: normalizePaymentLabel(src.payment, src.payment_status),
+    amount,
+    invoice: stripDocRef('invoice', src.invoice),
+    receipt: stripDocRef('receipt', src.receipt),
+    credit_note: stripDocRef('credit_note', src.credit_note),
+  };
+}
+
+function storedTransaction(tx, jobType) {
+  const src = tx && typeof tx === 'object' ? tx : {};
+  const payment = src.payment == null ? '' : String(src.payment);
+  const amount = jobType === 'cleaning'
+    ? (src.amount === '' || src.amount == null ? null : Number(src.amount))
+    : null;
+  return {
+    payment,
+    payment_status: paymentStatusFromLabel(payment),
+    amount,
+    invoice: storedDocRef('invoice', src.invoice),
+    receipt: storedDocRef('receipt', src.receipt),
+    credit_note: storedDocRef('credit_note', src.credit_note),
+  };
+}
+
+export function bridgeJobTransactions(input, mode) {
+  if (mode === 'save') {
+    const jobType = input && input.job_type;
+    const given = Array.isArray(input && input.transactions) && input.transactions.length
+      ? input.transactions
+      : null;
+    const list = given || transactionsFromJob(input);
+    const transactions = list.map((tx) => storedTransaction(tx, jobType));
+    const out = { transactions };
+    if (transactions.length === 1) {
+      const one = transactions[0];
+      out.payment = one.payment;
+      out.payment_status = one.payment_status;
+      out.amount = one.amount;
+      out.invoice = one.invoice;
+      out.receipt = one.receipt;
+      out.credit_note = one.credit_note;
+    }
+    return out;
+  }
+  return transactionsFromJob(input);
+}
+
+function transactionsFromJob(job) {
+  const stored = Array.isArray(job && job.transactions) ? job.transactions : [];
+  if (stored.length) return stored.map(transactionFromRaw);
+  return [transactionFromRaw(job || blankTransaction())];
+}
+
+function syncLegacyMoney() {
+  const tx = form.transactions && form.transactions[0] ? form.transactions[0] : blankTransaction();
+  form.payment = tx.payment;
+  form.amount = tx.amount;
+  form.invoice = tx.invoice;
+  form.receipt = tx.receipt;
+  form.credit_note = tx.credit_note;
 }
 
 const DOC_REFS = {
@@ -485,23 +555,84 @@ export function storedDocRef(kind, raw) {
   return spec ? spec.prefix + ' ' + n : n;
 }
 
-function prefixFieldHtml(key, label, prefix, id, value) {
-  return `<div class="field${fieldClass(key)}">
+function prefixFieldHtml(key, label, prefix, id, value, hold) {
+  const idAttr = id ? ` id="${id}"` : '';
+  return `<div class="field${hold ? fieldClass(key) : ''}">
             <label>${label}</label>
             <div class="prefix-well" style="max-width:100%">
               <span class="prefix-text">${prefix}</span>
-              <input id="${id}" value="${escapeAttr(value)}" inputmode="numeric" autocomplete="off" aria-label="${label} number" />
+              <input${idAttr} data-tx-field="${key}" value="${escapeAttr(value)}" inputmode="numeric" autocomplete="off" aria-label="${label} number" />
             </div>
-            ${holdChip(key, label.toLowerCase())}
+            ${hold ? holdChip(key, label.toLowerCase()) : ''}
           </div>`;
 }
 
-function bindDocRefInput(id, kind, extra) {
-  $('#' + id)?.addEventListener('input', (e) => {
-    const n = stripDocRef(kind, e.target.value);
-    if (e.target.value !== n) e.target.value = n;
-    form[kind] = n;
-    if (extra) extra();
+function transactionIndex(el) {
+  const block = el.closest ? el.closest('[data-tx]') : null;
+  if (!block || !block.dataset || block.dataset.tx == null || block.dataset.tx === '') return 0;
+  const n = Number(block.dataset.tx);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function transactionField(el) {
+  if (el.dataset && el.dataset.txField) return el.dataset.txField;
+  if (el.id === 'amountInput') return 'amount';
+  if (el.id === 'paymentSelect') return 'payment';
+  if (el.id === 'invoiceInput') return 'invoice';
+  if (el.id === 'receiptInput') return 'receipt';
+  if (el.id === 'creditNoteInput') return 'credit_note';
+  return '';
+}
+
+function bindTransactions(root) {
+  const seen = [];
+  function add(el) {
+    if (!el || seen.indexOf(el) !== -1) return;
+    seen.push(el);
+  }
+  const found = root && root.querySelectorAll ? root.querySelectorAll('[data-tx-field]') : [];
+  if (found && found.forEach) found.forEach(add);
+  ['amountInput', 'paymentSelect', 'invoiceInput', 'receiptInput', 'creditNoteInput'].forEach((id) => {
+    add(typeof document !== 'undefined' && document.getElementById ? document.getElementById(id) : null);
+  });
+  seen.forEach((el) => {
+    const index = transactionIndex(el);
+    const field = transactionField(el);
+    if (!field) return;
+    const eventName = el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(eventName, () => {
+      if (!form.transactions || !form.transactions[index]) return;
+      if (field === 'amount') {
+        form.transactions[index].amount = el.value === '' ? '' : Number(el.value);
+      } else if (field === 'payment') {
+        form.transactions[index].payment = el.value;
+      } else {
+        const n = stripDocRef(field, el.value);
+        if (el.value !== n) el.value = n;
+        form.transactions[index][field] = n;
+      }
+      if (index === 0) syncLegacyMoney();
+    });
+  });
+  const addBtn = $('#addTransaction');
+  if (addBtn) {
+    addBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!Array.isArray(form.transactions)) form.transactions = [];
+      form.transactions.push(blankTransaction());
+      renderForm();
+    });
+  }
+  const removes = root && root.querySelectorAll ? root.querySelectorAll('[data-tx-remove]') : [];
+  removes.forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const index = Number(btn.dataset.txRemove);
+      if (!(index > 0) || !form.transactions[index]) return;
+      form.transactions.splice(index, 1);
+      syncLegacyMoney();
+      renderForm();
+    });
   });
 }
 
@@ -1128,8 +1259,6 @@ export function openBooking(prefill = {}) {
     team_lead: prefill.team_lead || '',
     job_type: jobTypeOf(prefill) === 'influencer' ? 'cleaning' : jobTypeOf(prefill),
     collab: prefill.collab === true || prefill.collab === 'true' || jobTypeOf(prefill) === 'influencer',
-    amount: prefill.amount != null && prefill.amount !== '' ? prefill.amount : '',
-    payment: normalizePaymentLabel(prefill.payment, prefill.payment_status),
     notes: prefill.notes || '',
     notes_long: prefill.notes_long || '',
     status: jobStatus(prefill),
@@ -1139,12 +1268,11 @@ export function openBooking(prefill = {}) {
     updated_at: prefill.updated_at || '',
     highlight: highlightOf(prefill),
     changes: Array.isArray(prefill.changes) ? prefill.changes : [],
-    invoice: stripDocRef('invoice', prefill.invoice),
     stack_order: prefill.stack_order != null && prefill.stack_order !== '' ? prefill.stack_order : '',
-    receipt: stripDocRef('receipt', prefill.receipt),
-    credit_note: stripDocRef('credit_note', prefill.credit_note),
     source: prefill.source,
   };
+  form.transactions = bridgeJobTransactions(prefill, 'open');
+  syncLegacyMoney();
   if (prefill.ghost === true || prefill.ghost === 'true') form.ghost = true;
   if (prefill.ghost_of) form.ghost_of = prefill.ghost_of;
   if (!form.date) form.date = new Date().toISOString().slice(0, 10);
@@ -1194,7 +1322,47 @@ function others() {
   return allJobs().filter((j) => j.job_id !== form.job_id);
 }
 
+function transactionBlockHtml(tx, index) {
+  const first = index === 0;
+  const choices = paymentChoices(tx.payment);
+  const remove = first
+    ? ''
+    : `<button type="button" class="ghost-btn" data-tx-remove="${index}">Remove</button>`;
+  const amountValue = tx.amount === '' || tx.amount == null ? '' : tx.amount;
+  return `<section class="form-block" data-tx="${index}">
+          <p class="form-block-lead">Transaction ${index + 1} ${remove}</p>
+          <div class="grid-3">
+          <div class="commerce-cols">
+            <div class="commerce-col">
+              <div class="field${first ? fieldClass('amount') : ''}">
+                <label>Amount</label>
+                <input${first ? ' id="amountInput"' : ''} data-tx-field="amount" type="number" min="0" step="10" value="${amountValue}" placeholder="HKD" />
+                ${first ? holdChip('amount', 'amount') : ''}
+              </div>
+            </div>
+            <div class="commerce-col">
+              ${prefixFieldHtml('invoice', 'Invoice', 'Inv', first ? 'invoiceInput' : '', tx.invoice || '', first)}
+              ${prefixFieldHtml('receipt', 'Receipt', 'R', first ? 'receiptInput' : '', tx.receipt || '', first)}
+              <div class="field${first ? fieldClass('payment') : ''}">
+                <label>Payment</label>
+                <select${first ? ' id="paymentSelect"' : ''} data-tx-field="payment">
+                  <option value="" ${tx.payment ? '' : 'selected'}></option>
+                  ${choices.map((p) => `<option ${tx.payment === p ? 'selected' : ''}>${p}</option>`).join('')}
+                </select>
+                ${first ? holdChip('payment', 'payment') : ''}
+              </div>
+              ${prefixFieldHtml('credit_note', 'Credit note', 'CN', first ? 'creditNoteInput' : '', tx.credit_note || '', first)}
+            </div>
+          </div>
+          </div>
+        </section>`;
+}
+
 export function renderForm() {
+  if (!Array.isArray(form.transactions) || !form.transactions.length) {
+    form.transactions = transactionsFromJob(form);
+    syncLegacyMoney();
+  }
   const scrollY = captureDrawerScroll();
   const jobs = others();
   const ranked = suggestTeams(jobs, { date: form.date, district: form.district });
@@ -1362,37 +1530,17 @@ export function renderForm() {
               ${noteBoxHtml('notesLongInput', 'Extra detail — drawer only', 'notes2', 'Notes 2 format', true, '<label>Notes 2</label>')}
             </div>
           </div>
-          <div class="grid-3">
-          <div class="commerce-cols">
-            <div class="commerce-col">
-              <div class="field${fieldClass('amount')}">
-                <label>Amount</label>
-                <input id="amountInput" type="number" min="0" step="10" value="${form.amount === '' || form.amount == null ? '' : form.amount}" placeholder="HKD" />
-                ${holdChip('amount', 'amount')}
-              </div>
-              <div class="field${fieldClass('type')}">
-                <label>Type</label>
-                <select id="typeInput">
-                  ${JOB_TYPES.filter((t) => t.id !== 'influencer').map((t) => `<option value="${t.id}" ${form.job_type === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
-                </select>
-                ${holdChip('type', 'type')}
-              </div>
-            </div>
-            <div class="commerce-col">
-              ${prefixFieldHtml('invoice', 'Invoice', 'Inv', 'invoiceInput', form.invoice || '')}
-              ${prefixFieldHtml('receipt', 'Receipt', 'R', 'receiptInput', form.receipt || '')}
-              <div class="field${fieldClass('payment')}">
-                <label>Payment</label>
-                <select id="paymentSelect">
-                  <option value="" ${form.payment ? '' : 'selected'}></option>
-                  ${PAYMENT_CHOICES.map((p) => `<option ${form.payment === p ? 'selected' : ''}>${p}</option>`).join('')}
-                </select>
-                ${holdChip('payment', 'payment')}
-              </div>
-              ${prefixFieldHtml('credit_note', 'Credit note', 'CN', 'creditNoteInput', form.credit_note || '')}
-            </div>
+          <div class="field${fieldClass('type')}">
+            <label>Type</label>
+            <select id="typeInput">
+              ${JOB_TYPES.filter((t) => t.id !== 'influencer').map((t) => `<option value="${t.id}" ${form.job_type === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
+            </select>
+            ${holdChip('type', 'type')}
           </div>
-          </div>
+        </section>
+        ${form.transactions.map((tx, i) => transactionBlockHtml(tx, i)).join('')}
+        <section class="form-block">
+          <button type="button" class="ghost-btn" id="addTransaction">Add transaction</button>
         </section>
       </div>
       <div class="drawer-foot">
@@ -1523,22 +1671,9 @@ export function bindForm() {
     });
   }
   $('#typeInput')?.addEventListener('change', (e) => { form.job_type = e.target.value; renderForm(); });
-  $('#paymentSelect')?.addEventListener('change', (e) => { form.payment = e.target.value; });
-  $('#amountInput')?.addEventListener('input', (e) => {
-    form.amount = e.target.value === '' ? '' : Number(e.target.value);
-  });
   bindNoteArea('notesInput', 'notes', NOTES1_MAX);
   bindNoteArea('notesLongInput', 'notes_long', 0);
-  bindDocRefInput('invoiceInput', 'invoice');
-  bindDocRefInput('receiptInput', 'receipt', () => {
-    const before = form.payment;
-    applyReceiptMarksPaid(form);
-    if (form.payment !== before) {
-      const sel = $('#paymentSelect');
-      if (sel) sel.value = form.payment;
-    }
-  });
-  bindDocRefInput('creditNoteInput', 'credit_note');
+  bindTransactions(root);
   root.querySelectorAll('[data-hold]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1826,7 +1961,9 @@ export function commitBooking(formState, status = 'confirmed', io = {}) {
     const phone = phonePayload(formState);
     const addr = addressPayload(formState);
     const isNew = !String(formState.job_id || '').trim();
-    applyReceiptMarksPaid(formState);
+    const money = bridgeJobTransactions(formState, 'save');
+    const head = money.transactions[0];
+    const legacy = money.payment !== undefined ? money : head;
     const payload = {
       ...formState,
       client_name: storedClientName(formState.client_name),
@@ -1835,9 +1972,10 @@ export function commitBooking(formState, status = 'confirmed', io = {}) {
       units: formState.job_type === 'cleaning' ? storedUnits(formState.units) : emptyUnits(),
       notes,
       notes_long: sanitizeNoteHtml(formState.notes_long),
-      invoice: storedDocRef('invoice', formState.invoice),
-      receipt: storedDocRef('receipt', formState.receipt),
-      credit_note: storedDocRef('credit_note', formState.credit_note),
+      transactions: money.transactions,
+      invoice: legacy.invoice,
+      receipt: legacy.receipt,
+      credit_note: legacy.credit_note,
       collab: formState.collab === true || formState.collab === 'true',
       highlight: highlightOf({ highlight: formState.highlight }),
       mobile: phone.mobile,
@@ -1858,12 +1996,10 @@ export function commitBooking(formState, status = 'confirmed', io = {}) {
       earlyFinish: jobFlagOn(formState, 'earlyFinish'),
       lateStart: jobFlagOn(formState, 'lateStart'),
       lateFinish: jobFlagOn(formState, 'lateFinish'),
-      payment: formState.payment == null ? '' : String(formState.payment),
-      payment_status: paymentStatusFromLabel(formState.payment),
+      payment: legacy.payment == null ? '' : String(legacy.payment),
+      payment_status: legacy.payment_status != null ? legacy.payment_status : paymentStatusFromLabel(legacy.payment),
       team_members: teamMembersOnDay(jobs, formState.date, formState.team_lead),
-      amount: formState.job_type === 'cleaning'
-        ? (formState.amount === '' || formState.amount == null ? null : Number(formState.amount))
-        : null,
+      amount: legacy.amount === '' || legacy.amount == null ? null : Number(legacy.amount),
       stack_order: stackOrderOnSave(jobs, formState.date, formState.team_lead, prev, formState.stack_order),
     };
     if (isNew) payload.job_id = mintJobId(formState);

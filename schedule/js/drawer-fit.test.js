@@ -60,6 +60,11 @@ assert(booking.indexOf('id="saveTentative"') !== -1, '3 Tentative button');
 assert(booking.indexOf('id="saveBooking"') !== -1, '3 Save button');
 assert(booking.indexOf('class="grid-3"') !== -1, '3 Type Payment Amount row');
 assert(booking.indexOf('creditNoteInput') !== -1, '3 Credit note');
+assert(booking.indexOf('id="addTransaction"') !== -1, '3 Add transaction');
+assert(booking.indexOf('data-tx-remove') !== -1, '3 extra transaction can be removed');
+assert(booking.indexOf('Transaction ${index + 1}') !== -1, '3 transaction label');
+assert(booking.indexOf("['Unpaid', 'Paid'") === -1, '3 Paid is not a generic payment choice');
+assert(booking.indexOf("current === 'Paid'") !== -1, '3 a stored Paid still appears in its select');
 print('ok 3 Tentative and Save stay inside the drawer');
 
 assert(css.indexOf('width: 520px') !== -1, '4 contact card width stays');
@@ -69,9 +74,9 @@ assert(css.indexOf('width: 300px') !== -1, '4 log width stays');
 print('ok 4 three panels unchanged');
 
 assert(html.indexOf('css/app.css?v=140') !== -1, '5 css cache');
-assert(html.indexOf('js/app.js?v=190') !== -1, '5 app cache');
-assert(appSrc.indexOf("from './booking.js?v=94'") !== -1, '5 booking cache');
-print('ok 5 cache app.css?v=140 app.js?v=190');
+assert(html.indexOf('js/app.js?v=191') !== -1, '5 app cache');
+assert(appSrc.indexOf("from './booking.js?v=95'") !== -1, '5 booking cache');
+print('ok 5 cache app.css?v=140 app.js?v=191');
 const flagMark = css.slice(css.indexOf('.word-flag[data-flag="earlyStart"].is-on::after'), css.indexOf('.word-flag.is-collab'));
 assert(flagMark.indexOf('content: " ✓"') !== -1, '6 checked timing flags show a check');
 assert(flagMark.indexOf('margin-left: auto') !== -1, '6 the check sits on the right');

@@ -333,10 +333,10 @@ assert(deposit.indexOf('background: #fbcfe8') !== -1 && deposit.indexOf('color: 
 const invoice = css.slice(css.indexOf('.compact-pay.is-invoice'), css.indexOf('.week-cell .job-card.job-card-detailed {'));
 assert(invoice.indexOf('#FFFF00') !== -1, '10 invoice yellow stays');
 assert(invoice.indexOf('#fbcfe8') === -1, '10 invoice stays yellow');
-assert(appSrc.indexOf("from './booking.js?v=94'") !== -1, '10 booking cache');
-assert(appSrc.indexOf("from './board.js?v=51'") !== -1, '10 board cache');
-assert(boardSrc.indexOf("from './booking.js?v=94'") !== -1, '10 board uses the same booking module');
-assert(html.indexOf('js/app.js?v=190') !== -1, '10 app cache');
+assert(appSrc.indexOf("from './booking.js?v=95'") !== -1, '10 booking cache');
+assert(appSrc.indexOf("from './board.js?v=52'") !== -1, '10 board cache');
+assert(boardSrc.indexOf("from './booking.js?v=95'") !== -1, '10 board uses the same booking module');
+assert(html.indexOf('js/app.js?v=191') !== -1, '10 app cache');
 assert(html.indexOf('css/app.css?v=140') !== -1, '10 css cache');
 print('ok 10 reschedule tint, save, and cache stay apart from the hold');
 

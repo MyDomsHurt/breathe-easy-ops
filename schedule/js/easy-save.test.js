@@ -1,5 +1,5 @@
 import { clientCardName } from './board.js';
-import { commitBooking, newBookingPrefill, storedClientName, storedDocRef, stripDocRef } from './booking.js';
+import { bridgeJobTransactions, commitBooking, newBookingPrefill, storedClientName, storedDocRef, stripDocRef } from './booking.js';
 import { emptyUnits } from './utils.js';
 import { TEAMS } from './config.js';
 
@@ -144,18 +144,22 @@ print('ok 5 cleared name stays as —');
 
 print('ok 5 easy-save cases');
 
-// 6. Blank payment persists blank. Receipt on blank/Unpaid sets Paid. Free stays Free. Empty receipt stays empty.
+// 6. Blank payment persists blank. A receipt does not change payment. Free stays Free. Empty receipt stays empty.
 const r6 = commitBooking(blankForm(prefill), 'confirmed', io);
 assert(r6.job.payment === '', '6 blank payment ' + JSON.stringify(r6.job.payment));
 assert(r6.job.receipt === '', '6 empty receipt ' + JSON.stringify(r6.job.receipt));
 assert(r6.job.payment_status === '', '6 blank status ' + JSON.stringify(r6.job.payment_status));
+assert(r6.job.transactions.length === 1, '6 one transaction');
 const r6b = commitBooking(blankForm({ ...prefill, receipt: ' R-12 ', payment: '' }), 'confirmed', io);
 assert(r6b.job.receipt === 'R 12', '6b receipt stored ' + JSON.stringify(r6b.job.receipt));
-assert(r6b.job.payment === 'Paid', '6b receipt marks Paid ' + r6b.job.payment);
-assert(r6b.job.payment_status === 'PAID', '6b status PAID');
+assert(r6b.job.payment === '', '6b receipt leaves payment blank ' + r6b.job.payment);
+assert(r6b.job.payment_status === '', '6b blank status');
+assert(r6b.job.transactions.length === 1 && r6b.job.transactions[0].receipt === 'R 12', '6b transaction receipt');
 const r6c = commitBooking(blankForm({ ...prefill, receipt: 'R-9', payment: 'Unpaid' }), 'confirmed', io);
 assert(r6c.job.receipt === 'R 9', '6c receipt stored');
-assert(r6c.job.payment === 'Paid', '6c Unpaid + receipt → Paid');
+assert(r6c.job.payment === 'Unpaid', '6c Unpaid stays Unpaid');
+assert(r6c.job.payment_status === 'UNPAID', '6c status UNPAID');
+assert(r6c.job.transactions[0].payment === 'Unpaid', '6c transaction payment');
 const r6d = commitBooking(blankForm({ ...prefill, receipt: 'R-3', payment: 'Free' }), 'confirmed', io);
 assert(r6d.job.payment === 'Free', '6d Free stays Free');
 const r6e = commitBooking(blankForm({ ...prefill, receipt: '', payment: 'Unpaid' }), 'confirmed', io);
@@ -163,7 +167,7 @@ assert(r6e.job.payment === 'Unpaid', '6e empty receipt leaves Unpaid');
 assert(r6e.job.receipt === '', '6e receipt empty');
 const r6f = commitBooking(blankForm({ ...prefill, receipt: 'R-4', payment: 'PayMe' }), 'confirmed', io);
 assert(r6f.job.payment === 'PayMe', '6f method stays');
-print('ok 6 receipt marks Paid');
+print('ok 6 receipt does not change payment');
 
 assert(stripDocRef('invoice', 'Inv 5291') === '5291', '7 strip Inv');
 assert(stripDocRef('invoice', 'INV-5291') === '5291', '7 strip INV-');
@@ -191,3 +195,73 @@ assert(r7c.job.invoice === '', '7c empty invoice');
 assert(r7c.job.receipt === '', '7c empty receipt');
 assert(r7c.job.credit_note === '', '7c empty CN');
 print('ok 7 Inv R CN number fields');
+
+const opened = bridgeJobTransactions({
+  payment: 'PayMe',
+  amount: 800,
+  invoice: 'Inv 5291',
+  receipt: 'R 12',
+  credit_note: 'CN 4',
+  job_type: 'cleaning',
+}, 'open');
+assert(opened.length === 1, '8 legacy job opens as one transaction');
+assert(opened[0].payment === 'PayMe', '8 open payment');
+assert(opened[0].amount === 800, '8 open amount');
+assert(opened[0].invoice === '5291', '8 open invoice digits');
+assert(opened[0].receipt === '12', '8 open receipt digits');
+assert(opened[0].credit_note === '4', '8 open credit note digits');
+const paidOpen = bridgeJobTransactions({ payment: 'Paid', amount: 10 }, 'open');
+assert(paidOpen.length === 1 && paidOpen[0].payment === 'Paid', '8 a stored Paid still opens');
+const emptyList = bridgeJobTransactions({ payment: 'Unpaid', transactions: [] }, 'open');
+assert(emptyList.length === 1 && emptyList[0].payment === 'Unpaid', '8 empty array uses the single fields');
+const prefer = bridgeJobTransactions({
+  payment: 'Cash',
+  amount: 1,
+  transactions: [
+    { payment: 'Cheque', amount: 20, invoice: 'Inv 1', receipt: '', credit_note: '' },
+    { payment: 'PayMe', amount: 30, invoice: '', receipt: 'R 2', credit_note: '' },
+  ],
+}, 'open');
+assert(prefer.length === 2 && prefer[0].payment === 'Cheque' && prefer[1].payment === 'PayMe', '8 stored array wins');
+assert(prefer[1].receipt === '2', '8 second receipt opens as digits');
+const one = bridgeJobTransactions({
+  job_type: 'cleaning',
+  transactions: [{ payment: 'Cash', amount: 100, invoice: '11', receipt: '22', credit_note: '' }],
+}, 'save');
+assert(one.transactions.length === 1, '8 one transaction is stored');
+assert(one.payment === 'Cash' && one.amount === 100 && one.invoice === 'Inv 11' && one.receipt === 'R 22', '8 one transaction writes the single fields');
+const two = bridgeJobTransactions({
+  job_type: 'cleaning',
+  transactions: [
+    { payment: 'PayMe', amount: 200, invoice: '1', receipt: '', credit_note: '' },
+    { payment: 'Cheque', amount: 50, invoice: '', receipt: '9', credit_note: '' },
+  ],
+}, 'save');
+assert(two.transactions.length === 2, '8 two transactions are stored');
+assert(two.payment === undefined && two.invoice === undefined, '8 two transactions do not reverse onto the single fields');
+assert(two.transactions[1].payment === 'Cheque' && two.transactions[1].receipt === 'R 9', '8 second transaction is stored');
+const r8 = commitBooking(blankForm({
+  ...prefill,
+  client_name: 'Ada',
+  notes: 'gate',
+  transactions: [
+    { payment: 'Bank Transfer/FPS', amount: 400, invoice: '10', receipt: '', credit_note: '' },
+    { payment: 'Cash', amount: 80, invoice: '', receipt: '7', credit_note: '3' },
+  ],
+}), 'confirmed', io);
+assert(!r8.error, '8 error ' + r8.error);
+assert(r8.job.transactions.length === 2, '8 job stores both');
+assert(r8.job.payment === 'Bank Transfer/FPS', '8 board still reads the first payment');
+assert(r8.job.amount === 400 && r8.job.invoice === 'Inv 10', '8 first money fields stay on the job');
+assert(r8.job.transactions[1].payment === 'Cash' && r8.job.transactions[1].receipt === 'R 7', '8 second payment and receipt');
+assert(r8.job.transactions[1].credit_note === 'CN 3', '8 second credit note');
+assert(r8.job.client_name === 'Ada' && r8.job.notes === 'gate', '8 name and notes stay');
+const r8b = commitBooking(blankForm({
+  ...prefill,
+  job_type: 'service',
+  amount: 500,
+  payment: 'Cash',
+}), 'confirmed', io);
+assert(r8b.job.amount == null && r8b.job.transactions[0].amount == null, '8 service amount stays empty');
+assert(r8b.job.payment === 'Cash', '8 service payment stays');
+print('ok 8 transactions round trip');

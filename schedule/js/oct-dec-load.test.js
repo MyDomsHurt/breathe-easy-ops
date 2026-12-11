@@ -183,7 +183,7 @@ assert(bindBody.indexOf('applyOctDecLoad') !== -1, '8 Apply is a second click');
 assert(bindBody.indexOf('octDecPending = {') !== -1, '8 plan stores pending and stops');
 assert(bindBody.indexOf('markSeptemberLoadDone') === -1, '8 does not hide after Apply');
 assert(appSrc.indexOf("from './oct-dec-load.js?v=1'") !== -1, '8 oct-dec-load cache');
-assert(appSrc.indexOf("from './store.js?v=18'") !== -1, '8 store cache');
+assert(appSrc.indexOf("from './store.js?v=19'") !== -1, '8 store cache');
 print('ok 8 Settings plan then Apply');
 
 const html = readSrc('../index.html');
@@ -191,7 +191,7 @@ assert(html.indexOf('id="octDecLoadBlock"') !== -1, '9 settings block');
 assert(html.indexOf('id="loadOctDecBtn"') !== -1, '9 Load Oct–Dec file');
 assert(html.indexOf('id="applyOctDecBtn"') !== -1, '9 Apply');
 assert(html.indexOf('id="octDecGlanceFile"') !== -1, '9 file picker');
-assert(html.indexOf('js/app.js?v=205') !== -1, '9 app cache');
+assert(html.indexOf('js/app.js?v=206') !== -1, '9 app cache');
 assert(html.indexOf('css/app.css?v=146') !== -1, '9 css cache');
 print('ok 9 Settings markup and cache');
 

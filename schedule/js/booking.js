@@ -1,7 +1,7 @@
 import { DISTRICTS, JOB_TYPES, PAYMENTS, TEAMS, TEAM_META, UNIT_TYPES } from './config.js?v=4';
 import { firstEmptySlotIndex, overlapWarning, stackOrderOnSave, suggestTeams, teamMembersOnDay } from './capacity.js?v=5';
 import { canPlaceJobOnTeamDay, isCompanyDay, isCrewNote } from './team-day.js?v=5';
-import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=18';
+import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './store.js?v=19';
 import { allContacts } from './contacts-store.js?v=1';
 import { bookingFieldsFromContact, contactPanelPhone, matchesBookingClient } from './contacts-query.js?v=3';
 import {

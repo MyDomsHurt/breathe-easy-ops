@@ -283,6 +283,10 @@ function takeAuditDiffs(job) {
   return out;
 }
 
+function pushPulseChange(prior, entry) {
+  return appendChange(prior, entry);
+}
+
 function stampAudit(job, prev, action) {
   const email = currentActorEmail();
   const now = new Date().toISOString();
@@ -302,11 +306,7 @@ function stampAudit(job, prev, action) {
   const diffs = action && !skipAudit ? fieldDiffs(prev, next) : [];
   if (action && !skipAudit) {
     for (const row of extra) diffs.push(row);
-  }
-  if (action === 'created' && !skipAudit) {
-    next.changes = appendChange(prior, { at: now, by: email, action, diffs });
-  } else if (action && diffs.length && !skipAudit) {
-    next.changes = appendChange(prior, { at: now, by: email, action, diffs });
+    next.changes = pushPulseChange(prior, { at: now, by: email, action, diffs });
   } else {
     next.changes = asChanges(prior);
   }

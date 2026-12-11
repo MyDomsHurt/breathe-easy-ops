@@ -109,8 +109,8 @@ assert(appSrc.indexOf(".closest('#boardMount .day-col-team')") !== -1, '4 team h
 assert(appSrc.indexOf(".closest('#boardMount .roster-cell[data-date][data-team]')") !== -1, '4 empty column');
 assert(appSrc.indexOf("showSwapLine('Swapped ' + from + ' and ' + to + ' on ' + formatDay(date))") !== -1, '4 confirmation line');
 assert(appSrc.indexOf('3000') !== -1, '4 the line waits three seconds');
-assert(appSrc.indexOf("from './booking.js?v=97'") !== -1, '4 booking cache');
-assert(appSrc.indexOf("from './board.js?v=64'") !== -1, '4 board cache');
+assert(appSrc.indexOf("from './booking.js?v=98'") !== -1, '4 booking cache');
+assert(appSrc.indexOf("from './board.js?v=65'") !== -1, '4 board cache');
 print('ok 4 day menu wiring');
 
 print('ok swap-day cases');

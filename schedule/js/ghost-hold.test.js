@@ -333,10 +333,10 @@ assert(deposit.indexOf('background: #fbcfe8') !== -1 && deposit.indexOf('color: 
 const invoice = css.slice(css.indexOf('.compact-pay.is-invoice'), css.indexOf('.week-cell .job-card.job-card-detailed {'));
 assert(invoice.indexOf('#FFFF00') !== -1, '10 invoice yellow stays');
 assert(invoice.indexOf('#fbcfe8') === -1, '10 invoice stays yellow');
-assert(appSrc.indexOf("from './booking.js?v=97'") !== -1, '10 booking cache');
-assert(appSrc.indexOf("from './board.js?v=64'") !== -1, '10 board cache');
-assert(boardSrc.indexOf("from './booking.js?v=97'") !== -1, '10 board uses the same booking module');
-assert(html.indexOf('js/app.js?v=205') !== -1, '10 app cache');
+assert(appSrc.indexOf("from './booking.js?v=98'") !== -1, '10 booking cache');
+assert(appSrc.indexOf("from './board.js?v=65'") !== -1, '10 board cache');
+assert(boardSrc.indexOf("from './booking.js?v=98'") !== -1, '10 board uses the same booking module');
+assert(html.indexOf('js/app.js?v=206') !== -1, '10 app cache');
 assert(html.indexOf('css/app.css?v=146') !== -1, '10 css cache');
 const pulseCss = css.slice(css.indexOf('@keyframes be-job-pulse'), css.indexOf('.chip-top, .card-top'));
 assert(pulseCss.indexOf('drop-shadow') !== -1 && pulseCss.indexOf('59, 130, 246') !== -1, '10 pulse is a soft blue glow');

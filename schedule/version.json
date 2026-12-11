@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "11 Dec",
+      "description": "Every save and every swapped job pulses for 20 seconds.",
+      "time": "16:07"
+    },
+    {
+      "date": "11 Dec",
       "description": "A saved or moved card pulses with a soft blue glow.",
       "time": "15:49"
     },

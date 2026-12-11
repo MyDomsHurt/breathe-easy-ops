@@ -1,5 +1,5 @@
 import { bookingFieldsFromContact, matchesBookingClient, searchBookingClients } from './contacts-query.js';
-import { applyPickedContact, commitBooking, getBookingForm, sidePanelHtml } from './booking.js';
+import { applyPickedContact, commitBooking, getBookingForm, setProfileTreeContact, sidePanelHtml, toggleProfileJobRow } from './booking.js';
 import { contactJobLine, jobsForContact } from './contact-jobs.js';
 import { emptyUnits } from './utils.js';
 
@@ -358,23 +358,180 @@ assert(propHtml.indexOf('data-copy="full_contact_name"') !== -1, 'full name copy
 assert(propHtml.indexOf('>Birthday<') !== -1 && propHtml.indexOf('1997-05-06') !== -1, 'birthday shows as stored');
 assert(propHtml.indexOf('>Followers by K<') !== -1 && propHtml.indexOf('53.6') !== -1, 'followers show');
 assert(propHtml.indexOf('HubSpot deals') !== -1, 'deal row stays');
-assert(propHtml.indexOf('contact-jobs') !== -1 && propHtml.indexOf('Past') !== -1, 'past jobs stay');
-assert(propHtml.indexOf('contact-job-line') !== -1, 'job line stays');
-assert(kayHtml.indexOf('contact-job-line') !== -1, 'job row is one line');
+assert(propHtml.indexOf('job-tree') !== -1 && propHtml.indexOf('>Past<') !== -1, 'past jobs stay');
+assert(propHtml.indexOf('job-tree-row') !== -1, 'job row stays');
+assert(kayHtml.indexOf('job-tree-row') !== -1, 'job row is a tree row');
 assert(kayHtml.indexOf('compact-row') === -1, 'job row is not a compact card');
-const lineAt = kayHtml.indexOf('contact-job-line');
-const lineHtml = lineAt === -1 ? '' : kayHtml.slice(lineAt, kayHtml.indexOf('</a>', lineAt));
-assert(lineHtml.indexOf('8 Oct') !== -1, '8 Oct on the job line');
-assert(lineHtml.indexOf('16:30') !== -1, '16:30 on the job line');
-assert(lineHtml.indexOf('Alun') !== -1, 'Alun on the job line');
-assert(lineHtml.indexOf('2S') !== -1, '2S on the job line');
-assert(lineHtml.indexOf('1800') !== -1, '1800 on the job line');
-assert(lineHtml.indexOf('side gate') !== -1, 'note on the job line');
+assert(kayHtml.indexOf('contact-job-line') === -1, 'job row is not the old line');
+function profileRowButton(html) {
+  const at = html.indexOf('class="job-tree-row"');
+  return html.slice(html.lastIndexOf('<button', at), html.indexOf('</button>', at));
+}
+const kayBtn = profileRowButton(kayHtml);
+assert(kayBtn.indexOf('8 Oct 2026') !== -1, '8 Oct on the row');
+assert(kayBtn.indexOf('16:30') !== -1, '16:30 on the row');
+assert(kayBtn.indexOf('Alun') === -1 && kayBtn.indexOf('2S') === -1, 'row hides the detail');
+assert(kayBtn.indexOf('side gate') === -1, 'row hides the note');
+assert(kayHtml.indexOf('Alun') !== -1 && kayHtml.indexOf('>2S<') !== -1, 'team and units sit in the block');
+assert(kayHtml.indexOf('side gate') !== -1 && kayHtml.indexOf('1,800') !== -1, 'note and amount sit in the block');
+assert(kayHtml.indexOf('job-tree-body" hidden') !== -1, 'detail starts closed');
 assert(kayHtml.indexOf('History') !== -1, 'change log lists history');
 assert(kayHtml.indexOf('Job created') !== -1, 'change log lists the existing change');
 assert(kayHtml.indexOf('Use this contact') === -1, 'attached contact hides Use this contact');
 assert(kayHtml.indexOf('99S') === -1, 'do not match jobs by name');
 assert(kayHtml.indexOf('—') === -1, 'no dash rows ' + kayHtml);
+
+function profileItem(html, id) {
+  const mark = 'data-job-tree="' + id + '"';
+  const at = html.indexOf(mark);
+  assert(at !== -1, 'row ' + id);
+  const start = html.lastIndexOf('<div class="job-tree-item', at);
+  const next = html.indexOf('<div class="job-tree-item', at + mark.length);
+  return html.slice(start, next === -1 ? html.length : next);
+}
+const kayNext = {
+  job_id: '2026-11-02-nick-1',
+  date: '2026-11-02',
+  time: '09:15',
+  team_lead: 'Nick',
+  hubspot_id: '468000000001',
+  acs: '',
+  amount: '',
+  notes: '',
+};
+setProfileTreeContact('468000000001');
+assert(toggleProfileJobRow('2026-10-08-alun-1') === true, 'open the first profile row');
+assert(toggleProfileJobRow(kayNext.job_id) === true, 'open a second profile row');
+const opened = sidePanelHtml({
+  form: kayForm,
+  contacts: [kay],
+  jobs: [kayJob, kayNext],
+  hits: [],
+  picked: null,
+  editing: true,
+  today: '2026-10-06',
+});
+const openAlun = profileItem(opened, '2026-10-08-alun-1');
+const openNick = profileItem(opened, kayNext.job_id);
+assert(openAlun.indexOf('aria-expanded="true"') !== -1 && openAlun.indexOf(' hidden') === -1, 'first profile row stays open');
+assert(openNick.indexOf('aria-expanded="true"') !== -1 && openNick.indexOf(' hidden') === -1, 'second profile row stays open');
+const otherCard = sidePanelHtml({
+  form: { job_id: 'other-job', hubspot_id: '777', changes: [] },
+  contacts: [{ first_name: 'Ann', last_name: 'Other', hubspot_id: '777' }],
+  jobs: [{ job_id: 'other-job', date: '2026-09-01', time: '09:00', team_lead: 'Matthew', hubspot_id: '777' }],
+  hits: [],
+  picked: null,
+  editing: true,
+  today: '2026-10-06',
+});
+assert(otherCard.indexOf('aria-expanded="true"') === -1, 'a different contact starts closed');
+const hiddenCard = sidePanelHtml({
+  form: { hubspot_id: '' },
+  contacts: [],
+  jobs: [],
+  hits: [],
+  picked: null,
+  editing: false,
+});
+assert(hiddenCard.indexOf('id="contactRail" hidden') !== -1, 'an empty card closes the panel');
+const reopened = sidePanelHtml({
+  form: kayForm,
+  contacts: [kay],
+  jobs: [kayJob],
+  hits: [],
+  picked: null,
+  editing: true,
+  today: '2026-10-06',
+});
+assert(reopened.indexOf('aria-expanded="true"') === -1, 'closing the panel clears the open rows');
+print('ok 6d profile rows stay open until the contact changes or the panel closes');
+
+const richCard = sidePanelHtml({
+  form: { job_id: 'rich-job', hubspot_id: 'rich-9', changes: [] },
+  contacts: [{ first_name: 'Ada', last_name: 'Rich', hubspot_id: 'rich-9' }],
+  jobs: [{
+    job_id: 'rich-job',
+    date: '2026-11-03',
+    time: '15:00',
+    team_lead: 'Tiago',
+    hubspot_id: 'rich-9',
+    job_type: 'return',
+    address: '',
+    address_line1: 'Flat 8',
+    address_street: '88 Queens Road',
+    address_place: 'Central',
+    address_territory: 'HKI',
+    acs: '2S 1W 1B',
+    notes: 'call the office',
+    notes_long: 'do not show as technician notes',
+    technician_notes: ['coil cleaned', { text: 'filter changed' }],
+    earlyStart: true,
+    earlyFinish: false,
+    lateFinish: 'true',
+    transactions: [
+      { amount: 1500, payment: 'Invoice', invoice: 'Inv 9', receipt: 'R 3', credit_note: 'CN 1' },
+      { amount: 200, payment: 'PayMe', invoice: 'Inv 10', receipt: 'R 4', credit_note: '' },
+    ],
+  }],
+  hits: [],
+  picked: null,
+  editing: true,
+  today: '2026-10-06',
+});
+const richBtn = profileRowButton(richCard);
+assert(richBtn.indexOf('3 Nov 2026') !== -1 && richBtn.indexOf('15:00') !== -1, 'rich row is date and time');
+assert(richBtn.indexOf('Tiago') === -1 && richBtn.indexOf('Queens') === -1, 'rich row hides the block');
+assert(richCard.indexOf('Tiago') !== -1 && richCard.indexOf('Return') !== -1, 'team and type');
+assert(richCard.indexOf('Flat 8, 88 Queens Road, Central, HKI') !== -1, 'full address');
+assert(richCard.indexOf('>2S<') !== -1 && richCard.indexOf('>1W<') !== -1 && richCard.indexOf('>1B<') !== -1, 'unit chips');
+assert(richCard.indexOf('Early start') !== -1 && richCard.indexOf('Late finish') !== -1, 'flags that are on');
+assert(richCard.indexOf('Early finish') === -1 && richCard.indexOf('Late start') === -1, 'flags that are off');
+assert((richCard.match(/class="job-tree-money"/g) || []).length === 2, 'one grid per transaction');
+assert(richCard.indexOf('Invoice') !== -1 && richCard.indexOf('PayMe') !== -1, 'payments');
+assert(richCard.indexOf('Inv 9') !== -1 && richCard.indexOf('CN 1') !== -1, 'invoice and credit note');
+assert(richCard.indexOf('1,500') !== -1 && richCard.indexOf('$200') !== -1, 'amounts');
+assert(richCard.indexOf('call the office') !== -1 && richCard.indexOf('coil cleaned') !== -1, 'both note fields');
+assert(richCard.indexOf('filter changed') !== -1, 'technician line');
+assert(richCard.indexOf('do not show as technician notes') === -1, 'notes 2 stays out');
+assert(richCard.indexOf('Job ID') !== -1 && richCard.indexOf('rich-job') !== -1, 'job id');
+assert(richCard.indexOf('—') === -1, 'no dash on a full profile row');
+print('ok 6e profile block keeps every filled field');
+
+const sparseCard = sidePanelHtml({
+  form: { job_id: 'sparse-job', hubspot_id: 'sparse-9', changes: [] },
+  contacts: [{ first_name: 'Ada', last_name: 'Sparse', hubspot_id: 'sparse-9' }],
+  jobs: [{
+    job_id: 'sparse-job',
+    date: '2026-11-02',
+    time: '07:30',
+    team_lead: '',
+    hubspot_id: 'sparse-9',
+    job_type: 'inspection',
+    address: '',
+    acs: '',
+    amount: '',
+    payment: '',
+    invoice: '',
+    receipt: '',
+    credit_note: '',
+    notes: '   ',
+    earlyStart: false,
+  }],
+  hits: [],
+  picked: null,
+  editing: true,
+  today: '2026-10-06',
+});
+assert(sparseCard.indexOf('Inspection') !== -1, 'type stays');
+assert(sparseCard.indexOf('>Team<') === -1, 'blank team is omitted');
+assert(sparseCard.indexOf('>Address<') === -1, 'blank address is omitted');
+assert(sparseCard.indexOf('Units') === -1, 'blank units are omitted');
+assert(sparseCard.indexOf('Early start') === -1, 'off flags are omitted');
+assert(sparseCard.indexOf('Amount') === -1 && sparseCard.indexOf('Office notes') === -1, 'blank money and notes are omitted');
+assert(sparseCard.indexOf('Technician notes') === -1, 'blank technician notes are omitted');
+assert(sparseCard.indexOf('sparse-job') !== -1, 'job id stays');
+assert(sparseCard.indexOf('—') === -1, 'no dash on a sparse profile row');
+print('ok 6f empty profile sections are omitted');
 const searchCard = sidePanelHtml({
   form: { job_id: '', hubspot_id: '' },
   contacts: [kay],
@@ -568,10 +725,14 @@ assert(bookingSrc.indexOf('const CLIENT_SEARCH_WAIT = 180') !== -1, 'debounce is
 assert(bookingSrc.indexOf("el.id = 'clientFlyout'") === -1, 'hits use the drawer panel');
 assert(bookingSrc.indexOf('document.body.appendChild') === -1, 'panel is not a second flyout');
 assert(bookingSrc.indexOf('class="typeahead-list"') === -1, 'hits not a list under the field');
-assert(bookingSrc.indexOf('jobsForContact') !== -1, 'helper jobsForContact');
+assert(bookingSrc.indexOf('splitJobsForContact') !== -1, 'jobs match the contact id');
 assert(bookingSrc.indexOf('paneHtml') === -1, 'booking card is not the contacts pane');
 assert(bookingSrc.indexOf('function addressBlock') !== -1, 'one address block');
-assert(bookingSrc.indexOf('contact-job-line') !== -1, 'job row is one line');
+assert(bookingSrc.indexOf('job-tree-row') !== -1, 'job row is a tree row');
+assert(bookingSrc.indexOf('contact-job-line') === -1, 'old job line is gone');
+const closeAt = bookingSrc.indexOf('export function closeBooking');
+const closeBody = bookingSrc.slice(closeAt, bookingSrc.indexOf('function others', closeAt));
+assert(closeBody.indexOf('setProfileTreeContact') !== -1, 'closing the drawer clears the open rows');
 assert(bookingSrc.indexOf('target="_blank"') === -1, 'job line does not open a browser tab');
 assert(bookingSrc.indexOf('window.open') === -1, 'no window.open');
 assert(bookingSrc.indexOf('HubSpot deals') !== -1, 'deals labelled HubSpot deals');
@@ -631,9 +792,9 @@ assert(bookingSrc.indexOf("closest('[data-pick-i]')") !== -1, 'hit clicks are de
 assert(bookingSrc.indexOf("closest('[data-use-contact]')") !== -1, 'use click is delegated');
 const openBody2 = bookingSrc.slice(bookingSrc.indexOf('function bookingClientHits'), bookingSrc.indexOf('function renderHits'));
 assert(openBody2.indexOf('allContacts') > openBody2.indexOf('return []'), 'short query returns before loading contacts');
-assert(appSrc.indexOf("from './booking.js?v=96'") !== -1, 'app booking cache');
+assert(appSrc.indexOf("from './booking.js?v=97'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=3'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=203') !== -1, 'index app cache');
+assert(html.indexOf('js/app.js?v=204') !== -1, 'index app cache');
 assert(html.indexOf('css/app.css?v=145') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');

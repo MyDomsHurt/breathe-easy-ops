@@ -5,17 +5,14 @@ import { addJob, allJobs, getJob, isStoreReady, removeJob, updateJob } from './s
 import { allContacts } from './contacts-store.js?v=1';
 import { bookingFieldsFromContact, contactPanelPhone, matchesBookingClient } from './contacts-query.js?v=3';
 import {
-  contactJobFields,
-  contactJobHref,
   contactJobsSummary,
   formatContactJobDate,
-  jobsForContact,
   splitJobsForContact,
 } from './contact-jobs.js?v=4';
 import { contactDisplayName } from '../../shared/contact.js';
 import { displayNameForEmail } from '../../shared/firebase-config.js';
 import { highlightOf } from '../../shared/job.js';
-import { acsLabel, emptyUnits, formatDay, formatTime24, jobStatus, jobTypeOf, NOTES1_MAX, notePlainText, parseAcs, sanitizeNoteHtml, shortTime, storedUnits } from './utils.js?v=4';
+import { acsLabel, emptyUnits, formatDay, formatMoney, formatTime24, jobStatus, jobTypeOf, NOTES1_MAX, notePlainText, parseAcs, sanitizeNoteHtml, shortTime, storedUnits } from './utils.js?v=4';
 import { TERRITORIES, composeFullAddress, parseAddress } from './address-parse.js?v=8';
 import { composePhone, matchHubspotIdByPhone, parsePhone } from '../../shared/phone-parse.js';
 
@@ -1000,25 +997,196 @@ function bindCopyButtons(root) {
   });
 }
 
-function bookingJobLine(job) {
-  const f = contactJobFields(job);
-  let amount = '';
-  if (job && job.amount != null && job.amount !== '') {
-    const n = Number(job.amount);
-    if (Number.isFinite(n)) amount = String(Math.round(n));
-  }
-  return [f.day || f.date, f.time, f.team, f.units, amount, f.notes].filter((x) => x !== '').join(' · ');
+// Open rows for the contact card beside the drawer. A new contact, or a closed card, clears the set.
+let profileContactId = '';
+const profileOpenIds = new Set();
+
+export function setProfileTreeContact(contactId) {
+  const id = String(contactId || '');
+  if (id === profileContactId) return;
+  profileContactId = id;
+  profileOpenIds.clear();
 }
 
-function bookingJobRow(j) {
-  const href = contactJobHref(j);
-  if (!href) return '';
-  return `<li><a class="contact-job contact-job-line" href="${escapeAttr(href)}" data-job="${escapeAttr(String(j.job_id || ''))}">${escapeAttr(bookingJobLine(j))}</a></li>`;
+export function toggleProfileJobRow(jobId) {
+  const id = String(jobId || '');
+  if (!id) return false;
+  if (profileOpenIds.has(id)) {
+    profileOpenIds.delete(id);
+    return false;
+  }
+  profileOpenIds.add(id);
+  return true;
+}
+
+const PROFILE_TYPE_LABEL = {
+  cleaning: 'Service',
+  return: 'Return',
+  inspection: 'Inspection',
+  influencer: 'Collab',
+  other: 'Other',
+};
+
+const PROFILE_FLAGS = [
+  ['earlyStart', 'Early start'],
+  ['earlyFinish', 'Early finish'],
+  ['lateStart', 'Late start'],
+  ['lateFinish', 'Late finish'],
+];
+
+function profileRowWhen(job) {
+  const iso = fieldText(job && job.date);
+  return formatContactJobDate(iso) || iso;
+}
+
+function profileRowOpen(jobId) {
+  const id = fieldText(jobId);
+  return !!id && profileOpenIds.has(id);
+}
+
+function profileBadgeKind(token) {
+  if (/WP/i.test(token)) return 'w';
+  if (/^\d+(?:\.\d+)?S$/i.test(token)) return 's';
+  if (/^\d+(?:\.\d+)?W$/i.test(token)) return 'w';
+  if (/B/i.test(token)) return 'b';
+  return 'x';
+}
+
+function profileTreeKv(label, value) {
+  const v = fieldText(value);
+  if (!v) return '';
+  return `<div class="job-tree-kv"><span class="job-tree-k">${escapeAttr(label)}</span><span class="job-tree-v">${escapeAttr(v)}</span></div>`;
+}
+
+function profileTreeSec(inner, extra) {
+  if (!fieldText(inner)) return '';
+  const cls = extra ? `job-tree-sec ${extra}` : 'job-tree-sec';
+  return `<div class="${cls}">${inner}</div>`;
+}
+
+function profileJobAddress(job) {
+  const full = fieldText(job && job.address);
+  if (full) return full;
+  return [
+    job && job.address_line1,
+    job && job.address_street,
+    job && job.address_place,
+    job && job.address_territory,
+    job && job.district,
+  ].map(fieldText).filter(Boolean).join(', ');
+}
+
+function profileMoneyText(value) {
+  if (value == null || value === '') return '';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '';
+  return formatMoney(n);
+}
+
+function profileMoneyCell(label, value) {
+  const v = fieldText(value);
+  if (!v) return '';
+  return `<div class="job-tree-cell"><span class="job-tree-k">${escapeAttr(label)}</span><span class="job-tree-v">${escapeAttr(v)}</span></div>`;
+}
+
+function profileMoneyGrid(src) {
+  const cells = [
+    profileMoneyCell('Amount', profileMoneyText(src && src.amount)),
+    profileMoneyCell('Payment', src && src.payment),
+    profileMoneyCell('Invoice', src && src.invoice),
+    profileMoneyCell('Receipt', src && src.receipt),
+    profileMoneyCell('Credit note', src && src.credit_note),
+  ].join('');
+  if (!cells) return '';
+  return `<div class="job-tree-money">${cells}</div>`;
+}
+
+function profileNoteLines(value) {
+  if (typeof value === 'string') {
+    const line = notePlainText(value).trim();
+    return line ? [line] : [];
+  }
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  value.forEach((item) => {
+    if (item == null) return;
+    const raw = typeof item === 'string' ? item : (item.text || item.body || item.note || '');
+    const line = notePlainText(raw).trim();
+    if (line) out.push(line);
+  });
+  return out;
+}
+
+function profileUnitSec(job) {
+  const raw = fieldText(job && job.acs);
+  if (!raw) return '';
+  const label = acsLabel(parseAcs(raw));
+  if (!label) return '';
+  const chips = label.split(/\s+/).filter(Boolean).map((tok) => (
+    `<span class="live-u live-u-${profileBadgeKind(tok)}">${escapeAttr(tok)}</span>`
+  )).join('');
+  return profileTreeSec(`<div class="job-tree-k">Units</div><span class="live-units">${chips}</span>`, 'job-tree-units');
+}
+
+function profileFlagSec(job) {
+  const chips = PROFILE_FLAGS.filter(([key]) => jobFlagOn(job, key)).map(([, label]) => (
+    `<span class="job-tree-flag">${escapeAttr(label)}</span>`
+  )).join('');
+  if (!chips) return '';
+  return profileTreeSec(`<div class="job-tree-flags">${chips}</div>`);
+}
+
+function profileMoneySec(job) {
+  const txs = Array.isArray(job && job.transactions) ? job.transactions : [];
+  const grids = (txs.length ? txs : [job]).map(profileMoneyGrid).filter(Boolean).join('');
+  if (!grids) return '';
+  return profileTreeSec(grids);
+}
+
+function profileNoteSec(label, lines) {
+  if (!lines.length) return '';
+  const body = lines.map((line) => `<p class="job-tree-note">${escapeAttr(line)}</p>`).join('');
+  return profileTreeSec(`<div class="job-tree-k">${escapeAttr(label)}</div>${body}`);
+}
+
+function profileTreeBody(job) {
+  const team = fieldText(job && job.team_lead);
+  const type = PROFILE_TYPE_LABEL[jobTypeOf(job)] || 'Service';
+  const who = profileTreeSec(profileTreeKv('Team', team) + profileTreeKv('Type', type));
+  const address = profileTreeSec(profileTreeKv('Address', profileJobAddress(job)));
+  const office = profileNoteSec('Office notes', profileNoteLines(job && job.notes));
+  const techRaw = job && job.technician_notes != null ? job.technician_notes : job && job.tech_notes;
+  const tech = profileNoteSec('Technician notes', profileNoteLines(techRaw));
+  const id = profileTreeSec(fieldText(job && job.job_id)
+    ? `<div class="job-tree-k">Job ID</div><p class="job-tree-id">${escapeAttr(fieldText(job.job_id))}</p>`
+    : '');
+  return who + address + profileUnitSec(job) + profileFlagSec(job) + profileMoneySec(job) + office + tech + id;
+}
+
+function profileTreeItem(job) {
+  const id = fieldText(job && job.job_id);
+  const open = profileRowOpen(id);
+  const when = profileRowWhen(job);
+  const time = fieldText(job && job.time);
+  const bits = [];
+  if (when) bits.push(`<span class="job-tree-when">${escapeAttr(when)}</span>`);
+  if (time) bits.push(`<span class="job-tree-time">${escapeAttr(time)}</span>`);
+  return `<div class="job-tree-item${open ? ' is-open' : ''}">
+    <button type="button" class="job-tree-row" data-job-tree="${escapeAttr(id)}" aria-expanded="${open ? 'true' : 'false'}">
+      <span class="job-tree-chevron" aria-hidden="true"></span>${bits.join('')}
+    </button>
+    <div class="job-tree-body"${open ? '' : ' hidden'}>${profileTreeBody(job)}</div>
+  </div>`;
+}
+
+function profileTreeGroup(title, jobs) {
+  if (!jobs || !jobs.length) return '';
+  return `<section class="job-tree"><h3 class="job-tree-label">${escapeAttr(title)}</h3>${jobs.map(profileTreeItem).join('')}</section>`;
 }
 
 function bookingJobsHtml(c, jobs, today) {
+  setProfileTreeContact(c && c.hubspot_id);
   const id = c && c.hubspot_id;
-  jobsForContact(jobs, id);
   const grouped = splitJobsForContact(jobs, id, today);
   const sum = contactJobsSummary(jobs, id);
   if (!sum.count) {
@@ -1028,16 +1196,9 @@ function bookingJobsHtml(c, jobs, today) {
   const last = sum.last ? 'last ' + formatContactJobDate(sum.last) : '';
   const total = 'total ' + Math.round(sum.total);
   const head = [count, last, total].filter(Boolean).join(' · ');
-  function section(title, list) {
-    if (!list || !list.length) return '';
-    return `<details class="contact-jobs" open>
-      <summary>${escapeAttr(title)}</summary>
-      <ul class="contact-jobs-list">${list.map(bookingJobRow).join('')}</ul>
-    </details>`;
-  }
   return `<p class="contact-jobs-sum">${escapeAttr(head)}</p>`
-    + section('Next', grouped.next)
-    + section('Past', grouped.past);
+    + profileTreeGroup('Next', grouped.next)
+    + profileTreeGroup('Past', grouped.past);
 }
 
 function bookingCardHtml(c, opts) {
@@ -1091,6 +1252,7 @@ function contactRailHtml(opts = {}) {
   const use = contactProfile(cardContact) && pickedId && pickedId !== attachedId
     ? '<button type="button" class="primary-btn" data-use-contact>Use this contact</button>'
     : '';
+  if (!cardContact) setProfileTreeContact('');
   const card = cardContact
     ? `<div class="contact-pane">${bookingCardHtml(cardContact, { jobs, today: opts.today, form: formState })}${use}</div>`
     : '';
@@ -1137,6 +1299,20 @@ function bindSidePanel(el) {
       e.preventDefault();
       e.stopPropagation();
       useClientHit();
+      return;
+    }
+    const treeBtn = t && t.closest ? t.closest('[data-job-tree]') : null;
+    if (treeBtn && el.contains(treeBtn)) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = treeBtn.getAttribute('data-job-tree') || '';
+      const open = id ? toggleProfileJobRow(id) : treeBtn.getAttribute('aria-expanded') !== 'true';
+      const item = treeBtn.closest('.job-tree-item');
+      if (!item) return;
+      item.classList.toggle('is-open', open);
+      treeBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      const body = item.querySelector('.job-tree-body');
+      if (body) body.hidden = !open;
       return;
     }
     const job = t && t.closest ? t.closest('a.contact-job') : null;
@@ -1310,6 +1486,7 @@ export function openBooking(prefill = {}) {
 }
 
 export function closeBooking() {
+  setProfileTreeContact('');
   restorePhoneIfPending();
   restoreAddrIfPending();
   closeClientSearch();

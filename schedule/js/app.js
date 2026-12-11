@@ -11,7 +11,7 @@ import { cardMenuHtml, closeBooking, createGhostJob, dayMenuHtml, getBookingForm
 import { renderJobModal, renderJobsList, renderSearchHits } from './jobs.js?v=3';
 import { exportMasterRoster } from './export-roster.js?v=37';
 import { initContactsStore, subscribeContacts } from './contacts-store.js?v=1';
-import { fillContactFilterSelect, importHubspotFile, renderContacts, showContactSelection } from './contacts.js?v=10';
+import { fillContactFilterSelect, importHubspotFile, renderContacts, showContactSelection } from './contacts.js?v=11';
 import {
   acceptContactFilters,
   acceptContactSnapshot,

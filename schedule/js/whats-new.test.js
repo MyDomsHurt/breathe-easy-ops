@@ -60,8 +60,8 @@ assert(appSrc.indexOf("btn.textContent = \"What's new\"") !== -1, '3 the setting
 assert(appSrc.indexOf("notes.hidden = !notes.hidden") !== -1, '3 a day click opens and closes its notes');
 assert(appSrc.indexOf('list.innerHTML = whatsNewListHtml(changes, nowYear)') !== -1, '3 the list uses the tree');
 const htmlIndex = readSrc('index.html');
-assert(htmlIndex.indexOf('js/app.js?v=202') !== -1, '3 app cache');
-assert(htmlIndex.indexOf('css/app.css?v=144') !== -1, '3 css cache');
+assert(htmlIndex.indexOf('js/app.js?v=203') !== -1, '3 app cache');
+assert(htmlIndex.indexOf('css/app.css?v=145') !== -1, '3 css cache');
 print('ok 3 settings wiring');
 
 print('ok whats-new cases');

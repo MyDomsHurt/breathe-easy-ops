@@ -11,7 +11,7 @@ import {
   readJobLink,
   splitJobsForContact,
 } from './contact-jobs.js';
-import { paneHtml } from './contacts.js';
+import { paneHtml, setContactJobTreeContact, toggleContactJobRow } from './contacts.js';
 
 function fail(msg) {
   print('FAIL ' + msg);
@@ -128,7 +128,11 @@ assert(contactsSrc.indexOf('<th>Tag</th>') === -1, 'tag left the table');
 assert(contactsSrc.indexOf('<th>Deals</th>') === -1, 'deals left the table');
 assert(contactsSrc.indexOf('target="_blank"') === -1, 'job row does not open a browser tab');
 assert(contactsSrc.indexOf('window.open') === -1, 'no window.open');
-assert(contactsSrc.indexOf('contact-jobs-list') !== -1, 'list');
+assert(contactsSrc.indexOf('job-tree') !== -1, 'list');
+assert(contactsSrc.indexOf('data-job-tree') !== -1, 'row toggles in place');
+assert(contactsSrc.indexOf('contact-jobs-list') === -1, 'old job list is gone');
+assert(contactsSrc.indexOf('notes_long') === -1, 'technician notes are not notes 2');
+assert(contactsSrc.indexOf('addJob') === -1 && contactsSrc.indexOf('updateJob') === -1, 'no job write');
 assert(contactsSrc.indexOf('no job has this contact id') !== -1, 'zero jobs line');
 assert(contactsSrc.indexOf("client_name") === -1, 'contacts paint does not match jobs by name');
 print('ok 5 table Name and Phone only; jobs on the record');
@@ -223,15 +227,170 @@ assert(kwanHtml.indexOf('total 4860') !== -1, 'kwan total');
 assert(kwanHtml.indexOf('6S') !== -1, 'kwan units');
 assert(kwanHtml.indexOf('10:00') !== -1, 'kwan time');
 assert(kwanHtml.indexOf('Matthew') !== -1, 'kwan team');
-assert(kwanHtml.indexOf('compact-row') !== -1, 'kwan row is a card');
-assert(kwanHtml.indexOf('compact-units') !== -1, 'units in their cell');
+assert(kwanHtml.indexOf('job-tree-row') !== -1, 'kwan row is a tree row');
+assert(kwanHtml.indexOf('live-u-s') !== -1, 'units are chips');
 assert(kwanHtml.indexOf('front gate') !== -1, 'one note line');
 assert(kwanHtml.indexOf('Paid') !== -1, 'paid mark');
+assert(kwanHtml.indexOf('job-tree-body" hidden') !== -1, 'detail starts closed');
+function rowButton(html) {
+  const at = html.indexOf('class="job-tree-row"');
+  return html.slice(html.lastIndexOf('<button', at), html.indexOf('</button>', at));
+}
+const kwanBtn = rowButton(kwanHtml);
+assert(kwanBtn.indexOf('25 Mar 2026') !== -1 && kwanBtn.indexOf('10:00') !== -1, 'row is date and time');
+assert(kwanBtn.indexOf('Matthew') === -1 && kwanBtn.indexOf('6S') === -1, 'row hides the detail');
+assert(kwanBtn.indexOf('front gate') === -1 && kwanBtn.indexOf('Paid') === -1, 'row hides notes and payment');
 assert(kwanHtml.indexOf('99S') === -1, 'do not match jobs by name');
 assert(kwanHtml.indexOf('HubSpot') !== -1, 'deals labelled HubSpot');
 assert(kwanHtml.indexOf('>Deals<') === -1, 'deals not the job count label');
 assert(kwanHtml.indexOf('—') === -1, 'no dash rows on kwan');
 print('ok 5c Jeff Kwan record: id, address, 1 job, last 25 Mar 2026, total 4860');
+
+function treeItemHtml(html, id) {
+  const mark = 'data-job-tree="' + id + '"';
+  const at = html.indexOf(mark);
+  assert(at !== -1, 'row ' + id);
+  const start = html.lastIndexOf('<div class="job-tree-item', at);
+  const next = html.indexOf('<div class="job-tree-item', at + mark.length);
+  return html.slice(start, next === -1 ? html.length : next);
+}
+
+const nextKwan = job({
+  job_id: '2026-11-01-nick-1',
+  date: '2026-11-01',
+  time: '08:30',
+  team_lead: 'Nick',
+  hubspot_id: '459344538322',
+  acs: '',
+  amount: '',
+  payment: '',
+  invoice: '',
+  notes: '',
+});
+const thirdKwan = job({
+  job_id: '2026-10-02-alun-1',
+  date: '2026-10-02',
+  time: '16:00',
+  team_lead: 'Alun',
+  hubspot_id: '459344538322',
+});
+setContactJobTreeContact('459344538322');
+assert(toggleContactJobRow('2026-03-25-matthew-1') === true, 'open the first row');
+assert(toggleContactJobRow('2026-11-01-nick-1') === true, 'open a second row');
+const opened = paneHtml(kwan, { today, jobs: [kwanJob, nextKwan, thirdKwan] });
+const openMatthew = treeItemHtml(opened, '2026-03-25-matthew-1');
+const openNick = treeItemHtml(opened, '2026-11-01-nick-1');
+const closedAlun = treeItemHtml(opened, '2026-10-02-alun-1');
+assert(openMatthew.indexOf('aria-expanded="true"') !== -1 && openMatthew.indexOf(' hidden') === -1, 'first row stays open');
+assert(openNick.indexOf('aria-expanded="true"') !== -1 && openNick.indexOf(' hidden') === -1, 'second row stays open');
+assert(closedAlun.indexOf('aria-expanded="false"') !== -1 && closedAlun.indexOf(' hidden') !== -1, 'a third row stays closed');
+assert(opened.indexOf('>Next<') !== -1 && opened.indexOf('>Past<') !== -1, 'next and past stay');
+setContactJobTreeContact('someone-else');
+const switched = paneHtml(kwan, { today, jobs: [kwanJob, nextKwan] });
+assert(switched.indexOf('aria-expanded="true"') === -1, 'another contact starts closed');
+print('ok 5d several rows stay open for this contact');
+
+const rich = {
+  first_name: 'Ada',
+  last_name: 'Rich',
+  hubspot_id: 'rich-1',
+};
+const richHtml = paneHtml(rich, {
+  today,
+  jobs: [
+    job({
+      job_id: 'rich-job',
+      date: '2026-11-03',
+      time: '15:00',
+      team_lead: 'Tiago',
+      hubspot_id: 'rich-1',
+      job_type: 'return',
+      address: '',
+      address_line1: 'Flat 8',
+      address_street: '88 Queens Road',
+      address_place: 'Central',
+      address_territory: 'HKI',
+      acs: '2S 1W 1B',
+      notes: 'call the office',
+      notes_long: 'do not show as technician notes',
+      technician_notes: ['coil cleaned', { text: 'filter changed' }],
+      earlyStart: true,
+      earlyFinish: false,
+      lateFinish: 'true',
+      transactions: [
+        { amount: 1500, payment: 'Invoice', invoice: 'Inv 9', receipt: 'R 3', credit_note: 'CN 1' },
+        { amount: 200, payment: 'PayMe', invoice: 'Inv 10', receipt: 'R 4', credit_note: '' },
+      ],
+    }),
+  ],
+});
+const richBtn = rowButton(richHtml);
+assert(richBtn.indexOf('3 Nov 2026') !== -1 && richBtn.indexOf('15:00') !== -1, 'rich row is date and time');
+assert(richBtn.indexOf('Tiago') === -1 && richBtn.indexOf('Queens') === -1, 'rich row hides the block');
+assert(richHtml.indexOf('Tiago') !== -1 && richHtml.indexOf('Return') !== -1, 'team and type');
+assert(richHtml.indexOf('Flat 8, 88 Queens Road, Central, HKI') !== -1, 'full address');
+assert(richHtml.indexOf('live-u-s') !== -1 && richHtml.indexOf('>2S<') !== -1, 'split chip');
+assert(richHtml.indexOf('live-u-w') !== -1 && richHtml.indexOf('>1W<') !== -1, 'window chip');
+assert(richHtml.indexOf('live-u-b') !== -1 && richHtml.indexOf('>1B<') !== -1, 'built-in chip');
+assert(richHtml.indexOf('Early start') !== -1 && richHtml.indexOf('Late finish') !== -1, 'flags that are on');
+assert(richHtml.indexOf('Early finish') === -1 && richHtml.indexOf('Late start') === -1, 'flags that are off');
+assert((richHtml.match(/class="job-tree-money"/g) || []).length === 2, 'one grid per transaction');
+assert(richHtml.indexOf('Invoice') !== -1 && richHtml.indexOf('PayMe') !== -1, 'payments');
+assert(richHtml.indexOf('Inv 9') !== -1 && richHtml.indexOf('Inv 10') !== -1, 'invoices');
+assert(richHtml.indexOf('R 3') !== -1 && richHtml.indexOf('R 4') !== -1, 'receipts');
+assert(richHtml.indexOf('CN 1') !== -1, 'credit note');
+assert(richHtml.indexOf('1,500') !== -1 && richHtml.indexOf('$200') !== -1, 'amounts');
+assert(richHtml.indexOf('Office notes') !== -1 && richHtml.indexOf('call the office') !== -1, 'office notes');
+assert(richHtml.indexOf('Technician notes') !== -1, 'technician label');
+assert(richHtml.indexOf('coil cleaned') !== -1 && richHtml.indexOf('filter changed') !== -1, 'technician lines');
+assert(richHtml.indexOf('do not show as technician notes') === -1, 'notes 2 stays out');
+assert(richHtml.indexOf('Job ID') !== -1 && richHtml.indexOf('rich-job') !== -1, 'job id');
+assert(richHtml.indexOf('—') === -1, 'no dash on a full row');
+print('ok 5e expanded block keeps every filled field');
+
+const sparse = {
+  first_name: 'Ada',
+  last_name: 'Sparse',
+  hubspot_id: 'sparse-1',
+};
+const sparseHtml = paneHtml(sparse, {
+  today,
+  jobs: [
+    {
+      job_id: 'sparse-job',
+      date: '2026-11-02',
+      time: '07:30',
+      team_lead: '',
+      hubspot_id: 'sparse-1',
+      job_type: 'inspection',
+      address: '',
+      acs: '',
+      amount: '',
+      payment: '',
+      invoice: '',
+      receipt: '',
+      credit_note: '',
+      notes: '   ',
+      earlyStart: false,
+    },
+  ],
+});
+assert(sparseHtml.indexOf('Inspection') !== -1, 'type stays');
+assert(sparseHtml.indexOf('>Team<') === -1, 'blank team is omitted');
+assert(sparseHtml.indexOf('>Address<') === -1, 'blank address is omitted');
+assert(sparseHtml.indexOf('Units') === -1 && sparseHtml.indexOf('live-u') === -1, 'blank units are omitted');
+assert(sparseHtml.indexOf('Early start') === -1, 'off flags are omitted');
+assert(sparseHtml.indexOf('Amount') === -1 && sparseHtml.indexOf('Payment') === -1, 'blank money is omitted');
+assert(sparseHtml.indexOf('Office notes') === -1 && sparseHtml.indexOf('Technician notes') === -1, 'blank notes are omitted');
+assert(sparseHtml.indexOf('Job ID') !== -1 && sparseHtml.indexOf('sparse-job') !== -1, 'job id stays');
+assert(sparseHtml.indexOf('—') === -1, 'no dash on a sparse row');
+print('ok 5f empty sections are omitted');
+
+const listedHtml = paneHtml(kwan, { today, listed: true, jobs: [kwanJob] });
+assert(listedHtml.indexOf('job-tree-row') !== -1, 'the open contact uses the tree');
+assert(listedHtml.indexOf('contact-jobs-list') === -1, 'the open contact drops the old list');
+assert(listedHtml.indexOf('25 Mar 2026') !== -1 && listedHtml.indexOf('10:00') !== -1, 'listed row keeps the date and time');
+print('ok 5g the contact card list is the tree');
 
 const appSrc = readSrc('app.js');
 assert(appSrc.indexOf('readJobLink(window.location.search)') !== -1, 'boot reads params');
@@ -252,11 +411,15 @@ print('ok 6 boot URL reader; job row opens an in-app tab');
 
 const html = readSrc('../index.html');
 assert(html.indexOf('id="viewContacts"') !== -1, 'same contacts page');
-assert(html.indexOf('js/app.js?v=202') !== -1, 'app cache');
-assert(html.indexOf('css/app.css?v=144') !== -1, 'css cache');
-assert(appSrc.indexOf("from './contacts.js?v=10'") !== -1, 'contacts cache');
+assert(html.indexOf('js/app.js?v=203') !== -1, 'app cache');
+assert(html.indexOf('css/app.css?v=145') !== -1, 'css cache');
+assert(appSrc.indexOf("from './contacts.js?v=11'") !== -1, 'contacts cache');
 assert(appSrc.indexOf("from './contact-jobs.js?v=4'") !== -1, 'contact-jobs cache');
 const cssSrc = readSrc('../css/app.css');
+assert(cssSrc.indexOf('.contact-pane .job-tree-body[hidden]') !== -1, 'closed body stays hidden');
+assert(cssSrc.indexOf('.contact-pane .job-tree-chevron') !== -1, 'chevron');
+assert(cssSrc.indexOf('.job-tree-sec + .job-tree-sec') !== -1, 'section hairline');
+assert(cssSrc.indexOf('.job-tree-money + .job-tree-money') !== -1, 'money hairline');
 assert(cssSrc.indexOf('minmax(200px, 280px) minmax(0, 1fr)') !== -1, 'table narrows; card fills');
 assert(cssSrc.indexOf('minmax(260px, 340px)') === -1, 'old card max width gone');
 assert(!/api\.hubapi|hubspot\.com|createDeal|writeDeal/.test(contactsSrc), 'no HubSpot writes in contacts');

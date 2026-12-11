@@ -3,14 +3,12 @@ import { importContacts, usingContactsFirestore } from './contacts-store.js?v=1'
 import { contactsFromCsv } from './contacts-import.js?v=3';
 import { contactPanelPhone, queryContacts, uniqueContactValues } from './contacts-query.js?v=3';
 import {
-  contactJobFields,
-  contactJobHref,
   contactJobsSummary,
   formatContactJobDate,
   splitJobsForContact,
 } from './contact-jobs.js?v=4';
 import { hongKongToday } from './team-day.js?v=5';
-import { esc, formatMoney } from './utils.js';
+import { acsLabel, esc, formatMoney, jobTypeOf, notePlainText, parseAcs } from './utils.js';
 
 export { queryContacts, uniqueContactValues };
 
@@ -44,42 +42,221 @@ function hubspotRow(c) {
   return kv('HubSpot', bits.join(' · '));
 }
 
-function payClass(pay) {
-  if (pay === 'Unpaid') return 'is-unpaid';
-  if (pay === 'Paid') return 'is-paid';
-  return '';
+// Open rows for the contact currently painted. A new contact id clears the set.
+let openContactId = '';
+const openJobIds = new Set();
+
+export function setContactJobTreeContact(contactId) {
+  const id = String(contactId || '');
+  if (id === openContactId) return;
+  openContactId = id;
+  openJobIds.clear();
 }
 
-function jobRow(j) {
-  const href = contactJobHref(j);
-  if (!href) return '';
-  const f = contactJobFields(j);
-  const payBit = f.pay
-    ? `<span class="compact-pay ${payClass(f.pay)}">${esc(f.pay)}</span>`
-    : '';
-  return `<li><a class="contact-job job-card job-card-detailed" href="${esc(href)}" data-job="${esc(String(j.job_id || ''))}">
-      <div class="compact-row">
-        <div class="compact-col compact-col-time">
-          ${f.day ? `<span class="compact-time">${esc(f.day)}</span>` : ''}
-          ${text(f.time) ? `<span class="detailed-phone">${esc(f.time)}</span>` : ''}
-        </div>
-        <div class="compact-col compact-col-main">
-          ${text(f.team) ? `<span class="compact-name">${esc(f.team)}</span>` : ''}
-          ${f.units ? `<span class="compact-units">${esc(f.units)}</span>` : ''}
-          ${f.amount ? `<p class="detailed-phone">${esc(f.amount)}</p>` : ''}
-          ${f.notes ? `<p class="compact-notes">${esc(f.notes)}</p>` : ''}
-        </div>
-        <div class="compact-col compact-col-meta">${payBit}</div>
-      </div>
-    </a></li>`;
+export function toggleContactJobRow(jobId) {
+  const id = String(jobId || '');
+  if (!id) return false;
+  if (openJobIds.has(id)) {
+    openJobIds.delete(id);
+    return false;
+  }
+  openJobIds.add(id);
+  return true;
 }
 
-function jobsSection(title, jobs) {
+const TYPE_LABEL = {
+  cleaning: 'Service',
+  return: 'Return',
+  inspection: 'Inspection',
+  influencer: 'Collab',
+  other: 'Other',
+};
+
+const TIME_FLAGS = [
+  ['earlyStart', 'Early start'],
+  ['earlyFinish', 'Early finish'],
+  ['lateStart', 'Late start'],
+  ['lateFinish', 'Late finish'],
+];
+
+function flagOn(job, key) {
+  const value = job && job[key];
+  return value === true || value === 'true';
+}
+
+function rowWhen(job) {
+  const iso = text(job && job.date);
+  return formatContactJobDate(iso) || iso;
+}
+
+function rowIsOpen(jobId) {
+  const id = text(jobId);
+  return !!id && openJobIds.has(id);
+}
+
+function badgeKind(token) {
+  if (/WP/i.test(token)) return 'w';
+  if (/^\d+(?:\.\d+)?S$/i.test(token)) return 's';
+  if (/^\d+(?:\.\d+)?W$/i.test(token)) return 'w';
+  if (/B/i.test(token)) return 'b';
+  return 'x';
+}
+
+function kvRow(label, value) {
+  const v = text(value);
+  if (!v) return '';
+  return `<div class="job-tree-kv"><span class="job-tree-k">${esc(label)}</span><span class="job-tree-v">${esc(v)}</span></div>`;
+}
+
+function section(inner, extra) {
+  if (!text(inner)) return '';
+  const cls = extra ? `job-tree-sec ${extra}` : 'job-tree-sec';
+  return `<div class="${cls}">${inner}</div>`;
+}
+
+function jobAddress(job) {
+  const full = text(job && job.address);
+  if (full) return full;
+  return [
+    job && job.address_line1,
+    job && job.address_street,
+    job && job.address_place,
+    job && job.address_territory,
+    job && job.district,
+  ].map(text).filter(Boolean).join(', ');
+}
+
+function moneyText(value) {
+  if (value == null || value === '') return '';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '';
+  return formatMoney(n);
+}
+
+function moneyCell(label, value) {
+  const v = text(value);
+  if (!v) return '';
+  return `<div class="job-tree-cell"><span class="job-tree-k">${esc(label)}</span><span class="job-tree-v">${esc(v)}</span></div>`;
+}
+
+function moneyGrid(src) {
+  const cells = [
+    moneyCell('Amount', moneyText(src && src.amount)),
+    moneyCell('Payment', src && src.payment),
+    moneyCell('Invoice', src && src.invoice),
+    moneyCell('Receipt', src && src.receipt),
+    moneyCell('Credit note', src && src.credit_note),
+  ].join('');
+  if (!cells) return '';
+  return `<div class="job-tree-money">${cells}</div>`;
+}
+
+function noteLines(value) {
+  if (typeof value === 'string') {
+    const line = notePlainText(value).trim();
+    return line ? [line] : [];
+  }
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  value.forEach((item) => {
+    if (item == null) return;
+    const raw = typeof item === 'string'
+      ? item
+      : (item.text || item.body || item.note || '');
+    const line = notePlainText(raw).trim();
+    if (line) out.push(line);
+  });
+  return out;
+}
+
+function treeBody(job) {
+  const team = text(job && job.team_lead);
+  const typeId = jobTypeOf(job);
+  const type = TYPE_LABEL[typeId] || 'Service';
+  const who = section(kvRow('Team', team) + kvRow('Type', type));
+  const address = section(kvRow('Address', jobAddress(job)));
+  const units = unitSection(job);
+  const flags = flagSection(job);
+  const money = moneySection(job);
+  const office = noteSection('Office notes', noteLines(job && job.notes));
+  const techRaw = job && job.technician_notes != null ? job.technician_notes : job && job.tech_notes;
+  const tech = noteSection('Technician notes', noteLines(techRaw));
+  const id = section(job && text(job.job_id)
+    ? `<div class="job-tree-k">Job ID</div><p class="job-tree-id">${esc(text(job.job_id))}</p>`
+    : '');
+  return who + address + units + flags + money + office + tech + id;
+}
+
+function unitSection(job) {
+  const raw = text(job && job.acs);
+  if (!raw) return '';
+  const label = acsLabel(parseAcs(raw));
+  if (!label) return '';
+  const chips = label.split(/\s+/).filter(Boolean).map((tok) => (
+    `<span class="live-u live-u-${badgeKind(tok)}">${esc(tok)}</span>`
+  )).join('');
+  return section(`<div class="job-tree-k">Units</div><span class="live-units">${chips}</span>`, 'job-tree-units');
+}
+
+function flagSection(job) {
+  const chips = TIME_FLAGS.filter(([key]) => flagOn(job, key)).map(([, label]) => (
+    `<span class="job-tree-flag">${esc(label)}</span>`
+  )).join('');
+  if (!chips) return '';
+  return section(`<div class="job-tree-flags">${chips}</div>`);
+}
+
+function moneySection(job) {
+  const txs = Array.isArray(job && job.transactions) ? job.transactions : [];
+  const grids = (txs.length ? txs : [job]).map(moneyGrid).filter(Boolean).join('');
+  if (!grids) return '';
+  return section(grids);
+}
+
+function noteSection(label, lines) {
+  if (!lines.length) return '';
+  const body = lines.map((line) => `<p class="job-tree-note">${esc(line)}</p>`).join('');
+  return section(`<div class="job-tree-k">${esc(label)}</div>${body}`);
+}
+
+function treeItem(job) {
+  const id = text(job && job.job_id);
+  const open = rowIsOpen(id);
+  const when = rowWhen(job);
+  const time = text(job && job.time);
+  const bits = [];
+  if (when) bits.push(`<span class="job-tree-when">${esc(when)}</span>`);
+  if (time) bits.push(`<span class="job-tree-time">${esc(time)}</span>`);
+  return `<div class="job-tree-item${open ? ' is-open' : ''}">
+    <button type="button" class="job-tree-row" data-job-tree="${esc(id)}" aria-expanded="${open ? 'true' : 'false'}">
+      <span class="job-tree-chevron" aria-hidden="true"></span>${bits.join('')}
+    </button>
+    <div class="job-tree-body"${open ? '' : ' hidden'}>${treeBody(job)}</div>
+  </div>`;
+}
+
+function treeGroup(title, jobs) {
   if (!jobs || !jobs.length) return '';
-  return `<details class="contact-jobs" open>
-      <summary>${esc(title)}</summary>
-      <ul class="contact-jobs-list">${jobs.map(jobRow).join('')}</ul>
-    </details>`;
+  return `<section class="job-tree"><h3 class="job-tree-label">${esc(title)}</h3>${jobs.map(treeItem).join('')}</section>`;
+}
+
+function bindJobTree(pane) {
+  if (!pane || pane.dataset.jobTree === '1') return;
+  pane.dataset.jobTree = '1';
+  pane.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-job-tree]') : null;
+    if (!btn || !pane.contains(btn)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = btn.getAttribute('data-job-tree') || '';
+    const open = id ? toggleContactJobRow(id) : btn.getAttribute('aria-expanded') !== 'true';
+    const item = btn.closest('.job-tree-item');
+    if (!item) return;
+    item.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const body = item.querySelector('.job-tree-body');
+    if (body) body.hidden = !open;
+  });
 }
 
 function byDateTime(a, b, newestFirst) {
@@ -107,8 +284,8 @@ function jobsHtml(c, opts) {
     return `<p class="contacts-empty-sub">no job has this contact id</p>`;
   }
   return `<p class="contact-jobs-sum">${esc(jobsHead(sum.count, sum.last, sum.total))}</p>`
-    + jobsSection('Next', grouped.next)
-    + jobsSection('Past', grouped.past);
+    + treeGroup('Next', grouped.next)
+    + treeGroup('Past', grouped.past);
 }
 
 function listedJobsHtml(jobs, todayIso) {
@@ -134,14 +311,15 @@ function listedJobsHtml(jobs, todayIso) {
   next.sort((a, b) => byDateTime(a, b, false));
   past.sort((a, b) => byDateTime(a, b, true));
   return `<p class="contact-jobs-sum">${esc(jobsHead(list.length, last, total))}</p>`
-    + jobsSection('Next', next)
-    + jobsSection('Past', past);
+    + treeGroup('Next', next)
+    + treeGroup('Past', past);
 }
 
 export function paneHtml(c, opts) {
   if (!c) {
     return `<div class="contact-pane-empty">Select a contact</div>`;
   }
+  setContactJobTreeContact(c.hubspot_id);
   const phone = opts && Object.prototype.hasOwnProperty.call(opts, 'phone')
     ? (opts.phone || '')
     : contactPanelPhone(c, { jobs: opts && opts.jobs });
@@ -217,6 +395,7 @@ export function showContactSelection(el, opts = {}) {
     listed: true,
     today: opts.today,
   });
+  bindJobTree(pane);
 }
 
 export function renderContacts(el, opts = {}) {
@@ -262,6 +441,7 @@ export function renderContacts(el, opts = {}) {
     listed: true,
     today: opts.today,
   });
+  bindJobTree(pane);
   return selectedId ? { hubspot_id: selectedId } : null;
 }
 

@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "11 Dec",
+      "description": "The payment chip uses Unpaid, then Deposit, then the other transactions.",
+      "time": "15:11"
+    },
+    {
+      "date": "11 Dec",
       "description": "The drawer contact card opens job history as a compact tree.",
       "time": "14:38"
     },

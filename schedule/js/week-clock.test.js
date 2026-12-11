@@ -174,7 +174,73 @@ const free = [Object.assign(job('f', '09:00'), { payment: 'free' })];
 const htmlFree = rosterCellHtml(free, free, date, team, 'week', free, date);
 assert(htmlFree.indexOf('compact-pay is-free') !== -1, 'free pill');
 assert(htmlFree.indexOf('>Free<') !== -1, 'Free label');
+const depositOnly = [Object.assign(job('dep', '09:00'), { payment: 'Deposit' })];
+const htmlDeposit = rosterCellHtml(depositOnly, depositOnly, date, team, 'week', depositOnly, date);
+assert(htmlDeposit.indexOf('compact-pay is-deposit') !== -1, 'deposit pill');
+const invoiceOnly = [Object.assign(job('inv', '09:00'), { payment: 'Invoice' })];
+const htmlInvoice = rosterCellHtml(invoiceOnly, invoiceOnly, date, team, 'week', invoiceOnly, date);
+assert(htmlInvoice.indexOf('compact-pay is-invoice') !== -1, 'invoice pill');
 print('ok type and pay tags');
+
+function payChip(row, mode) {
+  const list = [row];
+  return rosterCellHtml(list, list, date, team, mode, list, date);
+}
+
+function payKind(html) {
+  const at = html.indexOf('compact-pay is-');
+  if (at < 0) return '';
+  const rest = html.slice(at + 'compact-pay is-'.length);
+  const end = rest.indexOf('"');
+  return end < 0 ? '' : rest.slice(0, end);
+}
+
+const legacyEmpty = Object.assign(job('legacy', '09:00'), { payment: 'Invoice', transactions: [] });
+assert(payKind(payChip(legacyEmpty, 'week')) === 'invoice', 'empty transactions keep the payment field');
+const unpaidLast = Object.assign(job('mixu', '09:00'), {
+  job_type: 'return',
+  payment: 'Paid',
+  transactions: [{ payment: 'Cash' }, { payment: 'Invoice' }, { payment: 'Unpaid' }],
+});
+const unpaidSnap = JSON.stringify(unpaidLast);
+const htmlUnpaidTx = payChip(unpaidLast, 'week');
+const htmlUnpaidDay = payChip(unpaidLast, 'day');
+assert(JSON.stringify(unpaidLast) === unpaidSnap, 'the chip does not write the job');
+assert(payKind(htmlUnpaidTx) === 'unpaid', 'any unpaid transaction wins');
+assert(htmlUnpaidTx.indexOf('>Unpaid<') !== -1, 'unpaid label');
+assert(htmlUnpaidTx.indexOf('compact-type is-return') !== -1, 'type badge stays');
+assert((htmlUnpaidTx.match(/compact-pay /g) || []).length === 1, 'one payment chip');
+assert(payKind(htmlUnpaidDay) === 'unpaid', 'day chip uses the same mark');
+assert(htmlUnpaidDay.indexOf('compact-col-meta') !== -1, 'day chip sits in the meta column');
+assert(htmlUnpaidTx.indexOf('compact-col-meta') === -1, 'week chip stays on the name row');
+const depositOver = Object.assign(job('mixd', '09:00'), {
+  payment: 'Invoice',
+  transactions: [{ payment: 'Invoice' }, { payment: 'deposit' }, { payment: 'Cash' }],
+});
+assert(payKind(payChip(depositOver, 'week')) === 'deposit', 'deposit wins when nothing is unpaid');
+assert(payKind(payChip(depositOver, 'day')) === 'deposit', 'day deposit chip');
+const invoiceOver = Object.assign(job('mixi', '09:00'), {
+  transactions: [{ payment: 'Free' }, { payment: 'PayMe' }, { payment: 'Invoice' }],
+});
+assert(payKind(payChip(invoiceOver, 'week')) === 'invoice', 'invoice wins over a completed method and free');
+const paidOver = Object.assign(job('mixp', '09:00'), {
+  transactions: [{ payment: 'free' }, { payment: 'Bank Transfer/FPS' }],
+});
+assert(payKind(payChip(paidOver, 'week')) === 'paid', 'a completed method wins over free');
+assert(payKind(payChip(paidOver, 'day')) === 'paid', 'day paid chip');
+const freeOnly = Object.assign(job('mixf', '09:00'), {
+  payment: 'Unpaid',
+  transactions: [{ payment: 'Free' }, { payment: '' }],
+});
+assert(payKind(payChip(freeOnly, 'week')) === 'free', 'free is the chip when every transaction is free');
+assert(freeOnly.payment === 'Unpaid', 'the payment field stays');
+const blankTx = Object.assign(job('blanktx', '09:00'), {
+  payment: 'Deposit',
+  transactions: [{ payment: '' }, { payment: '   ' }],
+});
+assert(payKind(payChip(blankTx, 'week')) === '', 'blank transactions paint no chip');
+assert(blankTx.payment === 'Deposit', 'blank transactions do not write payment');
+print('ok transaction payment chip');
 
 assert(districtBarColor({ district: 'N-T' }) === '#FFE599', 'N-T bar');
 assert(districtBarColor({ district: 'HKN' }) === '#9FC5E8', 'HKN bar');

@@ -794,7 +794,7 @@ const openBody2 = bookingSrc.slice(bookingSrc.indexOf('function bookingClientHit
 assert(openBody2.indexOf('allContacts') > openBody2.indexOf('return []'), 'short query returns before loading contacts');
 assert(appSrc.indexOf("from './booking.js?v=97'") !== -1, 'app booking cache');
 assert(appSrc.indexOf("from './contacts-query.js?v=3'") !== -1, 'app contacts-query cache');
-assert(html.indexOf('js/app.js?v=204') !== -1, 'index app cache');
+assert(html.indexOf('js/app.js?v=205') !== -1, 'index app cache');
 assert(html.indexOf('css/app.css?v=145') !== -1, 'index css cache');
 const cssSrc = readSrc('../css/app.css');
 assert(cssSrc.indexOf('width: 520px') !== -1, 'card is wide enough for a job line');

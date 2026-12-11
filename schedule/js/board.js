@@ -130,7 +130,37 @@ function compactTypeMark(job) {
   return null;
 }
 
+function txPayment(tx) {
+  const raw = tx && typeof tx === 'object' ? tx.payment : '';
+  return String(raw == null ? '' : raw).trim().toLowerCase();
+}
+
+function payMarkFromTransactions(txs) {
+  let unpaid = false;
+  let deposit = false;
+  let invoice = false;
+  let paid = false;
+  let free = false;
+  for (let i = 0; i < txs.length; i++) {
+    const lower = txPayment(txs[i]);
+    if (!lower) continue;
+    if (lower === 'unpaid') unpaid = true;
+    else if (lower === 'deposit') deposit = true;
+    else if (lower === 'invoice') invoice = true;
+    else if (lower === 'free') free = true;
+    else paid = true;
+  }
+  if (unpaid) return { label: 'Unpaid', kind: 'unpaid' };
+  if (deposit) return { label: 'Deposit', kind: 'deposit' };
+  if (invoice) return { label: 'Invoice', kind: 'invoice' };
+  if (paid) return { label: 'Paid', kind: 'paid' };
+  if (free) return { label: 'Free', kind: 'free' };
+  return null;
+}
+
 function compactPayMark(j) {
+  const txs = j && j.transactions;
+  if (Array.isArray(txs) && txs.length) return payMarkFromTransactions(txs);
   const pay = String(j && j.payment || '').trim();
   if (!pay) return null;
   const lower = pay.toLowerCase();

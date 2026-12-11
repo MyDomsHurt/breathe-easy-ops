@@ -2,6 +2,11 @@
   "changes": [
     {
       "date": "11 Dec",
+      "description": "A saved or moved card pulses with a soft blue glow.",
+      "time": "15:49"
+    },
+    {
+      "date": "11 Dec",
       "description": "The payment chip uses Unpaid, then Deposit, then the other transactions.",
       "time": "15:11"
     },

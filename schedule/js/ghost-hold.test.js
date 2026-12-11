@@ -337,7 +337,11 @@ assert(appSrc.indexOf("from './booking.js?v=97'") !== -1, '10 booking cache');
 assert(appSrc.indexOf("from './board.js?v=64'") !== -1, '10 board cache');
 assert(boardSrc.indexOf("from './booking.js?v=97'") !== -1, '10 board uses the same booking module');
 assert(html.indexOf('js/app.js?v=205') !== -1, '10 app cache');
-assert(html.indexOf('css/app.css?v=145') !== -1, '10 css cache');
+assert(html.indexOf('css/app.css?v=146') !== -1, '10 css cache');
+const pulseCss = css.slice(css.indexOf('@keyframes be-job-pulse'), css.indexOf('.chip-top, .card-top'));
+assert(pulseCss.indexOf('drop-shadow') !== -1 && pulseCss.indexOf('59, 130, 246') !== -1, '10 pulse is a soft blue glow');
+assert(pulseCss.indexOf('background:') === -1 && pulseCss.indexOf('color:') === -1, '10 pulse does not restyle the card');
+assert(boardSrc.indexOf('const PULSE_MS = 20000') !== -1, '10 pulse still fades after 20 seconds');
 print('ok 10 reschedule tint, save, and cache stay apart from the hold');
 
 print('ok ghost-hold cases');
